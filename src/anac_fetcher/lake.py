@@ -52,6 +52,7 @@ except ImportError as exc:
 
 from anac_fetcher import __version__
 from anac_fetcher.catalog import ALL_GROUP_KEYS, resolve_group
+from anac_fetcher.catalog_movimentacao import archive_only_slugs
 from anac_fetcher.reader import (
     extracted_data,
     normalize_dtypes,
@@ -76,11 +77,18 @@ _GRUPOS_POR_TABELA = frozenset({"atrasos-cancelamentos"})
 CONTRACT_VERSION = 1
 CONVERTER_VERSION = "1"
 
-# Grupos em que o arquivo com slug no nome fica só no acervo bruto: o mês já é o
-# do arquivo sem slug, e o ``201912.csv.csv`` da movimentação traz linhas de
-# 2022-08 (``ANO``/``MES`` do conteúdo); convertê-lo poria dados de outro mês na
-# partição 2019-12.
-_COPIA_SO_ACERVO = frozenset({"movimentacao-aeroportuaria"})
+# Arquivos que ficam só no acervo bruto, por grupo e slug do nome (derivados dos
+# ``EXTRA_FILES`` com ``lake=False``). O ``201912.csv.csv`` da movimentação traz as
+# linhas de 2022-08; convertido, poria dados de outro mês na partição 2019-12. Um
+# arquivo com slug que não esteja aqui é roteado normalmente. O motivo ``gemeo`` do
+# inventário é só o mais próximo do conjunto fechado do core (não é gêmeo de 2019-12).
+
+
+def _slugs_so_acervo(group: str) -> frozenset[str]:
+    if group == "movimentacao-aeroportuaria":
+        return archive_only_slugs()
+    return frozenset()
+
 
 # Grupos cujo Parquet gravado antes da 0.11.0 está errado e precisa ser refeito
 # uma vez: o CSV de ``aero-heliponto-privado`` começa por "Criado em: ..." (o
@@ -322,14 +330,17 @@ def route_group(
     ``"nao_tabular"`` (formato que o leitor não abre) ou ``"superado"``
     (versão anterior do mesmo formato). Nos grupos por tabela, numa partição com
     anexos, o arquivo sem sufixo de anexo volta como ``"gemeo"`` se copia um anexo
-    e como ``"superado"`` se não (ver :func:`fold_twins`).
+    e como ``"superado"`` se não (ver :func:`fold_twins`). Os arquivos que o
+    catálogo coleta só para o acervo (:func:`_slugs_so_acervo`, ``lake=False`` nos
+    ``EXTRA_FILES``) não são lidos e voltam como ``"gemeo"``, o motivo mais próximo
+    do conjunto fechado do core.
     """
     preferred = spec_for(group).get("formatos")
     files = raw_files(src_group_dir)
-    copies: list[Path] = []
-    if group in _COPIA_SO_ACERVO:
-        copies = [p for p in files if parse_filename(p)["slug"]]
-        files = [p for p in files if p not in copies]
+    only_archive = [
+        p for p in files if parse_filename(p)["slug"] in _slugs_so_acervo(group)
+    ]
+    files = [p for p in files if p not in only_archive]
     best = _best_by_base(files, preferred)
 
     chosen = sorted(path for _, _, path in best.values())
@@ -352,7 +363,9 @@ def route_group(
 
     routed_paths = {item.path for item in routed}
     folded_paths = {*twins, *stale}
-    ignored: list[tuple[Path, str]] = [(path, "gemeo") for path in (*twins, *copies)]
+    ignored: list[tuple[Path, str]] = [
+        (path, "gemeo") for path in (*twins, *only_archive)
+    ]
     ignored += [(path, "superado") for path in stale]
     for path in files:
         if path in routed_paths or path in folded_paths:
@@ -688,7 +701,9 @@ class LakeConverter:
         um arquivo por conteúdo e um dataset por granularidade. Arquivos que o
         leitor não abre (PDF, imagens, documentos, mapas) vêm como
         ``"nao_tabular"``; os gêmeos de outro formato como ``"gemeo"``; as
-        versões anteriores do mesmo formato como ``"superado"``. Sidecars
+        versões anteriores do mesmo formato como ``"superado"``; os arquivos que o
+        catálogo coleta só para o acervo (``lake=False`` em ``EXTRA_FILES``) vêm
+        como ``"gemeo"``, o motivo mais próximo do conjunto fechado do core. Sidecars
         ``*.manifest.json`` e restos ``*.tmp`` não entram no inventário.
 
         Args:

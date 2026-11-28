@@ -16,6 +16,7 @@ fora do padrão que a fonte publica e que o fetcher espelha como estão.
 """
 
 import datetime as dt
+from typing import NamedTuple
 from urllib.parse import quote
 
 from ._catalog_base import DatasetEntry, GroupInfo, slugify_filename
@@ -56,19 +57,43 @@ LAST_PUBLISHED: tuple[int, int] = (2026, 5)
 # segundo lote publicado.
 PENDING_MAX_MONTHS = 18
 
-# Arquivos publicados fora do padrão mensal, coletados com o nome que a fonte
-# deu: ``(ano, mês, nome do arquivo)``. Cada um é uma entrada a mais no mês, firme
-# (sem ``pending_publication``: se sumir da fonte, o 404 é erro). O nome do
-# arquivo local leva o slug do nome remoto, como nos anexos de ``atrasos``.
-# ``2019/...201912.csv.csv`` existe desde 2023, ao lado de ``201912.csv``.
-EXTRA_FILES: tuple[tuple[int, int, str], ...] = (
-    (2019, 12, "Movimentacoes_Aeroportuarias_201912.csv.csv"),
+
+class ExtraFile(NamedTuple):
+    """Arquivo publicado fora do padrão mensal e coletado com o nome da fonte.
+
+    Attributes:
+        year: Ano da pasta onde a fonte o publica.
+        month: Mês a que o nome do arquivo o atribui.
+        name: Nome do arquivo na fonte.
+        lake: Decisão explícita: ``True`` se a conversão o trata como o arquivo do
+            mês; ``False`` se ele fica só no acervo bruto.
+    """
+
+    year: int
+    month: int
+    name: str
+    lake: bool
+
+
+# Arquivos publicados fora do padrão mensal, coletados com o nome que a fonte deu.
+# Cada um é uma entrada a mais no mês, firme (sem ``pending_publication``: se sumir
+# da fonte, o 404 é erro). O nome do arquivo local leva o slug do nome remoto,
+# como nos anexos de ``atrasos``. Todo item declara ``lake``.
+# ``2019/...201912.csv.csv`` existe desde 2023, ao lado de ``201912.csv``, e traz as
+# mesmas linhas de 2022-08 (``2022/...202208.csv``) com outro nome: só acervo.
+EXTRA_FILES: tuple[ExtraFile, ...] = (
+    ExtraFile(2019, 12, "Movimentacoes_Aeroportuarias_201912.csv.csv", lake=False),
 )
 
 
 def extra_file_names() -> frozenset[str]:
     """Os ``AAAA/nome`` dos arquivos extras que o catálogo coleta."""
-    return frozenset(f"{year}/{name}" for year, _, name in EXTRA_FILES)
+    return frozenset(f"{extra.year}/{extra.name}" for extra in EXTRA_FILES)
+
+
+def archive_only_slugs() -> frozenset[str]:
+    """Os slugs dos extras que ficam só no acervo bruto (``lake=False``)."""
+    return frozenset(slugify_filename(e.name) for e in EXTRA_FILES if not e.lake)
 
 
 def _movimentacao_entry(
@@ -138,9 +163,9 @@ def _movimentacao_entries_list(today: dt.date | None = None) -> list[DatasetEntr
             )
             entries.append(_movimentacao_entry(year, month, pending=pending))
             entries.extend(
-                _movimentacao_extra_entry(year, month, name)
-                for extra_year, extra_month, name in EXTRA_FILES
-                if (extra_year, extra_month) == (year, month)
+                _movimentacao_extra_entry(extra.year, extra.month, extra.name)
+                for extra in EXTRA_FILES
+                if (extra.year, extra.month) == (year, month)
             )
     return entries
 

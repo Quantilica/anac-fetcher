@@ -19,7 +19,7 @@ import duckdb  # noqa: E402
 import polars as pl  # noqa: E402
 from quantilica.analytics.lake import check_dataset  # noqa: E402
 
-from anac_fetcher.lake import converter  # noqa: E402
+from anac_fetcher.lake import converter, route_group  # noqa: E402
 from anac_fetcher.reader import _preamble_rows, read_csv  # noqa: E402
 from anac_fetcher.storage import _GROUP_DIRS  # noqa: E402
 
@@ -136,8 +136,8 @@ def test_convert_lake_is_readable_with_hive_partitions(tmp_path: Path) -> None:
     assert rows == [("2022", "06", "SBAR", 10), ("2022", "07", "SBRD", 10)]
 
 
-def _montar_2019_12_com_as_duas_copias(tmp_path: Path) -> Path:
-    """Acervo com o CSV de 2019-12 e o ``.csv.csv`` que a fonte publica ao lado."""
+def _montar_2019_12_com_o_extra_so_acervo(tmp_path: Path) -> Path:
+    """Acervo com o CSV de 2019-12 e o ``.csv.csv`` só-acervo que a fonte publica."""
     raw = tmp_path / "raw"
     pasta = raw / _GROUP_DIRS[GROUP]
     pasta.mkdir(parents=True)
@@ -156,7 +156,7 @@ def _montar_2019_12_com_as_duas_copias(tmp_path: Path) -> Path:
 def test_arquivo_extra_de_2019_12_fica_so_no_acervo_e_nao_dobra_as_linhas(
     tmp_path: Path,
 ) -> None:
-    raw = _montar_2019_12_com_as_duas_copias(tmp_path)
+    raw = _montar_2019_12_com_o_extra_so_acervo(tmp_path)
     lake = tmp_path / "lake"
 
     res = converter.convert(raw, lake, datasets=[GROUP])
@@ -176,8 +176,10 @@ def test_arquivo_extra_de_2019_12_fica_so_no_acervo_e_nao_dobra_as_linhas(
     assert (again.converted, again.skipped) == (0, 1)
 
 
-def test_inventario_da_movimentacao_declara_o_extra_como_gemeo(tmp_path: Path) -> None:
-    raw = _montar_2019_12_com_as_duas_copias(tmp_path)
+def test_inventario_da_movimentacao_declara_o_extra_so_acervo_com_o_motivo_mais_proximo(
+    tmp_path: Path,
+) -> None:
+    raw = _montar_2019_12_com_o_extra_so_acervo(tmp_path)
     pasta = raw / _GROUP_DIRS[GROUP]
 
     planned = {p.path.name: p for p in converter.inventory(raw)}
@@ -188,5 +190,27 @@ def test_inventario_da_movimentacao_declara_o_extra_como_gemeo(tmp_path: Path) -
     }
     principal, extra = sorted(planned.values(), key=lambda p: p.path.name)
     assert (principal.dataset, principal.skip_reason) == (GROUP, None)
+    # "gemeo" é só o motivo mais próximo do conjunto fechado do core
     assert (extra.dataset, extra.skip_reason) == (None, "gemeo")
     assert extra.path.parent == pasta
+
+
+def test_so_acervo_vale_por_arquivo_e_nao_pelo_grupo(tmp_path: Path) -> None:
+    """Slug não marcado em ``EXTRA_FILES`` é roteado; o ``.csv.csv`` não."""
+    pasta = tmp_path / _GROUP_DIRS[GROUP]
+    pasta.mkdir()
+    nomes = {
+        "normal": "movimentacao-aeroportuaria_2020-01@20230401.csv",
+        "nao_marcado": "movimentacao-aeroportuaria_2020-02_"
+        "qualquer-nome-csv@20230401.csv",
+        "so_acervo": "movimentacao-aeroportuaria_2019-12_"
+        "movimentacoes-aeroportuarias-201912-csv@20230401.csv",
+    }
+    for nome in nomes.values():
+        shutil.copy(SEM, pasta / nome)
+
+    routed, ignored = route_group(GROUP, pasta)
+    assert {r.path.name for r in routed} == {nomes["normal"], nomes["nao_marcado"]}
+    assert [(p.name, motivo) for p, motivo in ignored] == [
+        (nomes["so_acervo"], "gemeo")
+    ]

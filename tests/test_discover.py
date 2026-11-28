@@ -6,6 +6,7 @@ import datetime as dt
 from pathlib import Path
 
 from anac_fetcher import catalog_movimentacao as mov
+from anac_fetcher._catalog_base import slugify_filename
 from anac_fetcher.catalog_movimentacao import _BASE, LAST_PUBLISHED
 from anac_fetcher.discover import (
     discover,
@@ -103,6 +104,25 @@ def test_arquivo_extra_e_firme_e_o_catalogo_publico_o_traz() -> None:
         e["url"].endswith(f"/2019/{EXTRA_201912}")
         for e in list_datasets("movimentacao-aeroportuaria")
     )
+
+
+def test_todo_extra_gera_uma_entrada_e_decide_se_vai_para_o_lake() -> None:
+    entradas = mov._movimentacao_entries_list(HOJE)
+    assert mov.EXTRA_FILES  # o mecanismo não está vazio
+    for extra in mov.EXTRA_FILES:
+        casam = [
+            e
+            for e in entradas
+            if e["url"] == f"{_BASE}/{extra.year}/{extra.name}"
+            and (e["year"], e["month"]) == (extra.year, extra.month)
+        ]
+        assert len(casam) == 1, extra
+        assert casam[0]["slug"] == slugify_filename(extra.name)
+        assert isinstance(extra.lake, bool)  # decisão explícita, sem padrão
+    assert len([e for e in entradas if e.get("slug")]) == len(mov.EXTRA_FILES)
+    assert mov.archive_only_slugs() == {
+        slugify_filename(e.name) for e in mov.EXTRA_FILES if not e.lake
+    }
 
 
 def test_parse_indices() -> None:
