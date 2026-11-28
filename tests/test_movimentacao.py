@@ -134,3 +134,59 @@ def test_convert_lake_is_readable_with_hive_partitions(tmp_path: Path) -> None:
         f"GROUP BY ALL ORDER BY mes"
     ).fetchall()
     assert rows == [("2022", "06", "SBAR", 10), ("2022", "07", "SBRD", 10)]
+
+
+def _montar_2019_12_com_as_duas_copias(tmp_path: Path) -> Path:
+    """Acervo com o CSV de 2019-12 e o ``.csv.csv`` que a fonte publica ao lado."""
+    raw = tmp_path / "raw"
+    pasta = raw / _GROUP_DIRS[GROUP]
+    pasta.mkdir(parents=True)
+    shutil.copy(COM, pasta / "movimentacao-aeroportuaria_2019-12@20220301.csv")
+    shutil.copy(
+        SEM,
+        pasta / "movimentacao-aeroportuaria_2019-12_"
+        "movimentacoes-aeroportuarias-201912-csv@20230401.csv",
+    )
+    # o manifesto lateral nunca é dado bruto
+    sidecar = pasta / "movimentacao-aeroportuaria_2019-12@20220301.csv.manifest.json"
+    sidecar.write_text("{}", encoding="utf-8")
+    return raw
+
+
+def test_arquivo_extra_de_2019_12_fica_so_no_acervo_e_nao_dobra_as_linhas(
+    tmp_path: Path,
+) -> None:
+    raw = _montar_2019_12_com_as_duas_copias(tmp_path)
+    lake = tmp_path / "lake"
+
+    res = converter.convert(raw, lake, datasets=[GROUP])
+    assert not res.errors, res.errors
+    assert (res.converted, res.skipped) == (1, 0)
+
+    dataset_dir = lake / "anac" / GROUP
+    parquets = sorted(p.name for p in dataset_dir.rglob("*.parquet"))
+    assert parquets == ["movimentacao-aeroportuaria_2019-12.parquet"]
+    linhas = pl.read_parquet(next(dataset_dir.rglob("*.parquet"))).height
+    assert linhas == 10  # só o CSV de 2019-12; o extra (10 linhas) não entra
+    assert check_dataset(dataset_dir) == []
+
+    # reconverter não faz nada nem acusa erro por causa do extra
+    again = converter.convert(raw, lake, datasets=[GROUP])
+    assert not again.errors, again.errors
+    assert (again.converted, again.skipped) == (0, 1)
+
+
+def test_inventario_da_movimentacao_declara_o_extra_como_gemeo(tmp_path: Path) -> None:
+    raw = _montar_2019_12_com_as_duas_copias(tmp_path)
+    pasta = raw / _GROUP_DIRS[GROUP]
+
+    planned = {p.path.name: p for p in converter.inventory(raw)}
+    assert set(planned) == {
+        "movimentacao-aeroportuaria_2019-12@20220301.csv",
+        "movimentacao-aeroportuaria_2019-12_"
+        "movimentacoes-aeroportuarias-201912-csv@20230401.csv",
+    }
+    principal, extra = sorted(planned.values(), key=lambda p: p.path.name)
+    assert (principal.dataset, principal.skip_reason) == (GROUP, None)
+    assert (extra.dataset, extra.skip_reason) == (None, "gemeo")
+    assert extra.path.parent == pasta

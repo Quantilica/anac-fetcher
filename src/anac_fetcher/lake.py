@@ -76,6 +76,12 @@ _GRUPOS_POR_TABELA = frozenset({"atrasos-cancelamentos"})
 CONTRACT_VERSION = 1
 CONVERTER_VERSION = "1"
 
+# Grupos em que o arquivo com slug no nome fica só no acervo bruto: o mês já é o
+# do arquivo sem slug, e o ``201912.csv.csv`` da movimentação traz linhas de
+# 2022-08 (``ANO``/``MES`` do conteúdo); convertê-lo poria dados de outro mês na
+# partição 2019-12.
+_COPIA_SO_ACERVO = frozenset({"movimentacao-aeroportuaria"})
+
 # Grupos cujo Parquet gravado antes da 0.11.0 está errado e precisa ser refeito
 # uma vez: o CSV de ``aero-heliponto-privado`` começa por "Criado em: ..." (o
 # leitor só conhecia "Atualizado em:") e o Parquet saiu com UMA coluna, o próprio
@@ -320,6 +326,10 @@ def route_group(
     """
     preferred = spec_for(group).get("formatos")
     files = raw_files(src_group_dir)
+    copies: list[Path] = []
+    if group in _COPIA_SO_ACERVO:
+        copies = [p for p in files if parse_filename(p)["slug"]]
+        files = [p for p in files if p not in copies]
     best = _best_by_base(files, preferred)
 
     chosen = sorted(path for _, _, path in best.values())
@@ -342,7 +352,7 @@ def route_group(
 
     routed_paths = {item.path for item in routed}
     folded_paths = {*twins, *stale}
-    ignored: list[tuple[Path, str]] = [(path, "gemeo") for path in twins]
+    ignored: list[tuple[Path, str]] = [(path, "gemeo") for path in (*twins, *copies)]
     ignored += [(path, "superado") for path in stale]
     for path in files:
         if path in routed_paths or path in folded_paths:
