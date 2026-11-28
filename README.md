@@ -75,7 +75,8 @@ Grupos disponíveis:
   aeronaves por aeroporto, desde 2019 — apenas CSV, o JSON mensal é muito
   volumoso; a pasta de 2019 também publica `Movimentacoes_Aeroportuarias_201912.csv.csv`,
   coletado com esse nome como arquivo à parte, que fica só no acervo bruto e não
-  entra na conversão: o conteúdo é de 2022-08)
+  entra na conversão: são as mesmas linhas de 2022-08 publicadas com outro nome
+  na pasta de 2019)
 - grupos de aeródromos (`aero-lista-publicos`, `aero-pistas-pouso`,
   `aero-pistas-taxi`, `aero-patio`, `aero-posicoes-estacionamento`,
   `aero-helipontos-publicos`, `aero-excluidos`, `aero-seguranca`,
