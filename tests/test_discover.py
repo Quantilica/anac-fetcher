@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+from pathlib import Path
 
 from anac_fetcher import catalog_movimentacao as mov
 from anac_fetcher.catalog_movimentacao import _BASE, LAST_PUBLISHED
@@ -12,6 +13,7 @@ from anac_fetcher.discover import (
     parse_unclassified,
     parse_years,
 )
+from anac_fetcher.storage import DataRepository
 
 ROOT_HTML = '<a href="../">../</a><a href="2025/">2025/</a><a href="2026/">2026/</a>'
 
@@ -38,6 +40,69 @@ def test_catalogo_confirma_ate_2026_05_e_o_resto_e_pendente() -> None:
     depois = [e for e in entries if (e["year"], e["month"]) > LAST_PUBLISHED]
     assert all(e["pending_publication"] for e in depois)
     assert LAST_PUBLISHED == (2026, 5)
+
+
+EXTRA_201912 = "Movimentacoes_Aeroportuarias_201912.csv.csv"
+STAMP = dt.date(2023, 1, 1)  # carimbo fixo do nome local
+
+
+def _identidade(entry: dict, repo: DataRepository) -> tuple[str, str, str]:
+    """``(id, url, caminho local)``: o que não pode mudar numa entrada existente."""
+    return (
+        entry["id"],
+        entry["url"],
+        repo.path_for_entry(entry, last_modified=STAMP).name,
+    )
+
+
+def test_catalogo_acrescenta_so_o_segundo_arquivo_de_2019_12(tmp_path: Path) -> None:
+    """Antes: um CSV por mês de 2019-03 a 2026-11. Depois: os mesmos + o extra."""
+    repo = DataRepository(tmp_path)
+    antes = set()
+    for ano, mes in [(2019, m) for m in range(3, 13)] + [
+        (a, m) for a in range(2020, 2027) for m in range(1, 13) if (a, m) < (2026, 12)
+    ]:
+        nome = f"Movimentacoes_Aeroportuarias_{ano}{mes:02d}.csv"
+        antes.add(
+            (
+                f"movimentacao-{ano}-{mes:02d}-csv",
+                f"{_BASE}/{ano}/{nome}",
+                f"movimentacao-aeroportuaria_{ano}-{mes:02d}@{STAMP:%Y%m%d}.csv",
+            )
+        )
+    assert len(antes) == 93
+
+    entradas = mov._movimentacao_entries_list(HOJE)
+    depois = [_identidade(e, repo) for e in entradas]
+    assert len(depois) == len(set(depois)) == 94
+    # nenhuma id, URL nem caminho local repetido (nenhuma colisão com 2019-12)
+    for posicao in range(3):
+        assert len({t[posicao] for t in depois}) == 94
+    assert antes <= set(depois)
+    novo = set(depois) - antes
+    assert novo == {
+        (
+            "movimentacao-2019-12-csv-csv",
+            f"{_BASE}/2019/{EXTRA_201912}",
+            "movimentacao-aeroportuaria_2019-12_"
+            "movimentacoes-aeroportuarias-201912-csv@20230101.csv",
+        )
+    }
+
+
+def test_arquivo_extra_e_firme_e_o_catalogo_publico_o_traz() -> None:
+    """O 404 do extra é erro normal (sem ``pending_publication``), em qualquer data."""
+    for hoje in (HOJE, dt.date(2020, 1, 15)):
+        extras = [e for e in mov._movimentacao_entries_list(hoje) if e.get("slug")]
+        assert [e["id"] for e in extras] == ["movimentacao-2019-12-csv-csv"]
+        assert "pending_publication" not in extras[0]
+        assert extras[0]["ext"] == "csv"
+    from anac_fetcher.catalog import list_datasets
+
+    assert any(
+        e["url"].endswith(f"/2019/{EXTRA_201912}")
+        for e in list_datasets("movimentacao-aeroportuaria")
+    )
 
 
 def test_parse_indices() -> None:
@@ -98,12 +163,31 @@ def _pages_reais_de_hoje() -> dict[str, str]:
     }
 
 
-def test_discover_ignora_pai_ordenacao_json_e_extra_conhecido() -> None:
+def test_discover_ignora_pai_ordenacao_json_e_o_extra_que_o_catalogo_coleta() -> None:
+    """O ``.csv.csv`` de 2019-12 casa com a entrada do catálogo: nem achado, nem mês."""
     pages = _pages_reais_de_hoje()
+    assert EXTRA_201912 in pages[f"{_BASE}/2019/"]
     report = discover(lambda url: pages.get(url), today=HOJE)
     assert report.unclassified == []
     assert report.new_months == []
     assert not report.has_changes
+    coletadas = {e["url"] for e in mov._movimentacao_entries_list(HOJE)}
+    assert f"{_BASE}/2019/{EXTRA_201912}" in coletadas
+
+
+def test_discover_segundo_csv_csv_de_outro_mes_continua_sendo_achado() -> None:
+    pages = _pages_reais_de_hoje()
+    for ano, mes in ((2019, 11), (2026, 1)):
+        pages[f"{_BASE}/{ano}/"] += (
+            f'<a href="Movimentacoes_Aeroportuarias_{ano}{mes:02d}.csv.csv">x</a>'
+        )
+    report = discover(lambda url: pages.get(url), today=HOJE)
+    assert report.unclassified == [
+        "2019/Movimentacoes_Aeroportuarias_201911.csv.csv",
+        "2026/Movimentacoes_Aeroportuarias_202601.csv.csv",
+    ]
+    assert report.new_months == []
+    assert report.has_changes
 
 
 def test_discover_acha_arquivo_de_nome_estranho() -> None:

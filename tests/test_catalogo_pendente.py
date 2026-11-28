@@ -97,7 +97,8 @@ def test_vra_mantem_as_lacunas_conhecidas_de_2014() -> None:
 
 def test_movimentacao_gera_ate_o_mes_corrente_com_pendentes_depois_do_ultimo() -> None:
     entries = mov._movimentacao_entries_list(D(2026, 11, 28))
-    meses = [(e["year"], e["month"]) for e in entries]
+    # um CSV mensal por mês (os arquivos extras, com ``slug``, são outra entrada)
+    meses = [(e["year"], e["month"]) for e in entries if not e.get("slug")]
     assert meses[0] == (2019, 3)
     assert meses[-1] == (2026, 11)
     assert len(meses) == len(set(meses))
@@ -144,7 +145,7 @@ def test_movimentacao_virada_do_ano_nao_gera_mes_inexistente() -> None:
         (D(2027, 1, 31), (2027, 1)),
     ]:
         entries = mov._movimentacao_entries_list(hoje)
-        meses = [(e["year"], e["month"]) for e in entries]
+        meses = [(e["year"], e["month"]) for e in entries if not e.get("slug")]
         assert meses[-1] == ultimo
         assert len(meses) == len(set(meses))
         assert all(1 <= m <= 12 for _, m in meses)

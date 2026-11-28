@@ -13,8 +13,9 @@ O ponto cego do catálogo é o arquivo publicado com nome fora do padrão (``_v2
 ``.zip``, arquivo anual, outro diretório): o ``sync`` só tenta o nome esperado e
 tolera o 404 dos pendentes. Todo link dos índices que não é o CSV mensal, o JSON
 mensal (ignorado de propósito), o link para o diretório pai, a ordenação do
-índice ou um extra já conhecido vai para ``unclassified`` e conta em
-``has_changes``.
+índice ou um dos arquivos extras que o catálogo coleta
+(:data:`anac_fetcher.catalog_movimentacao.EXTRA_FILES`) vai para ``unclassified`` e
+conta em ``has_changes``.
 """
 
 from __future__ import annotations
@@ -26,7 +27,12 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from .catalog_movimentacao import _BASE, LAST_PUBLISHED, _movimentacao_entries_list
+from .catalog_movimentacao import (
+    _BASE,
+    LAST_PUBLISHED,
+    _movimentacao_entries_list,
+    extra_file_names,
+)
 
 __all__ = [
     "DiscoverReport",
@@ -43,10 +49,6 @@ _HREF_RE = re.compile(r'href="([^"]*)"')
 # índice (``?C=N;O=D``), o CSV e o JSON mensais (o catálogo só coleta o CSV).
 _KNOWN_YEAR_DIR_RE = re.compile(r"\d{4}/")
 _KNOWN_MONTH_FILE_RE = re.compile(r"Movimentacoes_Aeroportuarias_\d{6}\.(csv|json)")
-# Arquivos fixos que já existem na fonte e que o catálogo não coleta de propósito
-# (conferido em 2026-11-28). ``201912.csv.csv`` é uma cópia de 2019-12 publicada
-# em 2023 com nome duplicado; o catálogo coleta o ``201912.csv``.
-_KNOWN_EXTRAS = frozenset({"2019/Movimentacoes_Aeroportuarias_201912.csv.csv"})
 
 
 def parse_years(html: str) -> list[int]:
@@ -65,13 +67,14 @@ def parse_unclassified(html: str, year: int | None = None) -> list[str]:
     Args:
         html: Índice do diretório.
         year: Ano do índice de ano (prefixa o nome no resultado e na lista de
-            extras conhecidos); ``None`` para o índice raiz, onde só os
+            extras que o catálogo coleta); ``None`` para o índice raiz, onde só os
             subdiretórios de ano são conhecidos.
 
     Returns:
         Os links, ordenados e sem repetição (``AAAA/nome`` num índice de ano).
     """
     known = _KNOWN_YEAR_DIR_RE if year is None else _KNOWN_MONTH_FILE_RE
+    extras = extra_file_names()
     found: set[str] = set()
     for raw in _HREF_RE.findall(html):
         href = html_lib.unescape(raw).strip()
@@ -80,7 +83,7 @@ def parse_unclassified(html: str, year: int | None = None) -> list[str]:
         if known.fullmatch(href):
             continue
         name = href if year is None else f"{year}/{href}"
-        if name in _KNOWN_EXTRAS:
+        if name in extras:
             continue
         found.add(name)
     return sorted(found)

@@ -10,12 +10,15 @@ Layout no servidor:
 
 Apenas CSV é catalogado por padrão (JSON por mês ~240 MB; o histórico
 completo em CSV+JSON ultrapassaria ~23 GB).
+
+Além dos arquivos mensais, o catálogo coleta os arquivos de ``EXTRA_FILES``: nomes
+fora do padrão que a fonte publica e que o fetcher espelha como estão.
 """
 
 import datetime as dt
 from urllib.parse import quote
 
-from ._catalog_base import DatasetEntry, GroupInfo
+from ._catalog_base import DatasetEntry, GroupInfo, slugify_filename
 
 _SOURCE = "anac-dadosabertos"
 _ROOT = "https://sistemas.anac.gov.br/dadosabertos"
@@ -53,6 +56,20 @@ LAST_PUBLISHED: tuple[int, int] = (2026, 5)
 # segundo lote publicado.
 PENDING_MAX_MONTHS = 18
 
+# Arquivos publicados fora do padrão mensal, coletados com o nome que a fonte
+# deu: ``(ano, mês, nome do arquivo)``. Cada um é uma entrada a mais no mês, firme
+# (sem ``pending_publication``: se sumir da fonte, o 404 é erro). O nome do
+# arquivo local leva o slug do nome remoto, como nos anexos de ``atrasos``.
+# ``2019/...201912.csv.csv`` existe desde 2023, ao lado de ``201912.csv``.
+EXTRA_FILES: tuple[tuple[int, int, str], ...] = (
+    (2019, 12, "Movimentacoes_Aeroportuarias_201912.csv.csv"),
+)
+
+
+def extra_file_names() -> frozenset[str]:
+    """Os ``AAAA/nome`` dos arquivos extras que o catálogo coleta."""
+    return frozenset(f"{year}/{name}" for year, _, name in EXTRA_FILES)
+
 
 def _movimentacao_entry(
     year: int, month: int, *, pending: bool = False
@@ -75,12 +92,31 @@ def _movimentacao_entry(
     return entry
 
 
+def _movimentacao_extra_entry(year: int, month: int, filename: str) -> DatasetEntry:
+    # Id no padrão do mês (``movimentacao-AAAA-MM-<extensões>``), com todas as
+    # extensões do nome remoto: ``....csv.csv`` -> ``-csv-csv``.
+    extensions = filename.split(".", 1)[1].replace(".", "-")
+    return DatasetEntry(
+        id=f"movimentacao-{year}-{month:02d}-{extensions}",
+        base_id="movimentacao-aeroportuaria",
+        slug=slugify_filename(filename),
+        name=f"Movimentação Aeroportuária — {year}-{month:02d} ({filename})",
+        url=f"{_BASE}/{year}/{quote(filename)}",
+        ext=filename.rsplit(".", 1)[1],
+        group="movimentacao-aeroportuaria",
+        source=_SOURCE,
+        year=year,
+        semester=None,
+        month=month,
+    )
+
+
 def _month_index(year: int, month: int) -> int:
     return year * 12 + (month - 1)
 
 
 def _movimentacao_entries_list(today: dt.date | None = None) -> list[DatasetEntry]:
-    """Meses de 2019-03 até o mês de ``today`` (inclusive).
+    """Meses de 2019-03 até o mês de ``today`` (inclusive), mais os ``EXTRA_FILES``.
 
     Os meses até ``LAST_PUBLISHED`` são firmes. Os seguintes levam
     ``pending_publication`` enquanto estiverem a no máximo ``PENDING_MAX_MONTHS``
@@ -101,6 +137,11 @@ def _movimentacao_entries_list(today: dt.date | None = None) -> list[DatasetEntr
                 now - index <= PENDING_MAX_MONTHS
             )
             entries.append(_movimentacao_entry(year, month, pending=pending))
+            entries.extend(
+                _movimentacao_extra_entry(year, month, name)
+                for extra_year, extra_month, name in EXTRA_FILES
+                if (extra_year, extra_month) == (year, month)
+            )
     return entries
 
 
