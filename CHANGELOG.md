@@ -5,6 +5,17 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- **Movimentação aeroportuária coleta o `Movimentacoes_Aeroportuarias_201912.csv.csv`.** A pasta de 2019 da fonte publica, desde 2023, um segundo arquivo de dezembro ao lado do `201912.csv`; o fetcher espelha a fonte e passa a baixá-lo, com o nome que ela deu, como mais um arquivo do acervo bruto. É uma entrada a mais no catálogo (`movimentacao-2019-12-csv-csv`, `EXTRA_FILES` em `catalog_movimentacao`), firme (se sumir da fonte o 404 é erro, sem `pending_publication`), com o slug do nome remoto no arquivo local (`movimentacao-aeroportuaria_2019-12_movimentacoes-aeroportuarias-201912-csv@AAAAMMDD.csv`). Nenhum identificador, URL ou caminho local das entradas existentes muda.
+- **O arquivo não entra na conversão.** O arquivo novo tem `ANO`/`MES` de 2022-08 (161.821 linhas), e não de 2019-12 (o `201912.csv` tem 147.262): convertê-lo poria linhas de outro mês na partição 2019-12. `route_group` separa, nos grupos de `_COPIA_SO_ACERVO` (a movimentação), os arquivos com slug no nome; o `convert` não os lê e o inventário os declara como `gemeo`. Os Parquets de 2019-12 ficam como estavam.
+
+### Alterado
+
+- `discover` não tem mais a lista fixa de extras conhecidos (`_KNOWN_EXTRAS`, removida): reconhece como coletados os nomes de `EXTRA_FILES`, os mesmos que geram entrada no catálogo. O `201912.csv.csv` deixa de ser "extra conhecido" e casa com a entrada nova (nem `unclassified`, nem `new_months`); outro `.csv.csv`, de outro mês, segue em `unclassified`.
+
 ## [0.11.1] - 2026-11-28
 
 ### Corrigido
