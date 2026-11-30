@@ -77,11 +77,12 @@ Grupos disponíveis:
   coletado com esse nome como arquivo à parte, que fica só no acervo bruto e não
   entra na conversão: são as mesmas linhas de 2022-08 publicadas com outro nome
   na pasta de 2019)
-- grupos de aeródromos (`aero-lista-publicos`, `aero-pistas-pouso`,
-  `aero-pistas-taxi`, `aero-patio`, `aero-posicoes-estacionamento`,
-  `aero-helipontos-publicos`, `aero-excluidos`, `aero-seguranca`,
-  `aero-lista-privados`, `aero-helideck`, `aero-heliponto-privado`,
-  `aero-pzr`, `aero-plano-diretor`), agrupáveis via `aerodromos`
+- grupos de aeródromos (`aero-lista-publicos`, `aero-caracteristicas`,
+  `aero-pistas-pouso`, `aero-pistas-taxi`, `aero-patio`,
+  `aero-posicoes-estacionamento`, `aero-helipontos-publicos`,
+  `aero-excluidos`, `aero-seguranca`, `aero-lista-privados`,
+  `aero-helideck`, `aero-heliponto-privado`, `aero-pzr`,
+  `aero-plano-diretor`), agrupáveis via `aerodromos`
 
 Use `anac-fetcher list` para ver os nomes canônicos e aliases.
 
@@ -91,14 +92,14 @@ Após o `sync`, os dados brutos podem ser convertidos para Parquet (requer o
 extra `[analysis]`):
 
 ```bash
-# Converter todos os grupos
-anac-fetcher convert -i ./dados/anac -o ./dados/anac
+# Converter todos os grupos (sem --lake, usa QUANTILICA_LAKE_DIR)
+anac-fetcher convert -i ./dados/anac --lake ./lake
 
 # Converter grupos específicos (aceita aliases)
-anac-fetcher convert ocorrencias vra -i ./dados/anac -o ./dados/anac
+anac-fetcher convert -i ./dados/anac --lake ./lake --dataset ocorrencias --dataset vra
 
 # Pipeline completo: sync + convert dos grupos escolhidos
-anac-fetcher pipeline ocorrencias -o ./dados/anac
+anac-fetcher pipeline ocorrencias -o ./dados/anac --lake ./lake
 ```
 
 A conversão é **idempotente** (pula o que já foi convertido), lê CSV/XLS/XLSX/JSON
