@@ -153,6 +153,10 @@ fetcher = AnacFetcherApp(
     path_builder=path_builder,
     default_output=Path("/data/anac"),
     freshness_policy=FreshnessPolicy.HEAD_FALLBACK_GET,
+    probe_timeout=15.0,
+    probe_attempts=2,
+    probe_retry_delay=1.0,
+    probe_fail_fast_on_connect=True,
 )
 
 
