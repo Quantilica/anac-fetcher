@@ -592,91 +592,95 @@ class LakeConverter:
         """
         writers: dict[str, LakeWriter] = {}
         partition_info: dict[tuple, tuple[Path, dict[str, Any], set[str]]] = {}
-        for item in routed:
-            raw_file = item.path
-            writer_key = f"{item.dataset_id}:" + ",".join(item.partition_keys)
-            if writer_key not in writers:
-                writers[writer_key] = LakeWriter(
-                    lake_dir / SOURCE_ID / item.dataset_id,
-                    DatasetDescriptor(
-                        source_id=SOURCE_ID,
-                        dataset_id=item.dataset_id,
-                        alias=item.dataset_id,
-                        partition_keys=item.partition_keys,
-                        partition_types=partition_types_for(item.partition_keys),
-                    ),
-                    force=force,
-                )
-            writer = writers[writer_key]
+        # Uma conexão DuckDB por writer para os anexos da conversão
+        # (``LakeWriter.session()``), em vez de uma por grupo; fecha ao fim do laço.
+        with ExitStack() as sessions:
+            for item in routed:
+                raw_file = item.path
+                writer_key = f"{item.dataset_id}:" + ",".join(item.partition_keys)
+                if writer_key not in writers:
+                    writers[writer_key] = LakeWriter(
+                        lake_dir / SOURCE_ID / item.dataset_id,
+                        DatasetDescriptor(
+                            source_id=SOURCE_ID,
+                            dataset_id=item.dataset_id,
+                            alias=item.dataset_id,
+                            partition_keys=item.partition_keys,
+                            partition_types=partition_types_for(item.partition_keys),
+                        ),
+                        force=force,
+                    )
+                    sessions.enter_context(writers[writer_key].session())
+                writer = writers[writer_key]
 
-            meta = parse_filename(raw_file)
-            period = "".join(item.partition_values.values())
-            slug = meta["slug"]
-            group_key = "_".join(
-                part for part in (item.dataset_id, period, slug) if part
-            )
-            # Parquets de um por arquivo bruto que este grupo substitui: o do
-            # anexo, o de cada cópia e o do nome sem sufixo, que as versões
-            # antigas gravavam. Só saem se o sha256 de origem for o do anexo.
-            replaces = {file_key(raw_file), *(file_key(t) for t in item.twins)}
-            folder = writer.dataset_dir.joinpath(
-                *(f"{k}={v}" for k, v in item.partition_values.items())
-            )
-            try:
-                digest = item.sha256 or sha256_file(raw_file)
-            except OSError as exc:
-                result.errors.append(f"{raw_file.name}: {exc}")
-                continue
-            if slug and meta["year"] and meta["part"]:
-                # O Parquet sem sufixo de um bruto que já saiu da visão: este anexo
-                # o reivindica se, e só se, a origem dele for este arquivo.
-                legacy = f"{meta['base_id']}_{meta['year']}-{meta['part']:02d}"
-                if _origin_sha(folder / f"{legacy}.parquet") == digest:
-                    replaces.add(legacy)
-            # Só os que existem: o writer avisa no log de cada chave sem Parquet.
-            replaces = {k for k in replaces if (folder / f"{k}.parquet").is_file()}
-            if slug:
-                partition_info.setdefault(
-                    (item.dataset_id, tuple(item.partition_values.items())),
-                    (folder, meta, set()),
-                )[2].add(digest)
-
-            def frame(raw_file: Path = raw_file, item: Routed = item):
-                return _read_table(group, spec, raw_file, item.partition_keys)
-
-            member = GroupMember(raw_file, frame, sha256=digest)
-            options = {
-                "partitions": item.partition_values,
-                "contract_version": CONTRACT_VERSION,
-                "converter_version": CONVERTER_VERSION,
-            }
-            try:
-                # Sem decodificar nada quando o mês já está no lake.
-                current = writer.is_current_group(group_key, [member], **options)
-                written = writer.write_group(
-                    group_key,
-                    [member],
-                    converter=f"anac-fetcher {__version__}",
-                    replaces=sorted(replaces),
-                    **options,
+                meta = parse_filename(raw_file)
+                period = "".join(item.partition_values.values())
+                slug = meta["slug"]
+                group_key = "_".join(
+                    part for part in (item.dataset_id, period, slug) if part
                 )
-            except Exception as exc:
-                message = str(exc).strip()
-                first_line = message.splitlines()[0] if message else repr(exc)
-                result.errors.append(f"{raw_file.name}: {first_line}")
-                continue
-            for kept in written.not_replaced:
-                result.errors.append(
-                    f"{group_key}: Parquet antigo mantido, de origem que não é o "
-                    f"arquivo bruto do grupo: {kept}; as linhas dele ficam "
-                    "duplicadas no mês até você removê-lo (é de uma versão "
-                    "anterior do anexo)"
+                # Parquets de um por arquivo bruto que este grupo substitui: o do
+                # anexo, o de cada cópia e o do nome sem sufixo, que as versões
+                # antigas gravavam. Só saem se o sha256 de origem for o do anexo.
+                replaces = {file_key(raw_file), *(file_key(t) for t in item.twins)}
+                folder = writer.dataset_dir.joinpath(
+                    *(f"{k}={v}" for k, v in item.partition_values.items())
                 )
-            if current or written.status == "skipped":
-                result.skipped += 1
-            else:
-                result.converted += len(written.written)
-                result.skipped += len(written.kept)
+                try:
+                    digest = item.sha256 or sha256_file(raw_file)
+                except OSError as exc:
+                    result.errors.append(f"{raw_file.name}: {exc}")
+                    continue
+                if slug and meta["year"] and meta["part"]:
+                    # O Parquet sem sufixo de um bruto que já saiu da visão: este anexo
+                    # o reivindica se, e só se, a origem dele for este arquivo.
+                    legacy = f"{meta['base_id']}_{meta['year']}-{meta['part']:02d}"
+                    if _origin_sha(folder / f"{legacy}.parquet") == digest:
+                        replaces.add(legacy)
+                # Só os que existem: o writer avisa no log de cada chave sem Parquet.
+                replaces = {k for k in replaces if (folder / f"{k}.parquet").is_file()}
+                if slug:
+                    partition_info.setdefault(
+                        (item.dataset_id, tuple(item.partition_values.items())),
+                        (folder, meta, set()),
+                    )[2].add(digest)
+
+                def frame(raw_file: Path = raw_file, item: Routed = item):
+                    return _read_table(group, spec, raw_file, item.partition_keys)
+
+                member = GroupMember(raw_file, frame, sha256=digest)
+                options = {
+                    "partitions": item.partition_values,
+                    "contract_version": CONTRACT_VERSION,
+                    "converter_version": CONVERTER_VERSION,
+                }
+                try:
+                    # Sem decodificar nada quando o mês já está no lake.
+                    current = writer.is_current_group(group_key, [member], **options)
+                    written = writer.write_group(
+                        group_key,
+                        [member],
+                        converter=f"anac-fetcher {__version__}",
+                        replaces=sorted(replaces),
+                        **options,
+                    )
+                except Exception as exc:
+                    message = str(exc).strip()
+                    first_line = message.splitlines()[0] if message else repr(exc)
+                    result.errors.append(f"{raw_file.name}: {first_line}")
+                    continue
+                for kept in written.not_replaced:
+                    result.errors.append(
+                        f"{group_key}: Parquet antigo mantido, de origem que não é o "
+                        f"arquivo bruto do grupo: {kept}; as linhas dele ficam "
+                        "duplicadas no mês até você removê-lo (é de uma versão "
+                        "anterior do anexo)"
+                    )
+                if current or written.status == "skipped":
+                    result.skipped += 1
+                else:
+                    result.converted += len(written.written)
+                    result.skipped += len(written.kept)
 
         # O Parquet sem sufixo que nenhum anexo da partição reivindicou, de um
         # bruto que já não está na visão ou foi revisado: as linhas dele ficam

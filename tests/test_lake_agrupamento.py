@@ -390,3 +390,28 @@ def test_auditoria_do_lake_agrupado_e_do_migrado(raw: Path, tmp_path: Path) -> N
             lake, input_dir=entrada, converters={SOURCE_ID: converter}, rehash=True
         )
         assert report.ok, report.to_text()
+
+
+@pytest.mark.usefixtures("sem_contratos")
+def test_anexos_da_conversao_dividem_uma_conexao_duckdb_por_dataset(
+    raw: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Os grupos de uma conversão passam por ``LakeWriter.session()``, não por
+    uma conexão DuckDB cada."""
+    import duckdb
+
+    abertas: list[int] = []
+    original = duckdb.connect
+
+    def espiar(*args, **kwargs):
+        abertas.append(1)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(duckdb, "connect", espiar)
+    lake = tmp_path / "lake"
+
+    res = converter.convert(raw, lake, datasets=[DATASET])
+
+    assert not res.errors
+    assert len(_parquets(lake)) >= 3
+    assert len(abertas) == 1
