@@ -5,6 +5,18 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [0.11.4] - 2026-12-01
+
+### Alterado
+
+- A sondagem de frescor do `check` ganha orçamento próprio (`probe_timeout=15`, `probe_attempts=2`, `probe_retry_delay=1`) e falha rápida quando não há conexão (`probe_fail_fast_on_connect`): com a fonte fora do ar, o `check` termina em segundos, em vez de esgotar as tentativas do cliente em cada URL.
+
+## [0.11.4] - 2026-12-01
+
+### Alterado
+
+- A sondagem de frescor do `check` ganha orçamento próprio (`probe_timeout=15`, `probe_attempts=2`, `probe_retry_delay=1`) e falha rápida quando não há conexão (`probe_fail_fast_on_connect`): com a fonte fora do ar, o `check` termina em segundos, em vez de esgotar as tentativas do cliente em cada URL.
+
 ## [0.11.3] - 2026-12-01
 
 ### Alterado
