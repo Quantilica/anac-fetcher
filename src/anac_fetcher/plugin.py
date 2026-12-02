@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import typer
 from quantilica.cli.sdk import (
@@ -18,7 +19,7 @@ from quantilica.cli.ui import get_console
 from quantilica.core.registry import FetcherInfo
 from quantilica.core.sync import FreshnessPolicy
 
-from .catalog import GROUP_ALIASES, GROUPS, list_datasets
+from .catalog import GROUP_ALIASES, GROUPS, DatasetEntry, list_datasets
 from .pending import stale_pending_message
 from .storage import DataRepository
 
@@ -32,9 +33,11 @@ def _out(text: str) -> None:
 
 
 # Resolver canônico — make_resolve_groups espera alias -> lista de ids canônicos.
-resolve_groups = make_resolve_groups(
-    GROUPS, {alias: [canon] for alias, canon in GROUP_ALIASES.items()}
-)
+# O ``make_resolve_groups`` tipa os grupos como ``dict[str, dict[str, Any]]`` (dict é
+# invariante), então o ``dict[str, GroupInfo]`` do catálogo precisa do ``cast``.
+_GROUPS_ANY = cast("dict[str, dict[str, Any]]", GROUPS)
+_ALIASES_ANY = cast("dict[str, list[str]]", {a: [c] for a, c in GROUP_ALIASES.items()})
+resolve_groups = make_resolve_groups(_GROUPS_ANY, _ALIASES_ANY)
 
 
 def path_builder(
@@ -51,7 +54,9 @@ def path_builder(
     Returns:
         The absolute Path where the file should be saved.
     """
-    return DataRepository(output_dir).path_for_entry(entry, last_modified=last_modified)
+    return DataRepository(output_dir).path_for_entry(
+        cast("DatasetEntry", entry), last_modified=last_modified
+    )
 
 
 def _resolve_groups(groups: list[str] | None) -> list[str]:
@@ -147,9 +152,9 @@ fetcher = AnacFetcherApp(
         cadencia="daily",
         dominio="transporte",
     ),
-    groups_dict=GROUPS,
-    aliases_dict=GROUP_ALIASES,
-    list_datasets=list_datasets,
+    groups_dict=_GROUPS_ANY,
+    aliases_dict=cast("dict[str, list[str]]", GROUP_ALIASES),
+    list_datasets=cast("Callable[[str], list[dict[str, Any]]]", list_datasets),
     path_builder=path_builder,
     default_output=Path("/data/anac"),
     freshness_policy=FreshnessPolicy.HEAD_FALLBACK_GET,

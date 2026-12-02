@@ -163,7 +163,7 @@ def convert_one(
     group: str,
     raw_file: Path,
     output_dir: Path,
-) -> Path | list[Path]:
+) -> list[Path]:
     """Converte um único arquivo bruto do grupo em Parquet.
 
     Args:
@@ -172,7 +172,7 @@ def convert_one(
         output_dir (Path): A raiz de saída.
 
     Returns:
-        Path | list[Path]: O(s) Parquet(s) escrito(s), ou lista vazia se pulado.
+        list[Path]: Os Parquets escritos, ou lista vazia se o arquivo foi pulado.
 
     Raises:
         ContractError: Se o arquivo não cumpre o contrato do grupo (nada é
