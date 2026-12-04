@@ -7,6 +7,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-04
+
 ### Corrigido
 
 - `lake`: o Parquet do gêmeo de formato que uma versão anterior deixou no lake sai. Os grupos com mais de um formato publicado (`-csv`/`-json`) convertem um só por conteúdo, mas as versões que escolhiam o outro formato gravaram o Parquet dele com outra chave (`...-csv.parquet` x `...-json.parquet`) e o lake ficou com as mesmas linhas duas vezes (`aero-excluidos`, `aero-pzr`, `aero-seguranca`, `recomendacoes-seguranca`). Agora, depois de gravar o arquivo escolhido (ou de conferi-lo em dia), a conversão apaga, na mesma pasta de partição e sob o `dataset_lock` do dataset, o Parquet cuja chave é a do gêmeo de formato, desde que o rodapé confira (`source_id`, `dataset_id` e `origin_file` de um dos arquivos gêmeos). Se o escolhido falha, nada é apagado. Os arquivos só do acervo (movimentação aeroportuária) e o resto do lake não são tocados.
