@@ -5,6 +5,13 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [Unreleased]
+
+### Corrigido
+
+- `lake`: o Parquet do gêmeo de formato que uma versão anterior deixou no lake sai. Os grupos com mais de um formato publicado (`-csv`/`-json`) convertem um só por conteúdo, mas as versões que escolhiam o outro formato gravaram o Parquet dele com outra chave (`...-csv.parquet` x `...-json.parquet`) e o lake ficou com as mesmas linhas duas vezes (`aero-excluidos`, `aero-pzr`, `aero-seguranca`, `recomendacoes-seguranca`). Agora, depois de gravar o arquivo escolhido (ou de conferi-lo em dia), a conversão apaga, na mesma pasta de partição e sob o `dataset_lock` do dataset, o Parquet cuja chave é a do gêmeo de formato, desde que o rodapé confira (`source_id`, `dataset_id` e `origin_file` de um dos arquivos gêmeos). Se o escolhido falha, nada é apagado. Os arquivos só do acervo (movimentação aeroportuária) e o resto do lake não são tocados.
+- `ConvertResult` ganha `warnings: list[str]`, com um aviso por Parquet de gêmeo removido (ou que não deu para apagar).
+
 ## [0.11.4] - 2026-12-01
 
 ### Alterado

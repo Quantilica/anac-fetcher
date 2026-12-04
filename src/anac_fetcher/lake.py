@@ -18,6 +18,7 @@ table, and the old Parquet of the copy is removed when the annex is converted.
 
 from __future__ import annotations
 
+import glob
 import logging
 import re
 from collections import defaultdict
@@ -29,7 +30,9 @@ from typing import TYPE_CHECKING, Any
 try:
     import polars as pl
     import pyarrow.parquet as pq
+    from pyarrow import ArrowException
     from quantilica.analytics.lake import (
+        META_FILE_KEY,
         META_ORIGIN_SHA,
         GroupMember,
         LakeError,
@@ -40,6 +43,7 @@ try:
     from quantilica.core.lake import (
         DatasetDescriptor,
         composite_file_key,
+        dataset_lock,
         file_key,
         partition_types_for,
     )
@@ -127,11 +131,16 @@ _TEMP_SUFFIX = ".tmp"
 
 @dataclass
 class ConvertResult:
-    """Counts of a conversion run; ``errors`` holds one message per failure."""
+    """Counts of a conversion run; ``errors`` holds one message per failure.
+
+    ``warnings`` lists what the run did beyond converting (the Parquets of a
+    format twin removed, see :func:`_remove_format_twin_outputs`).
+    """
 
     converted: int = 0
     skipped: int = 0
     errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
 
 
 def is_tabular(path: Path) -> bool:
@@ -381,6 +390,90 @@ def route_group(
     return routed, ignored
 
 
+def _format_twins(
+    group: str, routed: list[Routed], ignored: list[tuple[Path, str]]
+) -> dict[Path, list[Path]]:
+    """Os gêmeos de formato de cada arquivo escolhido: ``escolhido -> [gêmeos]``.
+
+    Só o que :func:`_best_by_base` descartou por ser o mesmo conteúdo noutro formato
+    (``-csv``/``-json``): motivo ``"gemeo"``, mesma base e extensão diferente. Ficam
+    de fora os arquivos só do acervo (``lake=False`` em ``EXTRA_FILES``), que também
+    voltam como ``"gemeo"`` mas não são o mesmo dado de nenhum arquivo, e os grupos
+    por tabela, onde o gêmeo é a cópia byte a byte sem sufixo de anexo (já trocada
+    por ``write_group``).
+    """
+    if group in _GRUPOS_POR_TABELA:
+        return {}
+    preferred = spec_for(group).get("formatos")
+    so_acervo = _slugs_so_acervo(group)
+    by_base = {_format_rank(item.path, preferred)[0]: item.path for item in routed}
+    twins: dict[Path, list[Path]] = {}
+    for path, reason in ignored:
+        if reason != "gemeo" or parse_filename(path)["slug"] in so_acervo:
+            continue
+        chosen = by_base.get(_format_rank(path, preferred)[0])
+        if chosen is None or chosen.suffix.lower() == path.suffix.lower():
+            continue
+        twins.setdefault(chosen, []).append(path)
+    return twins
+
+
+def _remove_format_twin_outputs(
+    writer: LakeWriter,
+    item: Routed,
+    twins: list[Path],
+    result: ConvertResult,
+) -> None:
+    """Apaga o Parquet que um gêmeo de formato do arquivo escolhido deixou no lake.
+
+    Versões antigas do conversor escolhiam outro formato (CSV antes da preferência
+    por JSON, ou o contrário) e gravaram o Parquet do gêmeo com outra chave de
+    arquivo (``...-csv`` x ``...-json``), de modo que o lake ficou com o mesmo
+    conteúdo duas vezes. Chamada só depois de o Parquet do escolhido ter sido
+    gravado ou conferido em dia. Só sai o Parquet da mesma pasta de partição cuja
+    chave é a do gêmeo (ou ``<chave>__<aba>``) e cujo rodapé confere: mesmo
+    ``source_id`` e ``dataset_id`` e ``origin_file`` que é um dos arquivos gêmeos.
+    Um que não dá para apagar vira aviso e a conversão segue.
+    """
+    folder = writer.dataset_dir.joinpath(
+        *(f"{k}={v}" for k, v in item.partition_values.items())
+    )
+    if not folder.is_dir():
+        return
+    names = {t.name for t in twins}
+    keys = {file_key(t) for t in twins} - {file_key(item.path)}
+    descriptor = writer.descriptor
+    with dataset_lock(writer.dataset_dir):
+        for key in sorted(keys):
+            for path in sorted(folder.glob(f"{glob.escape(key)}*.parquet")):
+                try:
+                    meta = pq.ParquetFile(path).metadata.metadata or {}
+                except (OSError, ArrowException):
+                    continue
+                footer = {k.decode(): v.decode() for k, v in meta.items()}
+                owner = footer.get(META_FILE_KEY)
+                if owner != key and not (owner or "").startswith(f"{key}__"):
+                    continue
+                if (
+                    footer.get("quantilica.source_id") != descriptor.source_id
+                    or footer.get("quantilica.dataset_id") != descriptor.dataset_id
+                    or footer.get("quantilica.origin_file") not in names
+                ):
+                    continue
+                try:
+                    path.unlink()
+                except OSError as exc:
+                    result.warnings.append(
+                        f"{path.name}: não foi possível apagar o gêmeo de formato "
+                        f"de {item.path.name} ({exc})"
+                    )
+                    continue
+                result.warnings.append(
+                    f"{path.name}: removido, gêmeo de formato de {item.path.name} "
+                    "(mesmo conteúdo noutro formato, de uma versão anterior)"
+                )
+
+
 def _origin_sha(path: Path) -> str | None:
     """O ``origin_sha256`` do rodapé de um Parquet de um arquivo por bruto."""
     try:
@@ -468,11 +561,13 @@ class LakeConverter:
 
             spec = spec_for(group)
             try:
-                routed, _ = route_group(group, src_group_dir)
+                routed, ignored = route_group(group, src_group_dir)
             except OSError as exc:
                 # o roteamento hasheia os arquivos sem sufixo de anexo (fold_twins)
                 result.errors.append(f"{src_group_dir.name}: {exc}")
                 continue
+
+            twins_of = _format_twins(group, routed, ignored)
 
             if group in _GRUPOS_POR_TABELA:
                 self._convert_tables(group, spec, routed, lake_dir, force, result)
@@ -515,6 +610,10 @@ class LakeConverter:
                     em_dia = False
                 if em_dia:
                     result.skipped += 1
+                    if item.path in twins_of:
+                        _remove_format_twin_outputs(
+                            writer, item, twins_of[item.path], result
+                        )
                     continue
 
                 # A pasta de extração (a raiz, subpastas incluídas) some ao
@@ -572,6 +671,12 @@ class LakeConverter:
                         first_line = message.splitlines()[0] if message else repr(exc)
                         result.errors.append(f"{raw_file.name}: {first_line}")
                         continue
+
+                # Só aqui o Parquet do escolhido está gravado: o do gêmeo sai.
+                if item.path in twins_of:
+                    _remove_format_twin_outputs(
+                        writer, item, twins_of[item.path], result
+                    )
 
         return result
 
