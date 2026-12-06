@@ -7,6 +7,13 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-05
+
+### Corrigido
+
+- **Política de host para `sistemas.anac.gov.br`.** Todos os arquivos saem de um único host; o cliente passa a limitar a 2 conexões simultâneas, com intervalo mínimo de 0,2 s entre requisições e recuo exponencial nas falhas transitórias, para reduzir as falhas intermitentes de download em coletas grandes.
+
+
 ## [0.12.0] - 2026-12-04
 
 ### Corrigido
