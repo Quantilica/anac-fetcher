@@ -13,9 +13,11 @@ from quantilica.cli.sdk import (
     PENDING_PUBLICATION_REASON,
     CheckPlan,
     FetcherApp,
+    default_client,
     make_resolve_groups,
 )
 from quantilica.cli.ui import get_console
+from quantilica.core.http import HostPolicy, HttpClient
 from quantilica.core.registry import FetcherInfo
 from quantilica.core.sync import FreshnessPolicy
 
@@ -137,6 +139,24 @@ class AnacFetcherApp(FetcherApp):
             logger.warning("%s", message)
 
 
+ANAC_HOST = "sistemas.anac.gov.br"
+
+#: Cortesia com o host dos dados abertos: poucas conexões, ritmo moderado e
+#: pausa do host inteiro num 429.
+ANAC_HOST_POLICY = HostPolicy(
+    min_interval=0.2,
+    max_concurrency=2,
+    backoff_base=2.0,
+)
+
+
+def _anac_client() -> HttpClient:
+    """Cliente padrão do SDK (env, WAF headers, pooling) com a política do host."""
+    client = default_client()
+    client.host_policies[ANAC_HOST] = ANAC_HOST_POLICY
+    return client
+
+
 fetcher = AnacFetcherApp(
     name="anac-fetcher",
     help="Dados da ANAC (Agência Nacional de Aviação Civil).",
@@ -158,6 +178,7 @@ fetcher = AnacFetcherApp(
     path_builder=path_builder,
     default_output=Path("/data/anac"),
     freshness_policy=FreshnessPolicy.HEAD_FALLBACK_GET,
+    client=_anac_client(),
     probe_timeout=15.0,
     probe_attempts=2,
     probe_retry_delay=1.0,

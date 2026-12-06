@@ -185,7 +185,9 @@ def test_catalogo_do_modulo_traz_a_marca_no_proximo_mes_ainda_inexistente() -> N
     )
 
 
-def test_host_trata_404_de_entrada_pendente_como_pulada(tmp_path: Path) -> None:
+def test_host_trata_404_de_entrada_pendente_como_pulada(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     sdk = pytest.importorskip("quantilica.cli.sdk")
     if not hasattr(sdk, "PENDING_PUBLICATION_KEY"):
         pytest.skip("host sem pending_publication (quantilica-cli < 0.30.0)")
@@ -203,7 +205,7 @@ def test_host_trata_404_de_entrada_pendente_como_pulada(tmp_path: Path) -> None:
         attempts=1,
         retry_base_delay=0,
     )
-    fetcher.client = client
+    monkeypatch.setattr(fetcher, "client", client)
     _, _, errors = fetcher.download_datasets([dict(pendente)], tmp_path, workers=1)
     assert errors == []
     stats = fetcher.last_download_stats

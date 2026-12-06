@@ -1,0 +1,17 @@
+"""O host dos dados abertos da ANAC tem política de cortesia declarada."""
+
+from __future__ import annotations
+
+from anac_fetcher.plugin import ANAC_HOST, fetcher
+
+
+def test_host_policy_declarada() -> None:
+    policy = fetcher.client.host_policies[ANAC_HOST]
+    assert ANAC_HOST == "sistemas.anac.gov.br"
+    assert policy.max_concurrency == 2
+    assert policy.min_interval == 0.2
+    assert policy.backoff_base == 2.0
+
+
+def test_falha_rapida_de_conexao_continua_ligada() -> None:
+    assert fetcher.probe_fail_fast_on_connect is True
