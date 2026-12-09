@@ -1,0 +1,171 @@
+{
+  "fonte": "anac",
+  "dataset": "aero-heliponto-privado",
+  "gerado_em": "2026-12-09T17:57:08+00:00",
+  "particoes": [],
+  "colunas": [
+    {
+      "nome": "Código OACI",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "CIAD",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Nome",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Município",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "UF",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Tipo",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "LATGEOPOINT",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "LONGEOPOINT",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Latitude",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Longitude",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Altitude",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Operação Diurna",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Operação Noturna",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Rampa de Aproximação",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Formato da Área de Pouso",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Dimensões",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Resistência do Pavimento",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Superfície",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Portaria de Registro",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Link Portaria",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Luzes de Aproximação",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Luzes de Área de Toque e Elevação Inicial (TLOF)",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Indicador Visual de Rampa de Aproximação",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Luzes Indicadoras de Área de Aproximação Final de Decolagem (FATO)",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Luzes de Obstáculo",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Luzes de Ponto de Visada de Heliponto",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "TIPO_USO",
+      "tipos": [
+        "large_string"
+      ]
+    }
+  ],
+  "arquivos": 1
+}

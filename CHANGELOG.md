@@ -7,6 +7,10 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Documentação
+
+- `aero-heliponto-privado`: a página passa de `parcial` a `convertido`, com o esquema de referência de 27 colunas, chave `CIAD` e o dicionário de variáveis revisado; o texto que dizia que o conversor lia uma coluna só (defeito corrigido na 0.11.0) sai.
+
 ## [0.12.1] - 2026-12-05
 
 ### Corrigido

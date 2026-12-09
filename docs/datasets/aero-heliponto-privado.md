@@ -12,11 +12,11 @@ dataset:
   unidade: "um heliponto privado"
   granularidade: {espacial: "Brasil (aeródromo)", temporal: "cadastro vigente (sem série)"}
   formato_bruto: "CSV (e JSON e XLS) `Helipontos`, separador ponto e vírgula, com a primeira linha \"Criado em: AAAA-MM-DD\""
-  lake: {estado: parcial, particoes: [], chave: [], colunas: null}
+  lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 27}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: 2026-12-09
+  versao_fetcher: 0.12.1
 ---
 
 # Aeródromos privados: helipontos
@@ -40,28 +40,28 @@ Helipontos privados cadastrados, com localização, rampa, formato e dimensões 
 | Unidade (uma linha) | um heliponto privado |
 | Granularidade | espacial: Brasil (aeródromo); temporal: cadastro vigente (sem série) |
 | Formato bruto | CSV (e JSON e XLS) `Helipontos`, separador ponto e vírgula, com a primeira linha "Criado em: AAAA-MM-DD" |
-| Estado no lake | parcial |
+| Estado no lake | convertido |
 | Partições | — |
-| Chave | — |
-| Colunas | — |
+| Chave | `CIAD` |
+| Colunas | 27 |
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-09 |
+| Versão do fetcher | 0.12.1 |
 
 ## Origem e coleta
 
 - O fetcher baixa o arquivo estático do diretório `Aerodromos/` do servidor de dados abertos da ANAC; o servidor sobrescreve o arquivo a cada atualização, sem versões anteriores.
-- Conferido em 2026-11-15: 1.626 registros e 27 colunas no CSV.
+- Conferido em 2026-12-09: 1.629 registros e 27 colunas no CSV.
 
 ## Conteúdo
 
-- Amostra local de 1.626 linhas em 1 arquivo(s) Parquet, convertida em 2026-11-15 com o fetcher 0.9.0; a amostra não cobre toda a série publicada.
+- Conversão de 2026-12-09 com o fetcher 0.12.1: 1.629 linhas em 1 arquivo Parquet. O arquivo é a fotografia vigente do cadastro, sem série.
 
 ## Variáveis
 
-As descrições vêm da página de metadados do conjunto no portal da ANAC (17 de 27 colunas); as demais ficam como "Sem descrição oficial". **Atenção:** o conversor atual lê este arquivo com uma única coluna (veja Cuidados de uso); a tabela abaixo lista as colunas do cabeçalho real do CSV, que o lake terá quando a leitura for corrigida.
+As descrições vêm da página de metadados do conjunto no portal da ANAC (17 de 27 colunas); as demais ficam como "Sem descrição oficial". A tabela lista as 27 colunas do cabeçalho do CSV, que são as do Parquet.
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
@@ -95,7 +95,7 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (17 d
 
 ## No lake
 
-- Dataset `anac/aero-heliponto-privado`, sem partições. Estado atual do lake: **parcial**, porque o arquivo sai com uma única coluna.
+- Dataset `anac/aero-heliponto-privado`, sem partições. Estado: **convertido**, com as 27 colunas do arquivo e `CIAD` como chave (um por linha).
 - O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e lê todas as colunas como texto, exceto onde o JSON traz números.
 - Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.
 
@@ -103,10 +103,12 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (17 d
 
 - **Texto.** Coordenadas, altitude, comprimentos e datas chegam como texto, em formatos mistos (por exemplo, coordenadas decimais com vírgula).
 - **Cadastro vigente.** O arquivo é a fotografia atual do cadastro; o lake guarda só a conversão mais recente.
+- **Linha de data.** A primeira linha do CSV (`Criado em: AAAA-MM-DD`) é descartada na leitura; o cabeçalho real é a segunda.
+- **Versões anteriores.** Antes da versão 0.11.0 o conversor não reconhecia essa linha e gravava o arquivo com uma única coluna; a partir dela, a conversão traz as 27 colunas e regrava o arquivo antigo.
 
 ## Exemplos
 
-Depois que o conversor ler o cabeçalho certo, a contagem por UF será:
+Contagem de helipontos por UF:
 
 ```python
 import duckdb
