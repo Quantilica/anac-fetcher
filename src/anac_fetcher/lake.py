@@ -300,6 +300,10 @@ class Routed:
     twins: tuple[Path, ...] = ()
     # sha256 do arquivo, quando o roteamento já o calculou (não calcular de novo).
     sha256: str | None = None
+    # O arquivo levaria a um dataset que o conversor não declara: ``convert`` conta
+    # o erro e não grava; o inventário o deixa sem destino. Os demais arquivos do
+    # grupo seguem normalmente.
+    error: str | None = None
 
 
 def fold_twins(routed: list[Routed]) -> tuple[list[Routed], list[Path], list[Path]]:
@@ -378,6 +382,10 @@ def route_group(
     catálogo coleta só para o acervo (:func:`_slugs_so_acervo`, ``lake=False`` nos
     ``EXTRA_FILES``) não são lidos e voltam como ``"gemeo"``, o motivo mais próximo
     do conjunto fechado do core.
+
+    Um arquivo tabular que levaria a um dataset fora da lista (ver
+    :data:`VARIANTES_DECLARADAS`) volta em ``routed`` com ``error`` preenchido, no
+    dataset do grupo; os demais arquivos do grupo são roteados normalmente.
     """
     preferred = spec_for(group).get("formatos")
     files = raw_files(src_group_dir)
@@ -392,22 +400,30 @@ def route_group(
     # Só os arquivos tabulares decidem a granularidade e têm dataset por ela: um
     # PDF ou mapa sem período no nome não pode criar a variante ``<grupo>-atual``.
     finest = max((len(keys) for f, keys, _ in resolved if is_tabular(f)), default=0)
-    routed = [
-        Routed(
-            path=path,
-            dataset_id=dataset_for_granularity(group, keys, finest)
-            if is_tabular(path)
-            else group,
-            partition_keys=keys,
-            partition_values=vals,
+    routed: list[Routed] = []
+    for path, keys, vals in resolved:
+        dataset_id, error = group, None
+        if is_tabular(path):
+            try:
+                dataset_id = dataset_for_granularity(group, keys, finest)
+            except DatasetNaoDeclaradoError as exc:
+                error = f"{path.name}: {exc}"
+        routed.append(
+            Routed(
+                path=path,
+                dataset_id=dataset_id,
+                partition_keys=keys,
+                partition_values=vals,
+                error=error,
+            )
         )
-        for path, keys, vals in resolved
-    ]
 
     twins: list[Path] = []
     stale: list[Path] = []
     if group in _GRUPOS_POR_TABELA:
-        routed, twins, stale = fold_twins(routed)
+        com_erro = [i for i in routed if i.error]
+        routed, twins, stale = fold_twins([i for i in routed if not i.error])
+        routed = sorted([*routed, *com_erro], key=lambda i: i.path)
 
     routed_paths = {item.path for item in routed}
     folded_paths = {*twins, *stale}
@@ -601,13 +617,16 @@ class LakeConverter:
             spec = spec_for(group)
             try:
                 routed, ignored = route_group(group, src_group_dir)
-            except DatasetNaoDeclaradoError as exc:
-                result.errors.append(f"{src_group_dir.name}: {exc}")
-                continue
             except OSError as exc:
                 # o roteamento hasheia os arquivos sem sufixo de anexo (fold_twins)
                 result.errors.append(f"{src_group_dir.name}: {exc}")
                 continue
+
+            # arquivo que levaria a dataset não declarado: erro dele, os demais seguem
+            for item in routed:
+                if item.error:
+                    result.errors.append(item.error)
+            routed = [item for item in routed if not item.error]
 
             twins_of = _format_twins(group, routed, ignored)
 
@@ -876,16 +895,15 @@ class LakeConverter:
             src_group_dir = input_dir / _GROUP_DIRS[group]
             if not src_group_dir.is_dir():
                 continue
-            try:
-                routed, ignored = route_group(group, src_group_dir)
-            except DatasetNaoDeclaradoError as exc:
-                # sem destino: os arquivos tabulares do grupo caem na lacuna
-                # apontada pela auditoria (loop abaixo), com o erro no log
-                logger.error("%s: %s", src_group_dir.name, exc)
-                continue
+            routed, ignored = route_group(group, src_group_dir)
             for item in routed:
                 covered.add(item.path)
-                if is_tabular(item.path):
+                if item.error:
+                    # sem destino: o arquivo cai na lacuna apontada pela auditoria
+                    # (sem dataset nem motivo), com o erro no log
+                    logger.error("%s", item.error)
+                    planned.append(Planned(item.path))
+                elif is_tabular(item.path):
                     planned.append(Planned(item.path, dataset=item.dataset_id))
                 else:
                     planned.append(Planned(item.path, skip_reason="nao_tabular"))

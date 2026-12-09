@@ -94,25 +94,31 @@ def test_inventory_separates_mixed_granularities(tmp_path: Path) -> None:
     assert items["drones-atual-csv@20261021.csv"].dataset == "drones-atual"
 
 
-def test_variante_nao_declarada_vira_erro_no_convert_e_lacuna_no_inventario(
+@pytest.mark.usefixtures("sem_contratos")
+def test_variante_nao_declarada_erra_so_o_arquivo_e_os_demais_convertem(
     tmp_path: Path,
 ) -> None:
     raw = tmp_path / "raw"
     group_dir = raw / _GROUP_DIRS["vra"]
     _write(group_dir / "vra_2024-05@20240601.csv", VRA_CSV)
+    _write(group_dir / "vra_2024-06@20240701.csv", VRA_CSV.replace("1234", "5678"))
     # sem período no nome: levaria a "vra-atual", que o conversor não declara
     _write(group_dir / "vra-atual-csv@20240601.csv", VRA_CSV)
+    lake = tmp_path / "lake"
 
-    res = converter.convert(raw, tmp_path / "lake", datasets=["vra"])
-    assert res.converted == 0
+    res = converter.convert(raw, lake, datasets=["vra"])
+    assert res.converted == 2
     assert len(res.errors) == 1
+    assert "vra-atual-csv@20240601.csv" in res.errors[0]
     assert "não declara" in res.errors[0]
-    assert not (tmp_path / "lake" / "anac" / "vra-atual").exists()
+    assert sorted(p.name for p in (lake / "anac").iterdir()) == ["vra"]
 
     items = _by_name(converter.inventory(raw))
-    # sem destino: a auditoria enxerga a lacuna, o conversor não inventa dataset
+    # só o inventado fica sem destino (lacuna); os mensais seguem planejados
     assert items["vra-atual-csv@20240601.csv"].dataset is None
     assert items["vra-atual-csv@20240601.csv"].skip_reason is None
+    assert items["vra_2024-05@20240601.csv"].dataset == "vra"
+    assert items["vra_2024-06@20240701.csv"].dataset == "vra"
 
 
 @pytest.mark.usefixtures("sem_contratos")
