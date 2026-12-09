@@ -7,6 +7,11 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Alterado
+
+- O conversor do lake deixa de criar datasets novos em silêncio a partir da granularidade do arquivo. Os ids que ele pode gravar são os dos grupos declarados mais duas variantes conhecidas, `drones-atual` e `rab-atual` (cadastro vigente, sem período no nome). Um arquivo que levaria a qualquer outro id (por exemplo `<grupo>-atual` ou `<grupo>-anual` num grupo sem essa variante) agora gera um erro claro no `convert`, e no inventário o arquivo fica sem destino para a auditoria apontar a lacuna.
+- Arquivos que o leitor não abre (PDF, mapas, imagens) deixam de definir a granularidade do grupo.
+
 ### Documentação
 
 - `aero-heliponto-privado`: a página passa de `parcial` a `convertido`, com o esquema de referência de 27 colunas, chave `CIAD` e o dicionário de variáveis revisado; o texto que dizia que o conversor lia uma coluna só (defeito corrigido na 0.11.0) sai.

@@ -235,7 +235,31 @@ def drop_partition_columns(frame: pl.DataFrame, part_keys: list[str]) -> pl.Data
     return frame.drop(drop) if drop else frame
 
 
-_COARSER_SUFFIX = {("ano",): "-anual", (): "-atual"}
+class DatasetNaoDeclaradoError(LakeError):
+    """Um arquivo levaria a um dataset que o conversor não declara."""
+
+
+#: Variantes de granularidade que o conversor pode gravar, além do dataset de cada
+#: grupo: ``grupo -> {chaves de partição -> sufixo}``. Em ``drones`` e ``rab`` o
+#: histórico é mensal e o cadastro vigente (``-atual-csv``) não tem período.
+#: Qualquer outra combinação é erro (``DatasetNaoDeclaradoError``), não um dataset
+#: novo criado em silêncio. Declarar uma variante exige a página dela (Fase F).
+_VARIANTES_POR_GRUPO: dict[str, dict[tuple[str, ...], str]] = {
+    "drones": {(): "-atual"},
+    "rab": {(): "-atual"},
+}
+
+#: Ids de variante que o conversor pode gravar e que ``datasets()`` não declara.
+VARIANTES_DECLARADAS: frozenset[str] = frozenset(
+    grupo + sufixo
+    for grupo, variantes in _VARIANTES_POR_GRUPO.items()
+    for sufixo in variantes.values()
+)
+
+
+def known_outputs() -> frozenset[str]:
+    """Todos os ids de dataset que o conversor pode gravar: declarados e variantes."""
+    return frozenset(LakeConverter().datasets()) | VARIANTES_DECLARADAS
 
 
 def dataset_for_granularity(group: str, part_keys: list[str], finest: int) -> str:
@@ -245,10 +269,21 @@ def dataset_for_granularity(group: str, part_keys: list[str], finest: int) -> st
     Em ``drones`` e ``rab`` o histórico é mensal (``_2022-08``) e o cadastro vigente
     (``-atual-csv``) não tem período: o histórico fica com o nome do grupo e o
     cadastro vai para ``<grupo>-atual``.
+
+    Raises:
+        DatasetNaoDeclaradoError: se o arquivo é mais grosso que o mais fino do
+            grupo e a combinação não está em ``_VARIANTES_POR_GRUPO``.
     """
     if len(part_keys) >= finest:
         return group
-    suffix = _COARSER_SUFFIX.get(tuple(part_keys), "-" + "-".join(part_keys))
+    suffix = _VARIANTES_POR_GRUPO.get(group, {}).get(tuple(part_keys))
+    if suffix is None:
+        raise DatasetNaoDeclaradoError(
+            f"grupo '{group}': arquivo com partições {part_keys or 'nenhuma'} "
+            f"levaria a um dataset que o conversor não declara; as variantes "
+            f"conhecidas são {sorted(VARIANTES_DECLARADAS)}. Declare a variante "
+            "(com página em docs/datasets) antes de convertê-la"
+        )
     return group + suffix
 
 
@@ -354,11 +389,15 @@ def route_group(
 
     chosen = sorted(path for _, _, path in best.values())
     resolved = [(f, *resolve_partitions(parse_filename(f))) for f in chosen]
-    finest = max((len(keys) for _, keys, _ in resolved), default=0)
+    # Só os arquivos tabulares decidem a granularidade e têm dataset por ela: um
+    # PDF ou mapa sem período no nome não pode criar a variante ``<grupo>-atual``.
+    finest = max((len(keys) for f, keys, _ in resolved if is_tabular(f)), default=0)
     routed = [
         Routed(
             path=path,
-            dataset_id=dataset_for_granularity(group, keys, finest),
+            dataset_id=dataset_for_granularity(group, keys, finest)
+            if is_tabular(path)
+            else group,
             partition_keys=keys,
             partition_values=vals,
         )
@@ -562,6 +601,9 @@ class LakeConverter:
             spec = spec_for(group)
             try:
                 routed, ignored = route_group(group, src_group_dir)
+            except DatasetNaoDeclaradoError as exc:
+                result.errors.append(f"{src_group_dir.name}: {exc}")
+                continue
             except OSError as exc:
                 # o roteamento hasheia os arquivos sem sufixo de anexo (fold_twins)
                 result.errors.append(f"{src_group_dir.name}: {exc}")
@@ -834,7 +876,13 @@ class LakeConverter:
             src_group_dir = input_dir / _GROUP_DIRS[group]
             if not src_group_dir.is_dir():
                 continue
-            routed, ignored = route_group(group, src_group_dir)
+            try:
+                routed, ignored = route_group(group, src_group_dir)
+            except DatasetNaoDeclaradoError as exc:
+                # sem destino: os arquivos tabulares do grupo caem na lacuna
+                # apontada pela auditoria (loop abaixo), com o erro no log
+                logger.error("%s: %s", src_group_dir.name, exc)
+                continue
             for item in routed:
                 covered.add(item.path)
                 if is_tabular(item.path):

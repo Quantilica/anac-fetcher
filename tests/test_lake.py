@@ -15,8 +15,11 @@ from typer.testing import CliRunner  # noqa: E402
 
 from anac_fetcher.lake import (  # noqa: E402
     SOURCE_ID,
+    VARIANTES_DECLARADAS,
+    DatasetNaoDeclaradoError,
     converter,
     dataset_for_granularity,
+    known_outputs,
     resolve_partitions,
 )
 from anac_fetcher.plugin import app  # noqa: E402
@@ -204,3 +207,45 @@ def test_dataset_for_granularity() -> None:
     assert dataset_for_granularity("drones", ["ano", "mes"], 2) == "drones"
     assert dataset_for_granularity("drones", [], 2) == "drones-atual"
     assert dataset_for_granularity("vra", ["ano", "mes"], 2) == "vra"
+
+
+def test_variantes_declaradas_sao_as_unicas_do_catalogo_atual() -> None:
+    assert VARIANTES_DECLARADAS == {"drones-atual", "rab-atual"}
+    # toda variante declarada parte de um grupo que o conversor declara
+    assert all(
+        v.rsplit("-", 1)[0] in converter.datasets() for v in VARIANTES_DECLARADAS
+    )
+
+
+def test_ids_possiveis_do_conversor_sao_a_lista_declarada() -> None:
+    """Todo id que ``dataset_for_granularity`` consegue devolver está na lista."""
+    possiveis: set[str] = set()
+    for grupo in converter.datasets():
+        for chaves in ([], ["ano"], ["ano", "mes"], ["particao"]):
+            for mais_fino in (1, 2, 3):
+                try:
+                    possiveis.add(dataset_for_granularity(grupo, chaves, mais_fino))
+                except DatasetNaoDeclaradoError:
+                    pass
+    assert possiveis == set(known_outputs())
+    assert known_outputs() == set(converter.datasets()) | {"drones-atual", "rab-atual"}
+
+
+@pytest.mark.parametrize("grupo", ["drones", "rab"])
+def test_variante_conhecida_passa(grupo: str) -> None:
+    assert dataset_for_granularity(grupo, [], 2) == f"{grupo}-atual"
+    assert dataset_for_granularity(grupo, ["ano", "mes"], 2) == grupo
+
+
+@pytest.mark.parametrize(
+    ("grupo", "chaves"),
+    [
+        ("drones", ["ano"]),  # o antigo "-anual" não é declarado
+        ("rab", ["particao"]),  # o antigo fallback "-" + chaves
+        ("vra", []),  # grupo sem variante
+        ("ocorrencias", ["ano"]),
+    ],
+)
+def test_variante_inventada_falha(grupo: str, chaves: list[str]) -> None:
+    with pytest.raises(DatasetNaoDeclaradoError, match="não declara"):
+        dataset_for_granularity(grupo, chaves, 2)
