@@ -243,7 +243,7 @@ class DatasetNaoDeclaradoError(LakeError):
 #: grupo: ``grupo -> {chaves de partição -> sufixo}``. Em ``drones`` e ``rab`` o
 #: histórico é mensal e o cadastro vigente (``-atual-csv``) não tem período.
 #: Qualquer outra combinação é erro (``DatasetNaoDeclaradoError``), não um dataset
-#: novo criado em silêncio. Declarar uma variante exige a página dela (Fase F).
+#: novo criado em silêncio. Declarar uma variante exige a página dela.
 _VARIANTES_POR_GRUPO: dict[str, dict[tuple[str, ...], str]] = {
     "drones": {(): "-atual"},
     "rab": {(): "-atual"},
