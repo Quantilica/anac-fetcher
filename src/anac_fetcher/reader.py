@@ -590,10 +590,60 @@ def read_json(path: Path) -> pl.DataFrame:
     return _clean_columns(_read_json(path))
 
 
+def _excel_preamble_rows(frame: pl.DataFrame) -> int:
+    """Conta as linhas de preâmbulo de uma aba lida com a primeira linha como cabeçalho.
+
+    Mesmo critério do CSV (:func:`_preamble_rows`): a linha cuja primeira célula,
+    sem o BOM, começa por um dos marcadores de :data:`_PREAMBLE_MARKERS`. Se o
+    nome da primeira coluna (a primeira linha da aba) é um marcador, conta ela e
+    as linhas seguintes que também o são.
+
+    Args:
+        frame (pl.DataFrame): A aba lida sem pular linhas.
+
+    Returns:
+        int: Quantidade de linhas de preâmbulo (0 se a primeira linha é o cabeçalho).
+    """
+    if not frame.columns or not frame.columns[0].lstrip("\ufeff").startswith(
+        _PREAMBLE_MARKERS
+    ):
+        return 0
+    count = 1
+    first = frame[frame.columns[0]]
+    if first.dtype == pl.String:
+        for value in first:
+            if value is None or not value.lstrip("\ufeff").startswith(
+                _PREAMBLE_MARKERS
+            ):
+                break
+            count += 1
+    return count
+
+
+def _read_sheet(path: Path, **sheet: Any) -> pl.DataFrame:
+    """Lê uma aba de planilha, pulando o preâmbulo de data antes do cabeçalho.
+
+    Args:
+        path (Path): Caminho da planilha.
+        **sheet: ``sheet_id`` ou ``sheet_name``, repassados ao ``pl.read_excel``.
+
+    Returns:
+        pl.DataFrame: A aba lida; sem preâmbulo, a leitura é a de sempre.
+    """
+    frame = pl.read_excel(path, **sheet)
+    skip = _excel_preamble_rows(frame)
+    if not skip:
+        return frame
+    return pl.read_excel(path, read_options={"header_row": skip}, **sheet)
+
+
 def read_excel(
     path: Path, spec: dict[str, Any]
 ) -> pl.DataFrame | dict[str, pl.DataFrame]:
     """Lê uma planilha XLS/XLSX.
+
+    Como no CSV, linhas "Atualizado em: ..." / "Criado em: ..." antes do
+    cabeçalho são puladas; a linha seguinte vira o cabeçalho.
 
     Args:
         path (Path): Caminho do arquivo de planilha.
@@ -609,10 +659,18 @@ def read_excel(
     if sheet == "all":
         frames = pl.read_excel(path, sheet_id=0)
         assert isinstance(frames, dict), "sheet_id=0 deve retornar dict"
-        return {name: _clean_columns(f) for name, f in frames.items()}
+        out: dict[str, pl.DataFrame] = {}
+        for name, frame in frames.items():
+            skip = _excel_preamble_rows(frame)
+            if skip:
+                frame = pl.read_excel(
+                    path, sheet_name=name, read_options={"header_row": skip}
+                )
+            out[name] = _clean_columns(frame)
+        return out
     if sheet is None:
-        return _clean_columns(pl.read_excel(path, sheet_id=None))
-    return _clean_columns(pl.read_excel(path, sheet_id=sheet))
+        return _clean_columns(_read_sheet(path, sheet_id=None))
+    return _clean_columns(_read_sheet(path, sheet_id=sheet))
 
 
 def read_file(
