@@ -21,6 +21,7 @@ from typing import Any
 try:
     import polars as pl
     from quantilica.analytics.reader import (
+        DEFAULT_BR_NA,
         normalize_brazilian_numbers,
         read_brazilian_csv,
     )
@@ -245,13 +246,13 @@ def _read_csv(path: Path, spec: dict[str, Any]) -> pl.DataFrame:
             path, encoding=encoding or "utf-8", decimal=",", **kwargs
         )
     except Exception as exc:  # fallback latin-1
-        if encoding is not None or isinstance(exc, DroppedRowsError):
+        if encoding is not None or isinstance(exc, _FINAL_ERRORS):
             raise
         logger.debug("UTF-8 falhou (%s); tentando latin-1", exc)
         try:
             return _read_csv_counting(path, encoding="latin-1", decimal=",", **kwargs)
         except Exception as exc2:
-            if isinstance(exc2, DroppedRowsError):
+            if isinstance(exc2, _FINAL_ERRORS):
                 raise
             logger.warning("%s: aspas malformadas (%s); lendo sem aspas", path, exc2)
             return _read_csv_unquoted(path, kwargs)
@@ -322,13 +323,13 @@ def read_csv(path: Path, spec: dict[str, Any]) -> pl.DataFrame:
     return _clean_columns(_read_csv(path, spec))
 
 
-# Fração máxima de linhas que a leitura tolerante pode descartar ou cortar sem que
-# o arquivo vire erro (acima disso o dado está estragado, não só imperfeito).
+# Fração máxima de valores que o recuo tolerante do NDJSON pode trocar por nulo sem
+# que o arquivo vire erro (acima disso o dado está estragado, não só imperfeito).
 MAX_DROPPED_FRACTION = 0.01
 
 
 class DroppedRowsError(ValueError):
-    """A leitura tolerante descartou ou cortou linhas demais (erro do arquivo)."""
+    """A leitura tolerante descartou valores demais (erro do arquivo)."""
 
 
 def _is_ragged_error(exc: Exception) -> bool:
@@ -339,7 +340,7 @@ def _is_ragged_error(exc: Exception) -> bool:
 def _check_dropped(
     path: Path, dropped: int, total: int, what: str, *, unit: str = "linhas"
 ) -> None:
-    """Registra as linhas afetadas e falha se passam de ``MAX_DROPPED_FRACTION``.
+    """Registra os itens afetados e falha se passam de ``MAX_DROPPED_FRACTION``.
 
     Raises:
         ValueError: Se ``dropped / total`` passa de ``MAX_DROPPED_FRACTION``.
@@ -363,20 +364,22 @@ def _check_dropped(
     )
 
 
-def _count_ragged_rows(
+def _scan_widths(
     path: Path,
     *,
     encoding: str,
     separator: str,
     skip_rows: int,
     quoted: bool,
-) -> tuple[int, int] | None:
-    """Conta ``(linhas de dados, linhas que perderam conteúdo no corte)``.
+) -> tuple[int, int, int] | None:
+    """Mede o arquivo: ``(largura do cabeçalho, linhas de dados, largura útil)``.
 
-    Só roda quando o leitor estrito recusou o arquivo. ``None`` se a contagem não
-    foi possível (campo maior que o limite do ``csv``).
+    Só roda quando o leitor estrito recusou o arquivo. A largura útil é a maior
+    posição (1-based) de campo não vazio em qualquer linha, nunca menos que a do
+    cabeçalho: separador sobrando no fim da linha não alarga nada. ``None`` se a
+    medida não foi possível (campo maior que o limite do ``csv``).
     """
-    rows = ragged = 0
+    rows = 0
     try:
         with open(path, encoding=encoding, errors="replace", newline="") as fh:
             for _ in range(skip_rows):
@@ -388,55 +391,156 @@ def _count_ragged_rows(
             )
             header = next(reader, None)
             if header is None:
-                return 0, 0
+                return 0, 0, 0
             width = len(header)
+            useful = width
             for record in reader:
                 if not record:
                     continue
                 rows += 1
-                # Só perde conteúdo a linha cujo campo a mais não é vazio:
-                # separador sobrando no fim da linha não corta dado nenhum.
-                if len(record) > width and any(c.strip() for c in record[width:]):
-                    ragged += 1
+                if len(record) > useful:
+                    for pos in range(len(record), useful, -1):
+                        if record[pos - 1].strip():
+                            useful = pos
+                            break
     except (csv.Error, OSError):
         return None
-    return rows, ragged
+    return width, rows, useful
+
+
+# Teto de colunas do CSV alargado para guardar todos os campos de uma linha. O
+# maior caso conhecido (RAB 2020-04) passa de 33 para 43 colunas; acima disso o
+# arquivo está estragado, não só imperfeito.
+MAX_WIDENED_COLUMNS = 200
+
+
+class WideRowsError(ValueError):
+    """Uma linha tem campos demais para ser lida sem descartar conteúdo."""
+
+
+# Erros do arquivo: não adianta tentar outra codificação ou o recuo sem aspas.
+_FINAL_ERRORS = (DroppedRowsError, WideRowsError)
+
+
+_WIDE_BATCH = 50_000
+
+
+def _read_wide(
+    path: Path,
+    names: list[str],
+    *,
+    encoding: str,
+    separator: str,
+    skip_rows: int,
+    quoted: bool,
+) -> pl.DataFrame:
+    """Lê o CSV inteiro como texto na largura de ``names``, linhas curtas com nulo.
+
+    O leitor do polars fixa a largura pela primeira linha, então o caso de linhas
+    mais largas é lido com o módulo ``csv``, em lotes. Os valores de ``DEFAULT_BR_NA``
+    viram nulo, como no leitor comum. Erro de decodificação sobe (o chamador
+    tenta a outra codificação).
+    """
+    width = len(names)
+    schema = dict.fromkeys(names, pl.String)
+    na = set(DEFAULT_BR_NA)
+    frames: list[pl.DataFrame] = []
+    batch: list[list[str | None]] = []
+
+    def flush() -> None:
+        if batch:
+            frames.append(pl.DataFrame(batch, schema=schema, orient="row"))
+            batch.clear()
+
+    with open(path, encoding=encoding, newline="") as fh:
+        for _ in range(skip_rows):
+            fh.readline()
+        reader = (
+            csv.reader(fh, delimiter=separator)
+            if quoted
+            else csv.reader(fh, delimiter=separator, quoting=csv.QUOTE_NONE)
+        )
+        next(reader, None)  # cabeçalho
+        for record in reader:
+            if not record:
+                continue
+            row: list[str | None] = [None if v in na else v for v in record[:width]]
+            row.extend([None] * (width - len(row)))
+            batch.append(row)
+            if len(batch) >= _WIDE_BATCH:
+                flush()
+    flush()
+    if not frames:
+        return pl.DataFrame(schema=schema)
+    return pl.concat(frames)
 
 
 def _read_csv_counting(path: Path, **kwargs: Any) -> pl.DataFrame:
-    """Lê o CSV de forma estrita; só se houver linha longa demais, tolera e conta.
+    """Lê o CSV de forma estrita; se há linha com campos a mais, alarga o cabeçalho.
 
     O leitor estrito é o caminho comum. Se ele recusa uma linha com mais campos
-    que o cabeçalho, o arquivo é relido cortando essas linhas
-    (``truncate_ragged_lines``), as linhas cortadas são contadas (um segundo passo
-    só neste caso) e registradas em WARNING; acima de ``MAX_DROPPED_FRACTION`` o
-    arquivo é erro.
+    que o cabeçalho (valor com o próprio separador, p. ex. vários proprietários
+    unidos por ``;``), o arquivo é medido num segundo passo e relido com um
+    esquema de texto na largura da linha mais larga: o excesso vira colunas
+    ``coluna_<posição>`` (a mesma convenção de :func:`_clean_columns` para colunas
+    sem nome), as linhas mais curtas ficam com nulo e nenhum conteúdo é
+    descartado. O fato é registrado em WARNING. Só campos vazios no fim da linha
+    são cortados.
 
     Raises:
-        DroppedRowsError: Se a fração de linhas cortadas passa do limite.
+        WideRowsError: Se a largura necessária passa de ``MAX_WIDENED_COLUMNS``.
     """
     try:
         return read_brazilian_csv(path, **kwargs)
     except Exception as exc:
         if not _is_ragged_error(exc):
             raise
-    df = read_brazilian_csv(path, truncate_ragged_lines=True, **kwargs)
-    counted = _count_ragged_rows(
+        ragged_exc = exc
+    measured = _scan_widths(
         path,
         encoding=kwargs["encoding"],
         separator=kwargs["separator"],
         skip_rows=kwargs.get("skip_rows", 0),
         quoted=kwargs.get("quote_char", '"') is not None,
     )
-    if counted is None:
-        logger.warning(
-            "%s: leitura tolerante cortou linhas com campos a mais; "
-            "contagem indisponível",
-            path.name,
+    if measured is None:
+        raise ragged_exc
+    header_width, rows, useful = measured
+    if useful > MAX_WIDENED_COLUMNS:
+        raise WideRowsError(
+            f"{path.name}: linha com {useful} campos (cabeçalho de {header_width}); "
+            f"acima do teto de {MAX_WIDENED_COLUMNS} colunas, arquivo com erro"
         )
-        return df
-    rows, ragged = counted
-    _check_dropped(path, ragged, rows, "cortadas por terem mais campos que o cabeçalho")
+    if useful == header_width:
+        # Só separadores vazios sobrando no fim: nada a alargar nem a avisar.
+        return read_brazilian_csv(path, truncate_ragged_lines=True, **kwargs)
+    header = read_brazilian_csv(path, n_rows=0, **kwargs).columns
+    names = header + [f"coluna_{pos}" for pos in range(len(header) + 1, useful + 1)]
+    df = _read_wide(
+        path,
+        names,
+        encoding=kwargs["encoding"],
+        separator=kwargs["separator"],
+        skip_rows=kwargs.get("skip_rows", 0),
+        quoted=kwargs.get("quote_char", '"') is not None,
+    )
+    extra = names[len(header) :]
+    novas = extra[0] if len(extra) == 1 else f"{extra[0]} a {extra[-1]}"
+    wide_rows = (
+        df.select(pl.any_horizontal(pl.col(c).is_not_null() for c in extra))
+        .to_series()
+        .sum()
+    )
+    logger.warning(
+        "%s: %d de %d linhas com mais campos que o cabeçalho; colunas alargadas "
+        "de %d para %d (%s), sem descartar conteúdo",
+        path.name,
+        wide_rows,
+        rows,
+        len(header),
+        useful,
+        novas,
+    )
     return df
 
 
@@ -458,7 +562,7 @@ def _read_csv_unquoted(path: Path, kwargs: dict[str, Any]) -> pl.DataFrame:
             )
             break
         except Exception as exc:  # noqa: BLE001 - tenta a outra codificação
-            if enc == "latin-1" or isinstance(exc, DroppedRowsError):
+            if enc == "latin-1" or isinstance(exc, _FINAL_ERRORS):
                 raise
             logger.debug(
                 "%s: leitura como %s falhou (%s); tentando latin-1", path, enc, exc

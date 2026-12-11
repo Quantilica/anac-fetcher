@@ -8,7 +8,9 @@ import polars as pl
 import pytest
 
 from anac_fetcher.reader import (
+    MAX_WIDENED_COLUMNS,
     DroppedRowsError,
+    WideRowsError,
     extracted_data,
     normalize_dtypes,
     parse_filename,
@@ -172,40 +174,92 @@ def test_read_csv_skips_preamble(tmp_path):
 
 def test_read_csv_sniffs_separator(tmp_path):
     path = tmp_path / "dados.csv"
-    # 1 linha longa em 200 (0,5%): cortada, dentro do limite de 1%
-    path.write_text("produto,valor\nGasolina,5,49\n" + "Etanol,4\n" * 199)
+    path.write_text("produto,valor\nGasolina,5\n" + "Etanol,4\n" * 199)
     df = read_csv(path, {})
     assert df.shape == (200, 2)
     assert df.columns == ["produto", "valor"]
 
 
-def test_read_csv_truncates_ragged(tmp_path):
+def test_read_csv_campos_a_mais_alargam_o_cabecalho(tmp_path):
     path = tmp_path / "dados.csv"
     path.write_text("a;b\n1;2\n3;4;5\n" + "7;8\n" * 198)
     df = read_csv(path, {})
-    assert df.shape == (200, 2)
-    assert df["b"][1] == "4"  # a linha longa perdeu só o campo a mais
+    assert df.shape == (200, 3)
+    assert df.columns == ["a", "b", "coluna_3"]
+    assert df.row(1) == ("3", "4", "5")  # nada cortado
+    assert df["coluna_3"].null_count() == 199  # linhas curtas: nulo
 
 
-def test_read_csv_ragged_conta_e_avisa(tmp_path, caplog):
+def test_read_csv_largura_maxima_de_varias_linhas(tmp_path):
+    path = tmp_path / "dados.csv"
+    path.write_text("a;b\n1;2;3\n4;5;6;7;8\n9;10\n")
+    df = read_csv(path, {})
+    assert df.columns == ["a", "b", "coluna_3", "coluna_4", "coluna_5"]
+    assert df.rows() == [
+        ("1", "2", "3", None, None),
+        ("4", "5", "6", "7", "8"),
+        ("9", "10", None, None, None),
+    ]
+
+
+def test_read_csv_campos_a_mais_conta_e_avisa(tmp_path, caplog):
     path = tmp_path / "dados.csv"
     path.write_text("a;b\n1;2\n3;4;5\n" + "7;8\n" * 198)
     with caplog.at_level("WARNING", logger="anac_fetcher.reader"):
         read_csv(path, {})
     avisos = [r.getMessage() for r in caplog.records]
-    assert any("1 de 200 linhas" in m and "dados.csv" in m for m in avisos)
+    assert any(
+        "1 de 200 linhas" in m and "dados.csv" in m and "de 2 para 3" in m
+        for m in avisos
+    )
 
 
-def test_read_csv_ragged_acima_de_1_por_cento_e_erro(tmp_path):
+def test_read_csv_muitas_linhas_largas_nao_sao_erro(tmp_path):
+    # antes, mais de 1% de linhas longas reprovava o arquivo; agora ninguém perde campo
     path = tmp_path / "dados.csv"
-    path.write_text("a;b\n" + "1;2;3\n" * 3 + "7;8\n" * 97)  # 3%
-    with pytest.raises(DroppedRowsError, match="3 de 100 linhas"):
+    path.write_text("a;b\n" + "1;2;3\n" * 30 + "7;8\n" * 70)  # 30%
+    df = read_csv(path, {})
+    assert df.shape == (100, 3)
+    assert df["coluna_3"].drop_nulls().to_list() == ["3"] * 30
+
+
+def test_read_csv_separador_sobrando_no_fim_nao_alarga(tmp_path, caplog):
+    path = tmp_path / "dados.csv"
+    path.write_text("a;b\n1;2;\n3;4;;\n")
+    with caplog.at_level("WARNING", logger="anac_fetcher.reader"):
+        df = read_csv(path, {})
+    assert df.columns == ["a", "b"]
+    assert df.rows() == [("1", "2"), ("3", "4")]
+    assert not caplog.records
+
+
+def test_read_csv_largura_acima_do_teto_e_erro(tmp_path):
+    path = tmp_path / "dados.csv"
+    largas = ";".join(["x"] * (MAX_WIDENED_COLUMNS + 1))
+    path.write_text(f"a;b\n1;2\n{largas}\n")
+    with pytest.raises(WideRowsError, match="acima do teto"):
         read_csv(path, {})
+    # no teto exato ainda lê
+    path.write_text("a;b\n1;2\n" + ";".join(["x"] * MAX_WIDENED_COLUMNS) + "\n")
+    assert read_csv(path, {}).width == MAX_WIDENED_COLUMNS
+
+
+def test_read_csv_aspas_desbalanceadas_e_campos_a_mais_sem_perda(tmp_path):
+    # vários proprietários unidos pelo próprio separador, num arquivo com aspas
+    # desbalanceadas: cai no recuo sem aspas e alarga em vez de cortar
+    path = tmp_path / "dados.csv"
+    path.write_text(
+        'a;b;c\n"x"";"y";"z"\n"1";"2";"3"\n"4";"5";"6";"7";"8"\n', encoding="latin-1"
+    )
+    df = read_csv(path, {})
+    assert df.height == 3
+    assert df.columns == ["a", "b", "c", "coluna_4", "coluna_5"]
+    assert df.row(2) == ("4", "5", "6", "7", "8")
 
 
 def test_read_csv_sem_linha_longa_nao_conta_nem_avisa(tmp_path, caplog):
     path = tmp_path / "dados.csv"
-    path.write_text("a;b\n1;2\n3\n")  # linha curta vira nulo, nada cortado
+    path.write_text("a;b\n1;2\n3\n")  # linha curta vira nulo, nada alargado
     with caplog.at_level("WARNING", logger="anac_fetcher.reader"):
         df = read_csv(path, {})
     assert df.shape == (2, 2)
