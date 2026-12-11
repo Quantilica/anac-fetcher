@@ -9,6 +9,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 
+- **CSV com linhas de mais campos que o cabeçalho lê tudo, sem cortar.** Antes, o leitor relia o arquivo cortando o excesso (`truncate_ragged_lines`) e o reprovava se passasse de 1% das linhas, como o RAB de 2020-04 (323 de 28.414 linhas, com vários nomes unidos pelo `;` do próprio separador). Agora o arquivo é medido e lido na largura da linha mais larga: o excesso vira colunas `coluna_<posição>` (a mesma convenção das colunas sem nome com valor), as linhas mais curtas ficam com nulo, e um WARNING registra quantas linhas e quantas colunas. Só separadores vazios no fim da linha são ignorados. O limite de 1% (`MAX_DROPPED_FRACTION`) deixa de valer para esse caminho e fica só no recuo do NDJSON; acima de `MAX_WIDENED_COLUMNS` (200) o arquivo é erro (`WideRowsError`). Arquivos sem excesso seguem lidos como antes. `docs/datasets/rab.md` registra as colunas a mais de 2020-04 e o deslocamento dos campos nessas linhas.
 - Planilhas Excel (`.xls`/`.xlsx`) cuja primeira linha é "Atualizado em: ..." ou "Criado em: ..." passam a ter essa linha pulada, como já acontecia no CSV: a linha seguinte vira o cabeçalho. Antes, o cabeçalho era a própria linha de data, as demais colunas saíam como `__UNNAMED__N` e o cabeçalho verdadeiro virava a primeira linha de dados (caso do RAB de 2022-07 e 2022-08). Planilhas sem preâmbulo são lidas como antes; vale também para a leitura de todas as abas.
 
 ## [0.12.2] - 2026-12-09

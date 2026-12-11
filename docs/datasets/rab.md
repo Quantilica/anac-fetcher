@@ -158,10 +158,12 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (61 d
 - Dataset `anac/rab`, particionado por `ano`, `mes`; um Parquet por arquivo de origem.
 - O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e lê todas as colunas como texto, exceto onde o JSON traz números.
 - Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.
+- Linha com mais campos que o cabeçalho não é cortada: o arquivo é lido na largura da linha mais larga, o excesso vira colunas `coluna_<posição>` (posição 1-based no arquivo) e as linhas mais curtas ficam com nulo. Só campos vazios no fim da linha são ignorados. Só o arquivo de 2020-04 tem esse excesso (veja Cuidados de uso).
 
 ## Cuidados de uso
 
 - **Nomes de coluna por formato de origem.** O mesmo atributo tem nome sem sublinhado nos arquivos JSON (`NRCERTMATRICULA`) e com sublinhado nos XLS e CSV (`NR_CERT_MATRICULA`). Como o conversor lê o JSON quando existe, a escolha depende do mês: o JSON falta de 2022-09 a 2023-12 (exceto 2023-04 e 2023-11) e em 2019-12. Ao ler várias partições, una as colunas pelo conceito (a tabela de variáveis tem os dois nomes) antes de empilhar.
+- **2020-04: 323 linhas deslocadas, com colunas a mais.** No arquivo de 2020-04, 323 de 28.414 linhas (1,1%) têm mais campos que o cabeçalho de 33, porque o valor de `OUTROS_PROPRIETARIOS` ou de `OUTROS_OPERADORES` (vários nomes) vem unido pelo mesmo `;` que separa as colunas. O Parquet desse mês tem 43 colunas: as 33 do cabeçalho mais `coluna_34` a `coluna_43`, que guardam o excesso dessas linhas (nomes de pessoas, marcas anteriores e trechos do gravame) e ficam nulas nas demais. Nessas 323 linhas os campos do meio estão deslocados, e as colunas depois do primeiro valor múltiplo (por exemplo `SG_UF`, `CD_CATEGORIA`, `DS_GRAVAME`) não correspondem ao nome do cabeçalho; as outras 28.091 linhas estão alinhadas. O JSON do mesmo mês, com 33 campos por registro, traz o mesmo deslocamento. As colunas `coluna_34` a `coluna_43` não são variáveis da fonte e não entram no dicionário; ao empilhar meses, use `union_by_name` e ignore-as ou descarte as 323 linhas (as que têm `coluna_34` não nula). Conferido em 2026-12-11, com o fetcher 0.12.2.
 - **Texto `null`.** Alguns campos trazem o texto `null` em vez de vazio.
 - **Tudo é texto.** Datas, ano de fabricação, PMD e assentos chegam como texto.
 - **Dados pessoais.** O RAB traz nome e CPF/CNPJ de proprietários e operadores, como a fonte publica.
