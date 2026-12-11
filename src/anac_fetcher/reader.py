@@ -425,27 +425,50 @@ _FINAL_ERRORS = (DroppedRowsError, WideRowsError)
 _WIDE_BATCH = 50_000
 
 
+def _unique_names(names: list[str]) -> list[str]:
+    """Repete o que o polars faz com nomes iguais: ``nome``, ``nome_duplicated_0``..."""
+    seen: dict[str, int] = {}
+    out: list[str] = []
+    for name in names:
+        if name in seen:
+            candidate = f"{name}_duplicated_{seen[name]}"
+            while candidate in seen:
+                seen[name] += 1
+                candidate = f"{name}_duplicated_{seen[name]}"
+            seen[name] += 1
+            seen[candidate] = 0
+            out.append(candidate)
+        else:
+            seen[name] = 0
+            out.append(name)
+    return out
+
+
 def _read_wide(
     path: Path,
-    names: list[str],
+    width: int,
     *,
     encoding: str,
     separator: str,
     skip_rows: int,
     quoted: bool,
-) -> pl.DataFrame:
-    """Lê o CSV inteiro como texto na largura de ``names``, linhas curtas com nulo.
+) -> tuple[pl.DataFrame, int]:
+    """Lê o CSV inteiro como texto em ``width`` colunas, linhas curtas com nulo.
 
-    O leitor do polars fixa a largura pela primeira linha, então o caso de linhas
-    mais largas é lido com o módulo ``csv``, em lotes. Os valores de ``DEFAULT_BR_NA``
-    viram nulo, como no leitor comum. Erro de decodificação sobe (o chamador
-    tenta a outra codificação).
+    O leitor do polars fixa a largura pela primeira linha e, conforme a versão,
+    recusa até a leitura só do cabeçalho quando há linha mais larga; por isso o
+    cabeçalho e as linhas vêm do módulo ``csv`` (em lotes), sem depender do
+    polars. Os valores de ``DEFAULT_BR_NA`` viram nulo, como no leitor comum. Erro
+    de decodificação sobe (o chamador tenta a outra codificação).
+
+    Returns:
+        ``(DataFrame, largura do cabeçalho)``; o excesso se chama ``coluna_<posição>``.
     """
-    width = len(names)
-    schema = dict.fromkeys(names, pl.String)
     na = set(DEFAULT_BR_NA)
     frames: list[pl.DataFrame] = []
     batch: list[list[str | None]] = []
+    schema: dict[str, Any] = {}
+    header_width = 0
 
     def flush() -> None:
         if batch:
@@ -460,7 +483,13 @@ def _read_wide(
             if quoted
             else csv.reader(fh, delimiter=separator, quoting=csv.QUOTE_NONE)
         )
-        next(reader, None)  # cabeçalho
+        header = next(reader, None) or []
+        if header:
+            header[0] = header[0].lstrip("\ufeff")
+        header_width = len(header)
+        names = _unique_names(header[:width])
+        names += [f"coluna_{pos}" for pos in range(len(names) + 1, width + 1)]
+        schema = dict.fromkeys(names, pl.String)
         for record in reader:
             if not record:
                 continue
@@ -471,8 +500,8 @@ def _read_wide(
                 flush()
     flush()
     if not frames:
-        return pl.DataFrame(schema=schema)
-    return pl.concat(frames)
+        return pl.DataFrame(schema=schema), header_width
+    return pl.concat(frames), header_width
 
 
 def _read_csv_counting(path: Path, **kwargs: Any) -> pl.DataFrame:
@@ -514,20 +543,18 @@ def _read_csv_counting(path: Path, **kwargs: Any) -> pl.DataFrame:
     if useful == header_width:
         # Só separadores vazios sobrando no fim: nada a alargar nem a avisar.
         return read_brazilian_csv(path, truncate_ragged_lines=True, **kwargs)
-    header = read_brazilian_csv(path, n_rows=0, **kwargs).columns
-    names = header + [f"coluna_{pos}" for pos in range(len(header) + 1, useful + 1)]
-    df = _read_wide(
+    df, header_width = _read_wide(
         path,
-        names,
+        useful,
         encoding=kwargs["encoding"],
         separator=kwargs["separator"],
         skip_rows=kwargs.get("skip_rows", 0),
         quoted=kwargs.get("quote_char", '"') is not None,
     )
-    extra = names[len(header) :]
+    extra = df.columns[header_width:]
     novas = extra[0] if len(extra) == 1 else f"{extra[0]} a {extra[-1]}"
     wide_rows = (
-        df.select(pl.any_horizontal(pl.col(c).is_not_null() for c in extra))
+        df.select(pl.any_horizontal([pl.col(c).is_not_null() for c in extra]))
         .to_series()
         .sum()
     )
@@ -537,7 +564,7 @@ def _read_csv_counting(path: Path, **kwargs: Any) -> pl.DataFrame:
         path.name,
         wide_rows,
         rows,
-        len(header),
+        header_width,
         useful,
         novas,
     )

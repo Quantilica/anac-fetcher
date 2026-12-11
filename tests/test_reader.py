@@ -11,6 +11,7 @@ from anac_fetcher.reader import (
     MAX_WIDENED_COLUMNS,
     DroppedRowsError,
     WideRowsError,
+    _read_csv_unquoted,
     extracted_data,
     normalize_dtypes,
     parse_filename,
@@ -244,17 +245,28 @@ def test_read_csv_largura_acima_do_teto_e_erro(tmp_path):
     assert read_csv(path, {}).width == MAX_WIDENED_COLUMNS
 
 
-def test_read_csv_aspas_desbalanceadas_e_campos_a_mais_sem_perda(tmp_path):
-    # vários proprietários unidos pelo próprio separador, num arquivo com aspas
-    # desbalanceadas: cai no recuo sem aspas e alarga em vez de cortar
+def test_recuo_sem_aspas_alarga_em_vez_de_cortar(tmp_path):
+    # vários proprietários unidos pelo próprio separador num arquivo com aspas
+    # desbalanceadas: o recuo sem aspas alarga o cabeçalho. Chama o recuo direto
+    # porque a reação do polars a aspas desbalanceadas varia com a versão.
     path = tmp_path / "dados.csv"
     path.write_text(
         'a;b;c\n"x"";"y";"z"\n"1";"2";"3"\n"4";"5";"6";"7";"8"\n', encoding="latin-1"
     )
-    df = read_csv(path, {})
+    df = _read_csv_unquoted(
+        path, {"separator": ";", "infer_schema_length": 0, "skip_rows": 0}
+    )
     assert df.height == 3
     assert df.columns == ["a", "b", "c", "coluna_4", "coluna_5"]
     assert df.row(2) == ("4", "5", "6", "7", "8")
+
+
+def test_read_csv_cabecalho_repetido_e_bom_na_leitura_larga(tmp_path):
+    path = tmp_path / "dados.csv"
+    path.write_text("\ufeffa;a;b\n1;2;3;4\n", encoding="utf-8")
+    df = read_csv(path, {})
+    assert df.columns == ["a", "a_duplicated_0", "b", "coluna_4"]
+    assert df.row(0) == ("1", "2", "3", "4")
 
 
 def test_read_csv_sem_linha_longa_nao_conta_nem_avisa(tmp_path, caplog):
