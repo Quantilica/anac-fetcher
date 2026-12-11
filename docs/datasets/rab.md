@@ -29,7 +29,7 @@ dataset:
     - {desde: 2022-09, mudanca: "nos meses sem JSON o conversor lê o XLS, cujos nomes de coluna têm sublinhado (`NR_CERT_MATRICULA`, em vez de `NRCERTMATRICULA` no JSON)"}
     - {desde: 2024-09, mudanca: "o CSV passa a ser publicado, com os nomes com sublinhado e três colunas novas (`TP_POUSO`, `QT_MOTOR`, `TP_MOTOR`)"}
   revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  versao_fetcher: 0.12.3
 ---
 
 # Registro Aeronáutico Brasileiro (RAB), histórico mensal
@@ -61,7 +61,7 @@ Fotografias mensais do cadastro de aeronaves do Registro Aeronáutico Brasileiro
 | Dados pessoais | `PROPRIETARIO` (nome ou razão social do proprietário); `OUTROSPROPRIETARIOS` (nomes dos demais proprietários); `OUTROS_PROPRIETARIOS` (nomes dos demais proprietários); `CPFCNPJ` (CPF ou CNPJ do proprietário); `CPF_CNPJ` (CPF ou CNPJ do proprietário); `NMOPERADOR` (nome ou razão social do operador); `NM_OPERADOR` (nome ou razão social do operador); `OUTROSOPERADORES` (nomes dos demais operadores); `OUTROS_OPERADORES` (nomes dos demais operadores); `CPFCGC` (CPF ou CNPJ do operador); `CPF_CGC` (CPF ou CNPJ do operador) |
 | Eras | 2022-09: nos meses sem JSON o conversor lê o XLS, cujos nomes de coluna têm sublinhado (`NR_CERT_MATRICULA`, em vez de `NRCERTMATRICULA` no JSON); 2024-09: o CSV passa a ser publicado, com os nomes com sublinhado e três colunas novas (`TP_POUSO`, `QT_MOTOR`, `TP_MOTOR`) |
 | Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Versão do fetcher | 0.12.3 |
 
 ## Origem e coleta
 

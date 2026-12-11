@@ -7,6 +7,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.12.3] - 2026-12-11
+
 ### Corrigido
 
 - **CSV com linhas de mais campos que o cabeçalho lê tudo, sem cortar.** Antes, o leitor relia o arquivo cortando o excesso (`truncate_ragged_lines`) e o reprovava se passasse de 1% das linhas, como o RAB de 2020-04 (323 de 28.414 linhas, com vários nomes unidos pelo `;` do próprio separador). Agora o arquivo é medido e lido na largura da linha mais larga: o excesso vira colunas `coluna_<posição>` (a mesma convenção das colunas sem nome com valor), as linhas mais curtas ficam com nulo, e um WARNING registra quantas linhas e quantas colunas. Só separadores vazios no fim da linha são ignorados. O limite de 1% (`MAX_DROPPED_FRACTION`) deixa de valer para esse caminho e fica só no recuo do NDJSON; acima de `MAX_WIDENED_COLUMNS` (200) o arquivo é erro (`WideRowsError`). Arquivos sem excesso seguem lidos como antes. `docs/datasets/rab.md` registra as colunas a mais de 2020-04 e o deslocamento dos campos nessas linhas.
