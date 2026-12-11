@@ -7,6 +7,10 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Corrigido
+
+- Planilhas Excel (`.xls`/`.xlsx`) cuja primeira linha é "Atualizado em: ..." ou "Criado em: ..." passam a ter essa linha pulada, como já acontecia no CSV: a linha seguinte vira o cabeçalho. Antes, o cabeçalho era a própria linha de data, as demais colunas saíam como `__UNNAMED__N` e o cabeçalho verdadeiro virava a primeira linha de dados (caso do RAB de 2022-07 e 2022-08). Planilhas sem preâmbulo são lidas como antes; vale também para a leitura de todas as abas.
+
 ## [0.12.2] - 2026-12-09
 
 ### Alterado
