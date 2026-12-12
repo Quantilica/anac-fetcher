@@ -24,12 +24,12 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "quantilica-core>=0.22.0",
+    "quantilica-core>=0.26.0",
 ]
 
 [project.optional-dependencies]
 analysis = [
-    "polars>=1.0.0",
+    "polars>=1.34.0",
     "quantilica-analytics>=0.16.0",
     "fastexcel>=0.12.0",
 ]
@@ -59,7 +59,7 @@ dev = [
     # Só para os testes: tests/test_lake.py exercita o comando convert do plugin Typer,
     # que depende do host (quantilica-cli). Não são dependências do pacote.
     "quantilica-cli>=0.30.2",
-    "quantilica-core[docs]>=0.22.0",
+    "quantilica-core[docs]>=0.26.0",
     "typer>=0.15.0",
     "rich>=13.0.0",
 ]
