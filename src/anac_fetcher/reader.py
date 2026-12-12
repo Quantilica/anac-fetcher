@@ -20,7 +20,7 @@ from collections.abc import Iterable, Iterator
 from contextlib import ExitStack, contextmanager
 from itertools import chain, islice
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 try:
     import polars as pl
@@ -443,6 +443,17 @@ class WideRowsError(ValueError):
 
 
 # Erros do arquivo: não adianta tentar outra codificação ou o recuo sem aspas.
+def _descrever_erro(exc: Exception) -> str:
+    """Texto do erro para o log: as exceções do Polars trazem o registro lido.
+
+    A mensagem de um ``ComputeError`` do leitor de CSV cita o conteúdo do campo
+    que não pôde ser lido (nomes, documentos), então só o tipo vai ao log.
+    """
+    if isinstance(exc, pl.exceptions.PolarsError):
+        return type(exc).__name__
+    return str(exc)
+
+
 class AspasIrreparaveisError(ValueError):
     """O arquivo tem aspas inválidas e a cópia reparada também foi recusada."""
 
@@ -728,13 +739,67 @@ def _linhas_do_arquivo(fh: Any) -> Iterator[str]:
         yield bruto.decode("latin-1")
 
 
+class _Perfil(NamedTuple):
+    """O que é "um registro" neste arquivo, medido na amostra do começo dele."""
+
+    aspas: int | None  # contagem de aspas mais comum por linha
+    larguras: frozenset[int]  # larguras estritas: a do cabeçalho e a mais comum
+
+
+def _perfil_registros(
+    amostra: list[str], sep: str, largura: int, aspas: int | None
+) -> _Perfil:
+    """Mede a largura estrita mais comum das linhas da amostra."""
+    larguras: Counter[int] = Counter()
+    for linha in amostra:
+        corpo, _fim = _terminador(linha)
+        campos = _tokenizar(corpo, sep, tolerante=False) if corpo else None
+        if campos is not None:
+            larguras[len(campos)] += 1
+    comum = {largura}
+    if larguras:
+        comum.add(larguras.most_common(1)[0][0])
+    return _Perfil(aspas, frozenset(comum))
+
+
+def _parece_registro(linha: str, sep: str, perfil: _Perfil) -> bool:
+    """``True`` se a linha, sozinha, é um registro típico do arquivo.
+
+    Vale a largura estrita do cabeçalho ou a mais comum e a contagem de aspas
+    mais comum. Num arquivo com todos os campos entre aspas, uma linha de texto
+    solto (``A;B;C;D``) não tem as aspas de um registro; num arquivo sem aspas nos
+    campos não há como distinguir, e a linha conta como registro.
+    """
+    corpo, _fim = _terminador(linha)
+    if not corpo:
+        return False
+    if perfil.aspas is not None and linha.count('"') != perfil.aspas:
+        return False
+    campos = _tokenizar(corpo, sep, tolerante=False)
+    return campos is not None and len(campos) in perfil.larguras
+
+
+def _engole_registros(linhas: list[str], sep: str, perfil: _Perfil | None) -> bool:
+    """``True`` se alguma das linhas, sozinha, parece um registro do arquivo.
+
+    Um campo aberto que "fecha" mais abaixo não é continuação de campo, e sim um
+    campo sem fecho que engoliria registros inteiros: o leitor os perderia sem
+    erro. Na dúvida o registro não funde linhas, e a conferência do número de
+    linhas lidas recusa o arquivo se o leitor discordar.
+    """
+    return perfil is not None and any(
+        _parece_registro(ln, sep, perfil) for ln in linhas
+    )
+
+
 def _registro(
-    linha: str, fila: _Fila, sep: str, largura: int | None
+    linha: str, fila: _Fila, sep: str, largura: int | None, perfil: _Perfil | None
 ) -> tuple[list[tuple[str, bool]] | None, str | None, str, str, list[str]]:
     """Lê o registro que começa em ``linha`` pela regra estrita do CSV.
 
     Um campo entre aspas que continua nas linhas seguintes é aceito se fecha em
-    até ``_MAX_CONTINUACAO`` linhas e o registro fica com a largura do cabeçalho.
+    até ``_MAX_CONTINUACAO`` linhas, o registro fica com a largura do cabeçalho e
+    nenhuma das linhas unidas parece um registro (:func:`_engole_registros`).
 
     Returns:
         ``(campos, motivo, corpo, terminador, linhas_do_registro)``. ``campos`` é
@@ -746,14 +811,13 @@ def _registro(
     campos, motivo = _tokenizar_motivo(corpo, sep, tolerante=False)
     if campos is not None or motivo != "aberto":
         return campos, motivo, corpo, fim, [linha]
-    for extra in range(1, _MAX_CONTINUACAO + 1):
-        seguintes = fila.espiar(extra)
-        if len(seguintes) < extra:
-            break
+    vizinhas = fila.espiar(_MAX_CONTINUACAO)
+    for extra in range(1, len(vizinhas) + 1):
+        seguintes = vizinhas[:extra]
         junto_corpo, junto_fim = _terminador(linha + "".join(seguintes))
         candidato, motivo_junto = _tokenizar_motivo(junto_corpo, sep, tolerante=False)
         if candidato is not None and (largura is None or len(candidato) == largura):
-            if _engole_registros(seguintes, sep, largura):
+            if _engole_registros(seguintes, sep, perfil):
                 break
             return candidato, None, junto_corpo, junto_fim, [linha, *seguintes]
         if motivo_junto == "invalido":
@@ -761,41 +825,34 @@ def _registro(
     return None, "aberto", corpo, fim, [linha]
 
 
-def _engole_registros(linhas: list[str], sep: str, largura: int | None) -> bool:
-    """``True`` se alguma das linhas, sozinha, é um registro estrito da largura.
-
-    Um campo aberto que "fecha" mais abaixo não é continuação de campo, e sim um
-    campo sem fecho que engoliria registros inteiros: o leitor os perderia sem
-    erro. Com uma só coluna toda linha é um registro e a regra não se aplica.
-    """
-    if largura is None or largura <= 1:
-        return False
-    for linha in linhas:
-        campos = _tokenizar(_terminador(linha)[0], sep, tolerante=False)
-        if campos is not None and len(campos) == largura:
-            return True
-    return False
-
-
-def _bloco_aberto(linha: str, fila: _Fila, sep: str, largura: int | None) -> int:
+def _bloco_aberto(linha: str, fila: _Fila, sep: str, perfil: _Perfil | None) -> int:
     """Linhas seguintes que o leitor junta a um campo aberto em ``linha``.
 
     Conta como o leitor conta: o campo vai até a linha em que as aspas voltam a
-    fechar em número par, sem o teto de ``_MAX_CONTINUACAO``. Devolve 0 quando o
-    campo não fecha em ``_MAX_BLOCO`` linhas, ou quando o bloco engoliria
-    registros inteiros (:func:`_engole_registros`): o registro é só a primeira
-    linha e as seguintes seguem como registros próprios, de modo que a conferência
-    de linhas lidas acuse a perda.
+    fechar em número par, sem o teto de ``_MAX_CONTINUACAO``. As linhas à frente
+    são olhadas em blocos crescentes (64, 128, ...), de modo que um campo que
+    fecha logo adiante custa só a vizinhança. Devolve 0 quando o campo não fecha
+    em ``_MAX_BLOCO`` linhas, ou quando o bloco engoliria registros inteiros
+    (:func:`_engole_registros`): o registro é só a primeira linha e as seguintes
+    seguem como registros próprios, de modo que a conferência de linhas lidas
+    acuse a perda.
     """
     paridade = linha.count('"') % 2
     if paridade == 0:
         return 0
-    seguintes = fila.espiar(_MAX_BLOCO)
-    for n, proxima in enumerate(seguintes, start=1):
-        paridade ^= proxima.count('"') % 2
-        if paridade == 0:
-            return 0 if _engole_registros(seguintes[:n], sep, largura) else n
-    return 0
+    olhadas = 0
+    tamanho = 64
+    while True:
+        seguintes = fila.espiar(tamanho)
+        for n in range(olhadas, len(seguintes)):
+            paridade ^= seguintes[n].count('"') % 2
+            if paridade == 0:
+                bloco = seguintes[: n + 1]
+                return 0 if _engole_registros(bloco, sep, perfil) else n + 1
+        if len(seguintes) < tamanho or tamanho >= _MAX_BLOCO:
+            return 0
+        olhadas = len(seguintes)
+        tamanho = min(tamanho * 2, _MAX_BLOCO)
 
 
 def _reescrever_aspas(
@@ -819,6 +876,7 @@ def _reescrever_aspas(
     """
     reescritos = nao_reparados = registros = 0
     largura: int | None = None
+    perfil: _Perfil | None = None
     with open(origem, "rb") as fh, open(destino, "wb") as out:
         fila = _Fila(_linhas_do_arquivo(fh))
         for _ in range(skip_rows):
@@ -837,15 +895,23 @@ def _reescrever_aspas(
                 if campos is None:
                     campos = _tokenizar(corpo, separator, tolerante=True)
                 largura = len(campos) if campos is not None else 0
+                amostra = fila.espiar(_AMOSTRA_ASPAS)
+                aspas = Counter(a.count('"') for a in amostra)
+                perfil = _perfil_registros(
+                    amostra,
+                    separator,
+                    largura,
+                    aspas.most_common(1)[0][0] if aspas else None,
+                )
                 out.write(linha.encode("latin-1"))
                 continue
             registros += 1
             campos, motivo, corpo, fim, bruto = _registro(
-                linha, fila, separator, largura
+                linha, fila, separator, largura, perfil
             )
             if campos is None and motivo == "aberto":
                 # campo que não fecha ou que atravessa muitas linhas: fica como está
-                extra = _bloco_aberto(linha, fila, separator, largura)
+                extra = _bloco_aberto(linha, fila, separator, perfil)
                 out.write(linha.encode("latin-1"))
                 for seguinte in fila.espiar(extra):
                     out.write(seguinte.encode("latin-1"))
@@ -907,6 +973,9 @@ def _tem_aspas_invalidas(path: Path, separator: str, skip_rows: int) -> bool:
             for linha in amostra:
                 contagens[linha.count('"')] += 1
             comum = contagens.most_common(1)[0][0] if contagens else 0
+            perfil = _perfil_registros(
+                amostra, separator, largura, comum if contagens else None
+            )
             fila = _Fila(chain(amostra, linhas))
             while (linha := fila.proxima()) is not None:
                 if linha.count('"') == comum:
@@ -915,7 +984,7 @@ def _tem_aspas_invalidas(path: Path, separator: str, skip_rows: int) -> bool:
                 if not corpo:
                     continue
                 campos, _motivo, _c, _f, bruto = _registro(
-                    linha, fila, separator, largura
+                    linha, fila, separator, largura, perfil
                 )
                 if campos is None:
                     return True
@@ -926,9 +995,21 @@ def _tem_aspas_invalidas(path: Path, separator: str, skip_rows: int) -> bool:
 
 
 def _scratch_para_reparo() -> str | None:
-    """Diretório de trabalho do build, se houver, para a cópia reparada do arquivo."""
+    """Diretório de trabalho do build, se houver, para a cópia reparada do arquivo.
+
+    Variável definida mas que não aponta para um diretório existente (arquivo, elo
+    quebrado) avisa só o nome da variável e cai no temporário do sistema.
+    """
     base = os.environ.get(_SCRATCH_ENV)
-    return base if base and Path(base).is_dir() else None
+    if not base:
+        return None
+    if not Path(base).is_dir():
+        logger.warning(
+            "%s não aponta para um diretório existente; usando o diretório temporário",
+            _SCRATCH_ENV,
+        )
+        return None
+    return base
 
 
 def _diretorio_temporario() -> tempfile.TemporaryDirectory[str]:

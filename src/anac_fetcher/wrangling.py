@@ -25,6 +25,7 @@ except ImportError as exc:
 
 from .contracts import CONTRACTS
 from .reader import (
+    _descrever_erro,
     extracted_data,
     normalize_dtypes,
     parse_filename,
@@ -34,17 +35,6 @@ from .reader import (
 from .storage import _GROUP_DIRS
 
 logger = logging.getLogger(__name__)
-
-
-def _descrever_erro(exc: Exception) -> str:
-    """Texto do erro para o log: as exceções do Polars trazem o registro lido.
-
-    A mensagem de um ``ComputeError`` do leitor de CSV cita o conteúdo do campo
-    que não pôde ser lido (nomes, documentos), então só o tipo vai ao log.
-    """
-    if isinstance(exc, pl.exceptions.PolarsError):
-        return type(exc).__name__
-    return str(exc)
 
 
 DEFAULT_SPEC: dict[str, Any] = {

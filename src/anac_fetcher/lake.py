@@ -58,6 +58,7 @@ from anac_fetcher import __version__
 from anac_fetcher.catalog import ALL_GROUP_KEYS, resolve_group
 from anac_fetcher.catalog_movimentacao import archive_only_slugs
 from anac_fetcher.reader import (
+    _descrever_erro,
     extracted_data,
     normalize_dtypes,
     parse_filename,
@@ -728,7 +729,7 @@ class LakeConverter:
                         pl.exceptions.PolarsError,
                         Exception,
                     ) as exc:
-                        message = str(exc).strip()
+                        message = _descrever_erro(exc).strip()
                         first_line = message.splitlines()[0] if message else repr(exc)
                         result.errors.append(f"{raw_file.name}: {first_line}")
                         continue
@@ -831,7 +832,7 @@ class LakeConverter:
                         **options,
                     )
                 except Exception as exc:
-                    message = str(exc).strip()
+                    message = _descrever_erro(exc).strip()
                     first_line = message.splitlines()[0] if message else repr(exc)
                     result.errors.append(f"{raw_file.name}: {first_line}")
                     continue

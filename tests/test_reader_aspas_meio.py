@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import errno
 import logging
+import os
 import tracemalloc
 
 import polars as pl
@@ -264,12 +265,14 @@ def test_campo_multilinha_valido_com_mais_de_cinco_quebras_e_aspas_dobrada(tmp_p
         + "\r\n".join(f"l{i}" for i in range(2, 9))
         + ' fim";"1,5"'
     )
-    path = _arquivo(tmp_path, [_linha(1), multi, _linha(3)])
+    linhas = [_linha(i) for i in range(1, 41)]
+    linhas.insert(20, multi)
+    path = _arquivo(tmp_path, linhas)
     destino = tmp_path / "fixo.csv"
     reescritos, nao_reparados, registros = _reescrever_aspas(
         path, destino, separator=";", skip_rows=0
     )
-    assert (reescritos, nao_reparados, registros) == (0, 0, 3)
+    assert (reescritos, nao_reparados, registros) == (0, 0, 41)
     assert destino.read_bytes() == path.read_bytes()
     assert reader._tem_aspas_invalidas(path, ";", 0) is False
 
@@ -439,6 +442,7 @@ def test_cr_solto_dentro_de_campo_nao_quebra_registro(tmp_path):
     assert df["nome"].str.contains("CR solto").sum() == 1
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root escreve em diretório 0o500")
 def test_scratch_gravavel_e_usado_e_sem_escrita_cai_no_temporario(
     tmp_path, monkeypatch
 ):
@@ -463,3 +467,84 @@ def test_scratch_gravavel_e_usado_e_sem_escrita_cai_no_temporario(
         assert usado and usado[0] != scratch
     finally:
         scratch.chmod(0o700)
+
+
+def _sem_aspas(n: int, interno: dict[int, str]) -> list[str]:
+    return ["id;nome;obs;extra"] + [
+        interno.get(i, f"{i};EMP {i};ok") for i in range(1, n + 1)
+    ]
+
+
+def _grava(tmp_path, linhas, fim="\r\n"):
+    path = tmp_path / "dados.csv"
+    path.write_bytes((fim.join(linhas) + fim).encode("latin-1"))
+    return path
+
+
+def test_campo_aberto_em_registros_curtos_nao_funde_em_silencio(tmp_path, caplog):
+    # registros de 3 campos sob um cabeçalho de 4: o campo aberto da linha 50
+    # fecha na 70 e o leitor funde as 21 linhas; nunca "sem descartar linhas"
+    linhas = _sem_aspas(600, {50: '50;"X;ok', 70: '70;X 5";ok'})
+    path = _grava(tmp_path, linhas)
+    with caplog.at_level(logging.WARNING, logger="anac_fetcher.reader"):
+        with pytest.raises(DroppedRowsError):
+            read_csv(path, {})
+    assert not any("sem descartar linhas" in r.getMessage() for r in caplog.records)
+
+
+def _multilinha_todo_entre_aspas(n: int) -> list[str]:
+    linhas = [_linha(i) for i in range(1, n + 1)]
+    linhas[n // 2] = '"5000";"EMPRESA";"primeira\r\nA;B;C;D\r\nultima";"1,5"'
+    return linhas
+
+
+@pytest.mark.parametrize("n", [100, 1000])
+def test_multilinha_legitimo_com_linha_interna_de_largura_igual(tmp_path, caplog, n):
+    path = _arquivo(tmp_path, _multilinha_todo_entre_aspas(n))
+    with caplog.at_level(logging.WARNING, logger="anac_fetcher.reader"):
+        df = read_csv(path, {})
+    assert df.shape == (n, 4)
+    assert not any("descartados" in r.getMessage() for r in caplog.records)
+
+
+def test_multilinha_sem_aspas_nos_campos_e_ambiguo_e_falha_explicito(tmp_path):
+    # limite conhecido: num arquivo sem aspas nos campos, a linha interna
+    # ``x;y;z`` é indistinguível de um registro; o reparo não funde linhas e a
+    # conferência recusa o arquivo em vez de afirmar "sem descartar"
+    linhas = ["id;nome;obs"] + [f"{i};EMP {i};ok" for i in range(1, 151)]
+    linhas[75] = '75;"linha um'
+    linhas.insert(76, "x;y;z")
+    linhas.insert(77, 'fim";ok')
+    path = _grava(tmp_path, linhas)
+    with pytest.raises(DroppedRowsError):
+        read_csv(path, {})
+
+
+def test_bloco_aberto_olha_em_blocos_pequenos(tmp_path, monkeypatch):
+    # campo que fecha na linha seguinte: nunca copia as 10.000 linhas do teto
+    pedidos: list[int] = []
+    original = reader._Fila.espiar
+
+    def espia(self, k):
+        pedidos.append(k)
+        return original(self, k)
+
+    monkeypatch.setattr(reader._Fila, "espiar", espia)
+    linhas = ['"id";"v"'] + [x for i in range(2000) for x in (f'"{i}";"a', 'b";"x"')]
+    path = _grava(tmp_path, linhas)
+    _reescrever_aspas(path, tmp_path / "fixo.csv", separator=";", skip_rows=0)
+    assert pedidos
+    assert max(pedidos) <= 200  # a amostra de 200 linhas; os blocos, 64 e 50
+
+
+def test_scratch_que_nao_e_diretorio_avisa_so_o_nome_da_variavel(
+    tmp_path, monkeypatch, caplog
+):
+    falso = tmp_path / "segredo-do-caminho"
+    falso.write_text("x")
+    monkeypatch.setenv("QUANTILICA_LAKE_SCRATCH", str(falso))
+    with caplog.at_level(logging.WARNING, logger="anac_fetcher.reader"):
+        assert reader._scratch_para_reparo() is None
+    avisos = " | ".join(r.getMessage() for r in caplog.records)
+    assert "QUANTILICA_LAKE_SCRATCH" in avisos
+    assert "segredo-do-caminho" not in avisos
