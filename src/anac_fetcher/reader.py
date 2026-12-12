@@ -247,7 +247,16 @@ def _read_csv(path: Path, spec: dict[str, Any]) -> pl.DataFrame:
     encoding = spec.get("encoding")
     tentou_reparo = _tem_aspas_invalidas(path, kwargs["separator"], skip)
     if tentou_reparo:
-        reparado = _read_csv_reparado(path, kwargs, encoding)
+        # varredura marcou o arquivo: se o reparo não terminar, nunca volta à leitura
+        # estrita direta, que descartaria linhas em silêncio
+        try:
+            reparado = _read_csv_reparado(path, kwargs, encoding, estrito=True)
+        except AspasIrreparaveisError:
+            logger.warning(
+                "%s: aspas malformadas e cópia reparada recusada; lendo sem aspas",
+                path.name,
+            )
+            return _read_csv_unquoted(path, kwargs)
         if reparado is not None:
             return reparado
     try:
@@ -434,6 +443,10 @@ class WideRowsError(ValueError):
 
 
 # Erros do arquivo: não adianta tentar outra codificação ou o recuo sem aspas.
+class AspasIrreparaveisError(ValueError):
+    """O arquivo tem aspas inválidas e a cópia reparada também foi recusada."""
+
+
 _FINAL_ERRORS = (DroppedRowsError, WideRowsError)
 
 
@@ -587,6 +600,7 @@ def _read_csv_counting(path: Path, **kwargs: Any) -> pl.DataFrame:
 
 
 _MAX_CONTINUACAO = 50
+_MAX_BLOCO = 10_000
 _AMOSTRA_ASPAS = 200
 _SCRATCH_ENV = "QUANTILICA_LAKE_SCRATCH"
 
@@ -739,10 +753,49 @@ def _registro(
         junto_corpo, junto_fim = _terminador(linha + "".join(seguintes))
         candidato, motivo_junto = _tokenizar_motivo(junto_corpo, sep, tolerante=False)
         if candidato is not None and (largura is None or len(candidato) == largura):
+            if _engole_registros(seguintes, sep, largura):
+                break
             return candidato, None, junto_corpo, junto_fim, [linha, *seguintes]
         if motivo_junto == "invalido":
             break
     return None, "aberto", corpo, fim, [linha]
+
+
+def _engole_registros(linhas: list[str], sep: str, largura: int | None) -> bool:
+    """``True`` se alguma das linhas, sozinha, é um registro estrito da largura.
+
+    Um campo aberto que "fecha" mais abaixo não é continuação de campo, e sim um
+    campo sem fecho que engoliria registros inteiros: o leitor os perderia sem
+    erro. Com uma só coluna toda linha é um registro e a regra não se aplica.
+    """
+    if largura is None or largura <= 1:
+        return False
+    for linha in linhas:
+        campos = _tokenizar(_terminador(linha)[0], sep, tolerante=False)
+        if campos is not None and len(campos) == largura:
+            return True
+    return False
+
+
+def _bloco_aberto(linha: str, fila: _Fila, sep: str, largura: int | None) -> int:
+    """Linhas seguintes que o leitor junta a um campo aberto em ``linha``.
+
+    Conta como o leitor conta: o campo vai até a linha em que as aspas voltam a
+    fechar em número par, sem o teto de ``_MAX_CONTINUACAO``. Devolve 0 quando o
+    campo não fecha em ``_MAX_BLOCO`` linhas, ou quando o bloco engoliria
+    registros inteiros (:func:`_engole_registros`): o registro é só a primeira
+    linha e as seguintes seguem como registros próprios, de modo que a conferência
+    de linhas lidas acuse a perda.
+    """
+    paridade = linha.count('"') % 2
+    if paridade == 0:
+        return 0
+    seguintes = fila.espiar(_MAX_BLOCO)
+    for n, proxima in enumerate(seguintes, start=1):
+        paridade ^= proxima.count('"') % 2
+        if paridade == 0:
+            return 0 if _engole_registros(seguintes[:n], sep, largura) else n
+    return 0
 
 
 def _reescrever_aspas(
@@ -776,6 +829,8 @@ def _reescrever_aspas(
             corpo, fim = _terminador(linha)
             if not corpo:
                 out.write(linha.encode("latin-1"))
+                if largura is not None:
+                    registros += 1  # o leitor devolve a linha em branco como nula
                 continue
             if largura is None:  # o cabeçalho
                 campos = _tokenizar(corpo, separator, tolerante=False)
@@ -785,9 +840,18 @@ def _reescrever_aspas(
                 out.write(linha.encode("latin-1"))
                 continue
             registros += 1
-            campos, _motivo, corpo, fim, bruto = _registro(
+            campos, motivo, corpo, fim, bruto = _registro(
                 linha, fila, separator, largura
             )
+            if campos is None and motivo == "aberto":
+                # campo que não fecha ou que atravessa muitas linhas: fica como está
+                extra = _bloco_aberto(linha, fila, separator, largura)
+                out.write(linha.encode("latin-1"))
+                for seguinte in fila.espiar(extra):
+                    out.write(seguinte.encode("latin-1"))
+                fila.descartar(extra)
+                nao_reparados += 1
+                continue
             if campos is not None:
                 fila.descartar(len(bruto) - 1)
                 novo = "".join(bruto)
@@ -818,9 +882,12 @@ def _tem_aspas_invalidas(path: Path, separator: str, skip_rows: int) -> bool:
     de 1,9 mil a 75,6 mil linhas por arquivo). Por isso o arquivo é varrido antes
     da leitura, em fluxo e sem materializá-lo (uns 5 ms por MB com o arquivo em
     cache; a memória não depende do tamanho do arquivo). A varredura confere só
-    as linhas cuja contagem de aspas difere da mais comum no arquivo; um registro
-    malformado com a contagem comum não é visto aqui, e é a conferência do número
-    de linhas lidas, em :func:`_read_csv_reparado`, que pega a perda se ela ocorrer.
+    as linhas cuja contagem de aspas difere da mais comum no arquivo. Limite
+    conhecido: um registro malformado com a contagem comum de aspas não é visto
+    aqui, e a conferência do número de linhas lidas, em
+    :func:`_read_csv_reparado`, só roda se a varredura marcar o arquivo por outro
+    registro ou se o leitor recusar a leitura. Um arquivo cujos únicos registros
+    ruins têm a contagem comum e que o Polars lê sem erro segue sem proteção.
     """
     contagens: Counter[int] = Counter()
     try:
@@ -864,8 +931,30 @@ def _scratch_para_reparo() -> str | None:
     return base if base and Path(base).is_dir() else None
 
 
+def _diretorio_temporario() -> tempfile.TemporaryDirectory[str]:
+    """Diretório da cópia reparada: o scratch do build, ou o temporário do sistema.
+
+    Um scratch que existe mas não aceita escrita não derruba a conversão.
+    """
+    base = _scratch_para_reparo()
+    if base is not None:
+        try:
+            return tempfile.TemporaryDirectory(prefix="anac-aspas-", dir=base)
+        except OSError as exc:
+            logger.warning(
+                "%s não aceita escrita (%s); usando o diretório temporário",
+                _SCRATCH_ENV,
+                type(exc).__name__,
+            )
+    return tempfile.TemporaryDirectory(prefix="anac-aspas-")
+
+
 def _read_csv_reparado(
-    path: Path, kwargs: dict[str, Any], encoding: str | None = None
+    path: Path,
+    kwargs: dict[str, Any],
+    encoding: str | None = None,
+    *,
+    estrito: bool = False,
 ) -> pl.DataFrame | None:
     """Relê um CSV de aspas malformadas depois de reescrever os registros ruins.
 
@@ -874,29 +963,28 @@ def _read_csv_reparado(
     parte ao meio todo campo que traz o próprio separador entre aspas; este lê o
     arquivo com aspas, depois de corrigir só os registros ruins, e preserva as
     linhas. A cópia reparada vai para ``QUANTILICA_LAKE_SCRATCH`` quando definido
-    e existente, senão para o diretório temporário do sistema, e tem o tamanho do
+    e gravável, senão para o diretório temporário do sistema, e tem o tamanho do
     arquivo; a reescrita é em fluxo.
 
-    O número de linhas lidas é conferido com o de registros do arquivo: se o
-    leitor ainda descarta linhas, o aviso diz quantas e, acima de
-    ``MAX_DROPPED_FRACTION``, o arquivo é recusado com :class:`DroppedRowsError`
-    (nunca um aviso de "sem descartar" falso). ``None`` se nenhum registro
-    precisou de reparo (o erro era outro) ou se o arquivo reparado foi recusado:
-    o recuo sem aspas fica como último recurso.
+    O número de linhas lidas é conferido com o de registros do arquivo (linhas em
+    branco incluídas, como o leitor as devolve): se o leitor ainda descarta
+    linhas, o aviso diz quantas e, acima de ``MAX_DROPPED_FRACTION``, o arquivo é
+    recusado com :class:`DroppedRowsError` (nunca um aviso de "sem descartar"
+    falso). Um erro de E/S na reescrita sobe como está. ``None`` se nenhum
+    registro precisou de reparo (a varredura marcou o arquivo sem motivo); se o
+    arquivo reparado é recusado, ``None`` com ``estrito=False`` (o recuo sem
+    aspas fica como último recurso) e :class:`AspasIrreparaveisError` com
+    ``estrito=True``, que o chamador trata indo direto ao recuo sem aspas, nunca
+    à leitura estrita direta, que perderia linhas em silêncio.
     """
-    with tempfile.TemporaryDirectory(
-        prefix="anac-aspas-", dir=_scratch_para_reparo()
-    ) as tmp:
+    with _diretorio_temporario() as tmp:
         reparado = Path(tmp) / path.name
-        try:
-            reescritos, nao_reparados, registros = _reescrever_aspas(
-                path,
-                reparado,
-                separator=kwargs["separator"],
-                skip_rows=kwargs.get("skip_rows", 0),
-            )
-        except OSError:
-            return None
+        reescritos, nao_reparados, registros = _reescrever_aspas(
+            path,
+            reparado,
+            separator=kwargs["separator"],
+            skip_rows=kwargs.get("skip_rows", 0),
+        )
         if reescritos == 0 and nao_reparados == 0:
             return None
         tentativas = (encoding,) if encoding else ("utf-8", "latin-1")
@@ -913,6 +1001,12 @@ def _read_csv_reparado(
                         path.name,
                         type(exc).__name__,
                     )
+                    if estrito:
+                        raise AspasIrreparaveisError(
+                            f"{path.name}: aspas malformadas e a cópia reparada "
+                            f"também foi recusada ({type(exc).__name__}); "
+                            "arquivo com erro"
+                        ) from None
                     return None
     diferenca = registros - df.height
     if diferenca > 0:

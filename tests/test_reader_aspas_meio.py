@@ -7,6 +7,7 @@ ou com ``""`` logo antes do separador. Todos os dados abaixo são sintéticos.
 
 from __future__ import annotations
 
+import errno
 import logging
 import tracemalloc
 
@@ -314,8 +315,9 @@ def test_varredura_nao_materializa_o_arquivo(tmp_path):
 
 
 def test_logs_de_recuo_nao_trazem_o_conteudo_dos_campos(tmp_path, caplog):
-    # registro com campo aberto: sem reparo possível, o recuo é a leitura sem aspas
-    linhas = ['"a";"b"'] + ['"1";"2"'] * 300 + ['"SEGREDO";"JR"";"x']
+    # campo que não fecha, sem reparo possível: o recuo sem aspas é a leitura e a
+    # mensagem do Polars citaria o campo (vazava no primeiro commit do ramo)
+    linhas = ['"a";"b"'] + ['"1";"2"'] * 300 + ['"1";"SEGREDO"";"y']
     path = tmp_path / "dados.csv"
     path.write_bytes(("\r\n".join(linhas) + "\r\n").encode("latin-1"))
     with caplog.at_level(logging.DEBUG, logger="anac_fetcher.reader"):
@@ -323,4 +325,141 @@ def test_logs_de_recuo_nao_trazem_o_conteudo_dos_campos(tmp_path, caplog):
             read_csv(path, {})
         except Exception:  # noqa: BLE001 - só o log importa aqui
             pass
+    assert caplog.records
     assert "SEGREDO" not in " | ".join(r.getMessage() for r in caplog.records)
+
+
+def test_wrangling_nao_loga_conteudo_de_erro_do_polars():
+    from anac_fetcher.wrangling import _descrever_erro
+
+    erro = pl.exceptions.ComputeError("could not parse `SEGREDO` as dtype")
+    assert "SEGREDO" not in _descrever_erro(erro)
+    assert _descrever_erro(ValueError("mensagem própria")) == "mensagem própria"
+
+
+def _dois_ruins(tmp_path, n=3000):
+    linhas = [_linha(i) for i in range(1, n + 1)]
+    linhas[999] = '"1000";"EMP"ABC LTDA";"ok";"1,5"'
+    linhas[1999] = '"2000";"EMP"ABC LTDA";"ok";"1,5"'
+    return _arquivo(tmp_path, linhas)
+
+
+def test_erro_de_es_no_reparo_sobe_em_vez_de_ler_com_perda(tmp_path, monkeypatch):
+    path = _dois_ruins(tmp_path)
+
+    def sem_espaco(*a, **k):
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(reader, "_reescrever_aspas", sem_espaco)
+    with pytest.raises(OSError, match="No space"):
+        read_csv(path, {})
+
+
+def test_copia_reparada_recusada_nunca_cai_na_leitura_estrita_direta(
+    tmp_path, monkeypatch, caplog
+):
+    path = _dois_ruins(tmp_path)
+    original = reader._read_csv_counting
+
+    def recusa_o_reparado(arquivo, **kwargs):
+        if kwargs.get("quote_char", '"') is not None:
+            raise pl.exceptions.ComputeError("recusado SEGREDO")
+        return original(arquivo, **kwargs)
+
+    monkeypatch.setattr(reader, "_read_csv_counting", recusa_o_reparado)
+    with pytest.raises(reader.AspasIrreparaveisError):
+        reader._read_csv_reparado(path, {"separator": ";"}, estrito=True)
+    with caplog.at_level(logging.DEBUG, logger="anac_fetcher.reader"):
+        df = read_csv(path, {})
+    # o recuo é a leitura sem aspas, que traz as 3000 linhas; a estrita daria 2000
+    assert df.height == 3000
+    assert any("cópia reparada recusada" in r.getMessage() for r in caplog.records)
+    assert "SEGREDO" not in " | ".join(r.getMessage() for r in caplog.records)
+
+
+def test_multilinha_valido_de_60_linhas_nao_e_falso_positivo(tmp_path, caplog):
+    multi = '"0301";"EMPRESA";"' + "\r\n".join(f"l{i}" for i in range(60)) + '";"1,5"'
+    linhas = [_linha(i) for i in range(1, 601)]
+    linhas.insert(300, multi)
+    path = _arquivo(tmp_path, linhas)
+    with caplog.at_level(logging.WARNING, logger="anac_fetcher.reader"):
+        df = read_csv(path, {})
+    assert df.shape == (601, 4)
+    assert not any("descartados" in r.getMessage() for r in caplog.records)
+
+
+def test_multilinha_de_largura_diferente_com_registro_ruim_no_arquivo(tmp_path, caplog):
+    # o registro multilinha tem 5 campos (o leitor alarga o cabeçalho) e o arquivo
+    # também tem um registro com aspas inválidas, que dispara varredura e conferência
+    larga = '"0301";"EMPRESA";"um\r\ndois";"1,5";"extra"'
+    linhas = [_linha(i) for i in range(1, 601)]
+    linhas[100] = '"101";"EMP"ABC LTDA";"ok";"1,5"'
+    linhas.insert(300, larga)
+    path = _arquivo(tmp_path, linhas)
+    with caplog.at_level(logging.WARNING, logger="anac_fetcher.reader"):
+        df = read_csv(path, {})
+    assert df.height == 601
+    assert not any("descartados" in r.getMessage() for r in caplog.records)
+
+
+def test_campo_aberto_que_engole_registros_validos_e_acusado(tmp_path):
+    # arquivo sem aspas nos campos: um campo abre com aspas e nunca fecha; 30 linhas
+    # abaixo um valor termina em aspas (``TUBO 5"``). O leitor une tudo num registro
+    linhas = ["id;nome;obs"] + [f"{i};EMPRESA {i};ok" for i in range(1, 601)]
+    linhas[100] = '101;"TUBO;ok'
+    linhas[130] = '131;TUBO 5";ok'
+    path = tmp_path / "dados.csv"
+    path.write_bytes(("\r\n".join(linhas) + "\r\n").encode("latin-1"))
+    assert reader._tem_aspas_invalidas(path, ";", 0) is True
+    with pytest.raises(DroppedRowsError, match="registros"):
+        read_csv(path, {})
+
+
+def test_linhas_em_branco_contam_como_o_leitor_conta(tmp_path, caplog):
+    linhas = [_linha(i) for i in range(1, 400)]
+    linhas[50] = ""
+    linhas[60] = ""
+    linhas[100] = '"101";"EMP"ABC LTDA";"ok";"1,5"'
+    path = _arquivo(tmp_path, linhas)
+    with caplog.at_level(logging.WARNING, logger="anac_fetcher.reader"):
+        df = read_csv(path, {})
+    assert df.height == 399
+    avisos = " | ".join(r.getMessage() for r in caplog.records)
+    assert "linhas a mais" not in avisos
+    assert "sem descartar linhas" in avisos
+
+
+def test_cr_solto_dentro_de_campo_nao_quebra_registro(tmp_path):
+    linhas = [_linha(i) for i in range(1, 400)]
+    linhas[10] = '"11";"EMPRESA\rcom CR solto";"ok";"1,5"'
+    linhas[100] = '"101";"EMP"ABC LTDA";"ok";"1,5"'
+    path = _arquivo(tmp_path, linhas)
+    df = read_csv(path, {})
+    assert df.height == 399
+    assert df["nome"].str.contains("CR solto").sum() == 1
+
+
+def test_scratch_gravavel_e_usado_e_sem_escrita_cai_no_temporario(
+    tmp_path, monkeypatch
+):
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    monkeypatch.setenv("QUANTILICA_LAKE_SCRATCH", str(scratch))
+    usado = []
+    original = reader._reescrever_aspas
+
+    def espia(origem, destino, **k):
+        usado.append(destino.parent.parent)
+        return original(origem, destino, **k)
+
+    monkeypatch.setattr(reader, "_reescrever_aspas", espia)
+    path = _dois_ruins(tmp_path)
+    assert read_csv(path, {}).height == 3000
+    assert usado == [scratch]
+    scratch.chmod(0o500)
+    try:
+        usado.clear()
+        assert read_csv(path, {}).height == 3000
+        assert usado and usado[0] != scratch
+    finally:
+        scratch.chmod(0o700)

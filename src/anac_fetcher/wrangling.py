@@ -35,6 +35,18 @@ from .storage import _GROUP_DIRS
 
 logger = logging.getLogger(__name__)
 
+
+def _descrever_erro(exc: Exception) -> str:
+    """Texto do erro para o log: as exceções do Polars trazem o registro lido.
+
+    A mensagem de um ``ComputeError`` do leitor de CSV cita o conteúdo do campo
+    que não pôde ser lido (nomes, documentos), então só o tipo vai ao log.
+    """
+    if isinstance(exc, pl.exceptions.PolarsError):
+        return type(exc).__name__
+    return str(exc)
+
+
 DEFAULT_SPEC: dict[str, Any] = {
     "encoding": None,  # None = tenta utf-8, cai para latin-1
     "separator": None,  # None = sniffa `;`/`,`/`\t` na primeira linha de dados
@@ -200,7 +212,7 @@ def convert_one(
         try:
             data = read_file(raw_file, spec)
         except Exception as exc:
-            logger.error("Falha ao ler %s: %s", raw_file.name, exc)
+            logger.error("Falha ao ler %s: %s", raw_file.name, _descrever_erro(exc))
             return []
 
     written: list[Path] = []
@@ -289,7 +301,9 @@ def extract_schema(
                 try:
                     data = read_file(raw_file, spec)
                 except Exception as exc:
-                    logger.error("Falha ao ler %s: %s", raw_file.name, exc)
+                    logger.error(
+                        "Falha ao ler %s: %s", raw_file.name, _descrever_erro(exc)
+                    )
                     continue
                 frames = (
                     list(data.items()) if isinstance(data, dict) else [(None, data)]
