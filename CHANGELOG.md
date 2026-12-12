@@ -9,7 +9,16 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 
-- CSV com aspas malformadas no meio do arquivo (aspas internas sem escape, como `"NOME "APELIDO" X"`, ou `""` logo antes do separador) não perde mais linhas. O Polars lia alguns desses arquivos sem erro e descartava milhares de linhas (os históricos de drones de 2024-01 a 05 perdiam de 7,7 a 9,4 mil de cerca de 135 mil), e noutros recuava para a leitura sem aspas, que parte ao meio os campos com o próprio separador entre aspas (RAB 2020-04: 323 linhas cortadas, acima do limite de 1%, arquivo com erro). Agora o arquivo é varrido antes da leitura e só os registros inválidos são reescritos com as aspas internas escapadas, sem descartar linha nem mudar campo de lugar; o aviso informa quantos registros foram reescritos, sem repetir o conteúdo.
+- CSV com aspas malformadas no meio do arquivo (aspas internas sem escape, como `"NOME "APELIDO" X"`, ou `""` logo antes do separador) não perde mais linhas. O Polars lia alguns desses arquivos sem erro e descartava linhas em silêncio: os 22 históricos de drones de 2022-08 a 2024-05 perdiam de 1,9 mil a 75,6 mil linhas cada (2023-01 lia 33.300 de 108.895). Noutros arquivos ele recuava para a leitura sem aspas, que parte ao meio os campos com o próprio separador entre aspas (RAB 2020-04: 323 linhas cortadas, acima do limite de 1%, arquivo com erro).
+  - O arquivo é varrido antes da leitura, em fluxo (uns 5 ms por MB com o arquivo em cache; a memória não cresce com o tamanho). Só os registros inválidos são reescritos, numa cópia temporária, com as aspas internas escapadas; os demais passam byte a byte.
+  - A reescrita só vale se a leitura do registro der a largura do cabeçalho; senão o registro fica como está e é contado como não reparado. Nenhuma linha é descartada.
+  - O número de linhas lidas é conferido com o de registros do arquivo: se o leitor ainda descartar linhas, o aviso diz quantas e, acima de 1%, o arquivo é recusado com `DroppedRowsError`, em vez de afirmar "sem descartar linhas". Um registro malformado com a contagem de aspas comum do arquivo, que a varredura não vê, é pego por essa conferência.
+  - O aviso informa só quantidades e o tipo do erro do leitor, sem repetir conteúdo de campos (a mensagem do Polars traz o registro). A cópia temporária usa o diretório de trabalho da conversão (`QUANTILICA_LAKE_SCRATCH`) quando definido.
+- Efeitos nos dados convertidos, por fonte:
+  - Drones (histórico): 2022-08 a 2024-05 passam a ter todas as linhas (o total de registros do arquivo).
+  - Drones 2024-06 a 2026-05, que caíam na leitura sem aspas, agora leem com aspas: `-`, `NA`, `N/A` e `N.A.` viram nulo (cerca de 40 células por mês, 44 em 2026-04), e a coluna `coluna_11`, criada pelo corte indevido, deixa de existir nas partições de 2024-06 a 2026-03.
+  - RAB 2020-04: 28.414 linhas por 33 colunas (antes alargava para 43 e falhava no limite); `coluna_34` a `coluna_43` deixam de existir.
+  - RAB (histórico em CSV), os 12 arquivos marcados: `DS_MODELO` e `NM_OPERADOR` passam a manter as aspas internas do conteúdo (`XX-999 "NOME"` em vez de `XX-999 NOME`), como na fonte; o número de linhas não muda.
 
 ## [0.12.4] - 2026-12-11
 

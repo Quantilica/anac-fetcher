@@ -8,12 +8,18 @@ ou com ``""`` logo antes do separador. Todos os dados abaixo são sintéticos.
 from __future__ import annotations
 
 import logging
+import tracemalloc
 
 import polars as pl
 import pytest
 
 from anac_fetcher import reader
-from anac_fetcher.reader import _reescrever_aspas, _tokenizar, read_csv
+from anac_fetcher.reader import (
+    DroppedRowsError,
+    _reescrever_aspas,
+    _tokenizar,
+    read_csv,
+)
 
 CAB = "id;nome;obs;valor"
 
@@ -73,8 +79,10 @@ def test_reescrever_so_muda_o_registro_ruim(tmp_path):
     ruim = _linha(2, nome='JOAO "ZE" EXEMPLO')
     path = _arquivo(tmp_path, [_linha(1), ruim, _linha(3)])
     destino = tmp_path / "fixo.csv"
-    reescritos, total = _reescrever_aspas(path, destino, separator=";", skip_rows=0)
-    assert (reescritos, total) == (1, 4)
+    reescritos, nao_reparados, registros = _reescrever_aspas(
+        path, destino, separator=";", skip_rows=0
+    )
+    assert (reescritos, nao_reparados, registros) == (1, 0, 3)
     original = path.read_bytes().decode("latin-1").splitlines(keepends=True)
     novo = destino.read_bytes().decode("latin-1").splitlines(keepends=True)
     assert len(novo) == len(original)
@@ -88,8 +96,10 @@ def test_reescrever_preserva_campo_que_atravessa_linhas(tmp_path):
     multi = '"0002";"EMPRESA 2";"linha um\r\nlinha dois";"1,5"'
     path = _arquivo(tmp_path, [_linha(1), multi, _linha(3)])
     destino = tmp_path / "fixo.csv"
-    reescritos, _ = _reescrever_aspas(path, destino, separator=";", skip_rows=0)
-    assert reescritos == 0
+    reescritos, nao_reparados, registros = _reescrever_aspas(
+        path, destino, separator=";", skip_rows=0
+    )
+    assert (reescritos, nao_reparados, registros) == (0, 0, 3)
     assert destino.read_bytes() == path.read_bytes()
 
 
@@ -97,15 +107,18 @@ def test_reescrever_nao_engole_o_arquivo_com_campo_aberto(tmp_path):
     aberto = '"0002";"EMPRESA 2;"ok";"1,5"'
     path = _arquivo(tmp_path, [_linha(1), aberto, _linha(3)])
     destino = tmp_path / "fixo.csv"
-    _reescrever_aspas(path, destino, separator=";", skip_rows=0)
-    assert destino.read_bytes().count(b"\n") == path.read_bytes().count(b"\n")
+    reescritos, nao_reparados, registros = _reescrever_aspas(
+        path, destino, separator=";", skip_rows=0
+    )
+    # a releitura daria 3 campos em vez de 4: fica como está e conta como não reparado
+    assert (reescritos, nao_reparados, registros) == (0, 1, 3)
+    assert destino.read_bytes() == path.read_bytes()
 
 
 def test_read_csv_nao_perde_linhas_nem_separador_de_campo_quoted(tmp_path, caplog):
     linhas = [_linha(i, obs="a;b;c" if i % 7 == 0 else None) for i in range(1, 400)]
     linhas[100] = _linha(101, nome='MARIA "MARI" EXEMPLO')
-    linhas[250] = _linha(251, nome='JR"', obs="x")  # vira "JR"";"x" (RAB)
-    linhas[250] = '"0251";"EMPRESA JR"";"ok";"1,5"'
+    linhas[250] = '"0251";"EMPRESA JR"";"ok";"1,5"'  # "JR"";" do RAB
     path = _arquivo(tmp_path, linhas)
     with caplog.at_level(logging.WARNING, logger="anac_fetcher.reader"):
         df = read_csv(path, {})
@@ -172,3 +185,142 @@ def test_varredura_aceita_campo_entre_aspas_que_atravessa_linhas(tmp_path):
     path = _arquivo(tmp_path, [_linha(1), multi, _linha(3)])
     assert reader._tem_aspas_invalidas(path, ";", 0) is False
     assert read_csv(path, {}).height == 3
+
+
+def test_byte_0x85_nao_quebra_o_registro_e_a_altura_bate(tmp_path):
+    # 0x85 é byte de continuação do UTF-8 e reticências do cp1252; str.splitlines
+    # o trata como quebra de linha e deixava o registro partido, sem reparo
+    linhas = [_linha(i) for i in range(1, 3001)]
+    linhas[999] = '"1000";"EMP"ABC\x85 LTDA";"ok";"1,5"'
+    linhas[1999] = '"2000";"EMP"ABC LTDA";"ok";"1,5"'
+    path = _arquivo(tmp_path, linhas)
+    df = read_csv(path, {})
+    assert df.height == 3000
+    assert df.filter(pl.col("id") == "1000")["nome"].item() == 'EMP"ABC\x85 LTDA'
+    assert df.filter(pl.col("id") == "2000")["nome"].item() == 'EMP"ABC LTDA'
+
+
+def _df_com_altura(n):
+    return pl.DataFrame({"id": [str(i) for i in range(n)]})
+
+
+def test_pos_cheque_recusa_a_leitura_que_ainda_descarta_linhas(tmp_path, monkeypatch):
+    linhas = [_linha(i) for i in range(1, 1001)]
+    linhas[10] = '"11";"EMP"ABC LTDA";"ok";"1,5"'
+    path = _arquivo(tmp_path, linhas)
+    monkeypatch.setattr(
+        reader, "_read_csv_counting", lambda *a, **k: _df_com_altura(500)
+    )
+    with pytest.raises(DroppedRowsError, match="500 de 1000 registros"):
+        reader._read_csv_reparado(path, {"separator": ";"})
+
+
+def test_pos_cheque_abaixo_do_limite_avisa_a_diferenca_sem_dizer_sem_descartar(
+    tmp_path, monkeypatch, caplog
+):
+    linhas = [_linha(i) for i in range(1, 1001)]
+    linhas[10] = '"11";"EMP"ABC LTDA";"ok";"1,5"'
+    path = _arquivo(tmp_path, linhas)
+    monkeypatch.setattr(
+        reader, "_read_csv_counting", lambda *a, **k: _df_com_altura(995)
+    )
+    with caplog.at_level(logging.WARNING, logger="anac_fetcher.reader"):
+        df = reader._read_csv_reparado(path, {"separator": ";"})
+    assert df is not None
+    avisos = " | ".join(r.getMessage() for r in caplog.records)
+    assert "5 de 1000 registros" in avisos
+    assert "sem descartar" not in avisos
+
+
+def test_tolerante_nao_muda_a_largura_cenario_e(tmp_path):
+    # ``A "B";C`` daria 5 campos em vez de 4: fica como está, não reparado
+    ruim = '"0101";"A "B";C";"ok";"1,5"'
+    path = _arquivo(tmp_path, [_linha(1), ruim, _linha(3)])
+    destino = tmp_path / "fixo.csv"
+    reescritos, nao_reparados, _ = _reescrever_aspas(
+        path, destino, separator=";", skip_rows=0
+    )
+    assert (reescritos, nao_reparados) == (0, 1)
+    assert destino.read_bytes() == path.read_bytes()
+
+
+def test_tolerante_tenta_a_aspas_dobrada_como_escape_cenario_n(tmp_path):
+    ruim = '"EMP "X" Y";"ele disse ""oi"";tchau"'
+    path = tmp_path / "dados.csv"
+    path.write_bytes(('"a";"b"\r\n' + ruim + '\r\n"c";"d"\r\n').encode("latin-1"))
+    destino = tmp_path / "fixo.csv"
+    reescritos, nao_reparados, registros = _reescrever_aspas(
+        path, destino, separator=";", skip_rows=0
+    )
+    assert (reescritos, nao_reparados, registros) == (1, 0, 2)
+    texto = destino.read_bytes().decode("latin-1")
+    assert '"EMP ""X"" Y";"ele disse ""oi"";tchau"' in texto
+
+
+def test_campo_multilinha_valido_com_mais_de_cinco_quebras_e_aspas_dobrada(tmp_path):
+    multi = (
+        '"0051";"EMPRESA";"disse ""ok""\r\n'
+        + "\r\n".join(f"l{i}" for i in range(2, 9))
+        + ' fim";"1,5"'
+    )
+    path = _arquivo(tmp_path, [_linha(1), multi, _linha(3)])
+    destino = tmp_path / "fixo.csv"
+    reescritos, nao_reparados, registros = _reescrever_aspas(
+        path, destino, separator=";", skip_rows=0
+    )
+    assert (reescritos, nao_reparados, registros) == (0, 0, 3)
+    assert destino.read_bytes() == path.read_bytes()
+    assert reader._tem_aspas_invalidas(path, ";", 0) is False
+
+
+def test_campo_aberto_alem_do_limite_fica_intacto_e_nao_reparado(tmp_path):
+    aberto = '"0051";"EMPRESA";"disse ""ok""'  # nunca fecha
+    resto = [_linha(i) for i in range(60, 130)]
+    path = _arquivo(tmp_path, [_linha(1), aberto, *resto])
+    destino = tmp_path / "fixo.csv"
+    reescritos, nao_reparados, _ = _reescrever_aspas(
+        path, destino, separator=";", skip_rows=0
+    )
+    assert (reescritos, nao_reparados) == (0, 1)
+    assert destino.read_bytes() == path.read_bytes()
+
+
+def test_separador_virgula(tmp_path):
+    linhas = [f'"{i}","EMPRESA {i}","ok"' for i in range(1, 3001)]
+    linhas[999] = '"1000","EMP"ABC LTDA","ok"'
+    linhas[1999] = '"2000","EMP "X" LTDA","ok"'
+    path = tmp_path / "dados.csv"
+    path.write_bytes(('"id","nome","obs"\r\n' + "\r\n".join(linhas) + "\r\n").encode())
+    df = read_csv(path, {"separator": ","})
+    assert df.shape == (3000, 3)
+    assert df.filter(pl.col("id") == "1000")["nome"].item() == 'EMP"ABC LTDA'
+    assert df.filter(pl.col("id") == "2000")["nome"].item() == 'EMP "X" LTDA'
+
+
+def test_varredura_nao_materializa_o_arquivo(tmp_path):
+    # ~13 MB em 200 mil linhas: materializar as linhas custaria mais de 100 MB
+    path = tmp_path / "grande.csv"
+    with open(path, "wb") as fh:
+        fh.write(b'"id";"nome";"obs";"valor"\r\n')
+        for i in range(200_000):
+            fh.write(f'"{i:07d}";"EMPRESA {i}";"ok";"1,5"\r\n'.encode())
+    tracemalloc.start()
+    try:
+        assert reader._tem_aspas_invalidas(path, ";", 0) is False
+        _, pico = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert pico < 5_000_000, pico
+
+
+def test_logs_de_recuo_nao_trazem_o_conteudo_dos_campos(tmp_path, caplog):
+    # registro com campo aberto: sem reparo possível, o recuo é a leitura sem aspas
+    linhas = ['"a";"b"'] + ['"1";"2"'] * 300 + ['"SEGREDO";"JR"";"x']
+    path = tmp_path / "dados.csv"
+    path.write_bytes(("\r\n".join(linhas) + "\r\n").encode("latin-1"))
+    with caplog.at_level(logging.DEBUG, logger="anac_fetcher.reader"):
+        try:
+            read_csv(path, {})
+        except Exception:  # noqa: BLE001 - só o log importa aqui
+            pass
+    assert "SEGREDO" not in " | ".join(r.getMessage() for r in caplog.records)
