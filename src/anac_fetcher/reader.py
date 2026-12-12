@@ -13,6 +13,8 @@ import csv
 import json
 import logging
 import re
+import tempfile
+from collections import Counter
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
@@ -241,6 +243,11 @@ def _read_csv(path: Path, spec: dict[str, Any]) -> pl.DataFrame:
     if skip:
         kwargs["skip_rows"] = skip
     encoding = spec.get("encoding")
+    tentou_reparo = _tem_aspas_invalidas(path, kwargs["separator"], skip)
+    if tentou_reparo:
+        reparado = _read_csv_reparado(path, kwargs, encoding)
+        if reparado is not None:
+            return reparado
     try:
         return _read_csv_counting(
             path, encoding=encoding or "utf-8", decimal=",", **kwargs
@@ -254,6 +261,10 @@ def _read_csv(path: Path, spec: dict[str, Any]) -> pl.DataFrame:
         except Exception as exc2:
             if isinstance(exc2, _FINAL_ERRORS):
                 raise
+            if not tentou_reparo:
+                reparado = _read_csv_reparado(path, kwargs, encoding)
+                if reparado is not None:
+                    return reparado
             logger.warning("%s: aspas malformadas (%s); lendo sem aspas", path, exc2)
             return _read_csv_unquoted(path, kwargs)
 
@@ -567,6 +578,260 @@ def _read_csv_counting(path: Path, **kwargs: Any) -> pl.DataFrame:
         header_width,
         useful,
         novas,
+    )
+    return df
+
+
+_MAX_CONTINUACAO = 5
+_AMOSTRA_ASPAS = 200
+
+
+def _tokenizar(
+    texto: str, sep: str, *, tolerante: bool
+) -> list[tuple[str, bool]] | None:
+    """Separa um registro CSV em ``(valor, estava_entre_aspas)``.
+
+    ``texto`` é o registro sem o terminador de linha, em latin-1 (um byte por
+    caractere), o que mantém a operação válida também para arquivos em UTF-8:
+    aspas, separador e quebra de linha são ASCII.
+
+    No modo estrito vale a regra do CSV: dentro de um campo entre aspas, ``""`` é
+    uma aspas literal e uma aspas só fecha o campo se vem seguida do separador ou
+    do fim do registro. Qualquer outra coisa depois da aspas de fechamento, ou um
+    campo que não fecha, devolve ``None``.
+
+    No modo tolerante uma aspas que não fecha o campo (não vem seguida do
+    separador nem do fim) é conteúdo, e ``""`` imediatamente antes do separador
+    ou do fim fecha o campo guardando uma aspas literal (``"... JR"";"`` do RAB).
+    O único registro que ainda devolve ``None`` é o que termina com campo aberto.
+    """
+    campos: list[tuple[str, bool]] = []
+    n = len(texto)
+    i = 0
+    while True:
+        if i < n and texto[i] == '"':
+            j = i + 1
+            partes: list[str] = []
+            while True:
+                k = texto.find('"', j)
+                if k < 0:
+                    return None
+                seguinte = texto[k + 1] if k + 1 < n else ""
+                if seguinte == "" or seguinte == sep:
+                    partes.append(texto[j:k])
+                    i = k + 1
+                    break
+                if seguinte == '"':
+                    depois = texto[k + 2] if k + 2 < n else ""
+                    if tolerante and (depois == "" or depois == sep):
+                        partes.append(texto[j : k + 1])
+                        i = k + 2
+                        break
+                    partes.append(texto[j : k + 1])
+                    j = k + 2
+                    continue
+                if not tolerante:
+                    return None
+                partes.append(texto[j : k + 1])
+                j = k + 1
+            campos.append(("".join(partes), True))
+        else:
+            k = texto.find(sep, i)
+            fim = n if k < 0 else k
+            campos.append((texto[i:fim], False))
+            i = fim
+        if i >= n:
+            return campos
+        i += 1  # separador
+        if i >= n:  # separador no fim: campo vazio final
+            campos.append(("", False))
+            return campos
+
+
+def _emitir(campos: list[tuple[str, bool]], sep: str) -> str:
+    """Reescreve os campos como um registro CSV válido, mantendo o que tinha aspas."""
+    saida = []
+    for valor, entre_aspas in campos:
+        if entre_aspas or any(c in valor for c in (sep, '"', "\n", "\r")):
+            saida.append('"' + valor.replace('"', '""') + '"')
+        else:
+            saida.append(valor)
+    return sep.join(saida)
+
+
+def _terminador(linha: str) -> tuple[str, str]:
+    corpo = linha.rstrip("\r\n")
+    return corpo, linha[len(corpo) :]
+
+
+def _reescrever_aspas(
+    origem: Path, destino: Path, *, separator: str, skip_rows: int
+) -> tuple[int, int]:
+    """Copia o CSV corrigindo só os registros com aspas inválidas.
+
+    Registro que o leitor estrito aceitaria, com a largura do cabeçalho, passa
+    byte a byte. Os demais são relidos pela regra tolerante de :func:`_tokenizar`
+    e reescritos com as aspas internas escapadas; nenhum registro é descartado e
+    nenhum campo muda de lugar. Um campo entre aspas que atravessa linhas é
+    aceito se fecha em até ``_MAX_CONTINUACAO`` linhas seguintes.
+
+    Returns:
+        tuple[int, int]: ``(registros reescritos, registros no total)``.
+    """
+    with open(origem, "rb") as fh:
+        linhas = fh.read().decode("latin-1").splitlines(keepends=True)
+    saida: list[str] = []
+    reescritos = total = 0
+    largura: int | None = None
+    i = 0
+    n = len(linhas)
+    while i < n:
+        if i < skip_rows:
+            saida.append(linhas[i])
+            i += 1
+            continue
+        corpo, fim = _terminador(linhas[i])
+        total += 1
+        campos = _tokenizar(corpo, separator, tolerante=False)
+        usadas = 1
+        if campos is None:
+            # campo entre aspas que atravessa linhas: tenta fechá-lo logo adiante
+            for extra in range(1, _MAX_CONTINUACAO + 1):
+                if i + extra >= n:
+                    break
+                junto = corpo + fim + "".join(linhas[i + 1 : i + 1 + extra])
+                junto_corpo, junto_fim = _terminador(junto)
+                candidato = _tokenizar(junto_corpo, separator, tolerante=False)
+                if candidato is not None and (
+                    largura is None or len(candidato) == largura
+                ):
+                    campos, corpo, fim, usadas = (
+                        candidato,
+                        junto_corpo,
+                        junto_fim,
+                        extra + 1,
+                    )
+                    break
+        if largura is None and campos is not None:
+            largura = len(campos)  # o cabeçalho
+        if campos is not None:
+            saida.extend(linhas[i : i + usadas])
+        else:
+            tolerado = _tokenizar(corpo, separator, tolerante=True)
+            if tolerado is None:
+                saida.append(linhas[i])  # campo aberto sem fecho: fica como está
+            else:
+                if largura is None:
+                    largura = len(tolerado)
+                saida.append(_emitir(tolerado, separator) + fim)
+                reescritos += 1
+        i += usadas
+    destino.write_bytes("".join(saida).encode("latin-1"))
+    return reescritos, total
+
+
+def _tem_aspas_invalidas(path: Path, separator: str, skip_rows: int) -> bool:
+    """``True`` se algum registro tem aspas que o leitor estrito não entende.
+
+    O leitor do Polars nem sempre recusa esses registros: aspas internas em
+    número par fecham campos falsos e fazem uma linha engolir as seguintes, sem
+    erro algum (nos históricos de ``drones`` de 2024-01 a 05 isso descartava de
+    7,7 a 9,4 mil das ~135 mil linhas). Por isso o arquivo é varrido antes da
+    leitura. A varredura confere só as linhas cuja contagem de aspas difere da
+    mais comum no arquivo, o que mantém o custo de uma passada simples; um
+    registro malformado com a contagem comum de aspas não é visto.
+    """
+    contagens: Counter[int] = Counter()
+    try:
+        with open(path, "rb") as fh:
+            linhas = (b.decode("latin-1") for b in fh)
+            for _ in range(skip_rows):
+                next(linhas, None)
+            cabecalho = next(linhas, None)
+            if cabecalho is None:
+                return False
+            corpo, _fim = _terminador(cabecalho)
+            campos = _tokenizar(corpo, separator, tolerante=False)
+            if campos is None:
+                return True
+            largura = len(campos)
+            amostra: list[str] = []
+            for linha in linhas:
+                amostra.append(linha)
+                contagens[linha.count('"')] += 1
+                if len(amostra) >= _AMOSTRA_ASPAS:
+                    break
+            comum = contagens.most_common(1)[0][0] if contagens else 0
+            fila = iter([*amostra, *linhas])
+            for linha in fila:
+                if linha.count('"') == comum:
+                    continue
+                corpo, fim = _terminador(linha)
+                if not corpo:
+                    continue
+                if _tokenizar(corpo, separator, tolerante=False) is not None:
+                    continue
+                # pode ser campo que atravessa linhas: tenta fechá-lo adiante
+                juntas = corpo
+                for _ in range(_MAX_CONTINUACAO):
+                    proxima = next(fila, None)
+                    if proxima is None:
+                        return True
+                    juntas += fim + proxima
+                    juntas, fim = _terminador(juntas)
+                    candidato = _tokenizar(juntas, separator, tolerante=False)
+                    if candidato is not None and len(candidato) == largura:
+                        break
+                else:
+                    return True
+    except OSError:
+        return False
+    return False
+
+
+def _read_csv_reparado(
+    path: Path, kwargs: dict[str, Any], encoding: str | None = None
+) -> pl.DataFrame | None:
+    """Relê um CSV de aspas malformadas depois de reescrever os registros ruins.
+
+    Há linhas com aspas dentro de um campo entre aspas, sem escape (``"JOAO "ZE"
+    SILVA"``), ou com ``""`` logo antes do separador. O recuo sem aspas as lê, mas
+    parte ao meio todo campo que traz o próprio separador entre aspas; este lê o
+    arquivo com aspas, depois de corrigir só os registros ruins, e preserva as
+    linhas e a posição dos campos. ``None`` se nenhum registro precisou de reparo
+    (o erro era outro) ou se o arquivo reparado também foi recusado: o recuo sem
+    aspas fica como último recurso.
+    """
+    with tempfile.TemporaryDirectory(prefix="anac-aspas-") as tmp:
+        reparado = Path(tmp) / path.name
+        try:
+            reescritos, total = _reescrever_aspas(
+                path,
+                reparado,
+                separator=kwargs["separator"],
+                skip_rows=kwargs.get("skip_rows", 0),
+            )
+        except OSError:
+            return None
+        if reescritos == 0:
+            return None
+        tentativas = (encoding,) if encoding else ("utf-8", "latin-1")
+        for enc in tentativas:
+            try:
+                df = _read_csv_counting(reparado, encoding=enc, decimal=",", **kwargs)
+                break
+            except Exception as exc:  # noqa: BLE001 - tenta a outra codificação
+                if isinstance(exc, _FINAL_ERRORS):
+                    raise
+                if enc == tentativas[-1]:
+                    logger.debug("%s: arquivo reparado recusado (%s)", path.name, exc)
+                    return None
+    logger.warning(
+        "%s: %d de %d registros com aspas malformadas na origem foram relidos com "
+        "as aspas internas preservadas, sem descartar linhas",
+        path.name,
+        reescritos,
+        total,
     )
     return df
 

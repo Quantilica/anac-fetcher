@@ -7,6 +7,10 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Corrigido
+
+- CSV com aspas malformadas no meio do arquivo (aspas internas sem escape, como `"NOME "APELIDO" X"`, ou `""` logo antes do separador) não perde mais linhas. O Polars lia alguns desses arquivos sem erro e descartava milhares de linhas (os históricos de drones de 2024-01 a 05 perdiam de 7,7 a 9,4 mil de cerca de 135 mil), e noutros recuava para a leitura sem aspas, que parte ao meio os campos com o próprio separador entre aspas (RAB 2020-04: 323 linhas cortadas, acima do limite de 1%, arquivo com erro). Agora o arquivo é varrido antes da leitura e só os registros inválidos são reescritos com as aspas internas escapadas, sem descartar linha nem mudar campo de lugar; o aviso informa quantos registros foram reescritos, sem repetir o conteúdo.
+
 ## [0.12.4] - 2026-12-11
 
 ### Alterado
