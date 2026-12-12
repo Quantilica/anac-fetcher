@@ -7,6 +7,12 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.12.4] - 2026-12-11
+
+### Alterado
+
+- Pisos das dependências corrigidos para as menores versões com as quais a suíte passa (`polars>=1.34.0`, `quantilica-core>=0.26.0`). O CI passa a testar também o piso (`lowest-direct`).
+
 ## [0.12.3] - 2026-12-11
 
 ### Corrigido
