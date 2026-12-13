@@ -235,9 +235,9 @@ def _read_csv(path: Path, spec: dict[str, Any]) -> pl.DataFrame:
     """
     with open(path, "rb") as fh:
         if b"\n" not in fh.read(_MAX_LINE_BYTES):
-            # empresas-aereas: uma "linha" de 10 MB (separador '\\""' literal); o
-            # leitor de CSV consome dezenas de GB antes de falhar.
-            raise ValueError(f"{path.name}: linha com mais de 1 MB; CSV quebrado")
+            # empresas-aereas: uma "linha" de 10 MB; o leitor de CSV consome dezenas
+            # de GB antes de falhar. O arquivo é recusado, com o diagnóstico.
+            raise ValueError(_descrever_linha_longa(path))
     kwargs: dict[str, Any] = {}
     skip = spec.get("skip_rows", 0) + _preamble_rows(path)
     kwargs["separator"] = spec.get("separator") or _sniff_separator(path, skip)
@@ -1122,6 +1122,37 @@ def _read_csv_reparado(
 
 _MAX_UNQUOTED_COLUMNS = 500
 _MAX_LINE_BYTES = 1 << 20
+_MAX_DIAGNOSTICO_BYTES = 64 << 20
+
+
+def _descrever_linha_longa(path: Path) -> str:
+    """Mensagem de recusa de um CSV sem ``\\n`` no primeiro MB, só com medidas.
+
+    Mede a primeira linha (até ``_MAX_DIAGNOSTICO_BYTES``) e conta os ``\\r\\n``
+    escritos como texto e os ``\\r`` reais. A ANAC publica ``empresas-aereas`` com
+    uma primeira linha de ~10 MB que é o conjunto reescrito como texto; o arquivo
+    não é lido (decodificar o bloco é ambíguo e perderia registros) e o JSON do
+    mesmo dia tem os dados. Nada do conteúdo vai para a mensagem.
+    """
+    base = f"{path.name}: linha com mais de 1 MB; CSV quebrado"
+    with open(path, "rb") as fh:
+        linha = fh.readline(_MAX_DIAGNOSTICO_BYTES)
+    if not linha.endswith(b"\n"):
+        return f"{base} (sem quebra de linha nos primeiros {len(linha)} bytes)"
+    escritos = linha.count(b"\\r\\n")
+    reais = linha.count(b"\r")
+    detalhe = f"primeira linha de {len(linha) - 1} bytes"
+    if escritos:
+        detalhe += (
+            f", com {escritos} sequências \\r\\n escritas como texto: parece o "
+            "conjunto reescrito como texto (empresas-aereas); o arquivo não é lido, "
+            "use o JSON do mesmo dia"
+        )
+    if reais:
+        detalhe += (
+            f"{'; ' if escritos else ', '}{reais} \\r reais (fim de linha só com CR?)"
+        )
+    return f"{base} ({detalhe})"
 
 
 def _read_csv_unquoted(path: Path, kwargs: dict[str, Any]) -> pl.DataFrame:
