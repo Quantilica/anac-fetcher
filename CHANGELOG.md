@@ -7,6 +7,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.12.6] - 2026-12-13
+
 ### Corrigido
 
 - `empresas-aereas`: o CSV da fonte, recusado com "linha com mais de 1 MB; CSV quebrado" (os 54 arquivos de 2026-09-20 a 2026-12-13), agora é recusado com o diagnóstico. A primeira "linha" do arquivo tem 10.620.855 bytes e é o conjunto reescrito como texto, em camadas, com as quebras `\r\n` escritas como texto e o cabeçalho verdadeiro no fim; os registros vêm depois, com o cabeçalho repetido 642 vezes. O leitor segue recusando o arquivo, porque descartar o bloco perde registros (traz versões anteriores do cadastro, com CNPJs que o resto do CSV não tem) e decodificá-lo é ambíguo. A mensagem traz só medidas (tamanho da primeira linha, número de `\r\n` escritos como texto e de `\r` reais) e manda usar o JSON do mesmo dia, que é o formato que o conversor já lê neste grupo.
