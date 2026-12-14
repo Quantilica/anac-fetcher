@@ -24,8 +24,8 @@ dataset:
     id_pista_cabeceira_maior: "sem unidade (identificador)"
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Aeródromos públicos: pistas de pouso e decolagem
@@ -56,8 +56,8 @@ Pistas de pouso e decolagem de aeródromos públicos, com dimensões, pavimento,
 | Unidades de medida | `id_aerodromo`: sem unidade (identificador); `qt_comprimento`: m; `fg_luz_borda_pista`: indicador 0 ou 1; `qt_largura`: m; `fg_luz_eixo_pista`: indicador 0 ou 1; `id_pista`: sem unidade (identificador); `id_pista_cabeceira_menor`: sem unidade (identificador); `id_pista_cabeceira_maior`: sem unidade (identificador) |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -90,7 +90,6 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (7 de
 | `id_pista` | `id_pista` | inteiro | Sem descrição oficial. | — | todo |
 | `id_pista_cabeceira_menor` | `id_pista_cabeceira_menor` | inteiro | Sem descrição oficial. | — | todo |
 | `id_pista_cabeceira_maior` | `id_pista_cabeceira_maior` | inteiro | Sem descrição oficial. | — | todo |
-
 ## No lake
 
 - Dataset `anac/aero-pistas-pouso`, sem partições; um Parquet por arquivo de origem (1 na amostra).

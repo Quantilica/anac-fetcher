@@ -7,6 +7,10 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Documentação
+
+- Os esquemas de referência (`docs/datasets/*.schema.json`) passam a sair do lake inteiro (rodapés dos Parquet de todos os arquivos e eras), no lugar de uma conversão local de amostras. O dicionário de variáveis ganhou as colunas que as amostras não tinham (`aero-excluidos`, `aero-helipontos-publicos`, `aero-seguranca`, `atrasos-cancelamentos` e `rab`), e os nomes com espaço nas pontas constam exatamente como estão no lake. O teste da documentação dos dados passa a rodar em modo estrito.
+
 ## [0.12.6] - 2026-12-13
 
 ### Corrigido

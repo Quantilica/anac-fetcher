@@ -15,8 +15,8 @@ dataset:
   lake: {estado: convertido, particoes: [], chave: [], colunas: 50}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Aeródromos públicos: características gerais
@@ -47,8 +47,8 @@ Características gerais de aeródromos públicos: identificação, localização
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -116,7 +116,6 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (10 d
 | `Restrição` | `Restrição` | texto | Sem descrição oficial. | — | todo |
 | `Referência Cautelar` | `Referência Cautelar` | texto | Sem descrição oficial. | — | todo |
 | `Amazônia Legal` | `Amazônia Legal` | texto | Sem descrição oficial. | valores nas amostras: `N/A`, `não`, `sim` | todo |
-
 ## No lake
 
 - Dataset `anac/aero-caracteristicas`, sem partições; um Parquet por arquivo de origem (1 na amostra).

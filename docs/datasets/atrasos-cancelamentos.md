@@ -12,11 +12,11 @@ dataset:
   unidade: "um trecho (origem e destino), de uma empresa e voo no Anexo I, em um mês, com os percentuais do mês"
   granularidade: {espacial: "trecho entre dois aeroportos", temporal: "mês"}
   formato_bruto: "três arquivos por mês (Anexo I, II e III), CSV (e JSON), separador ponto e vírgula"
-  lake: {estado: convertido, particoes: [ano, mes], chave: [], colunas: 10}
+  lake: {estado: convertido, particoes: [ano, mes], chave: [], colunas: 11}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Percentuais de atrasos e cancelamentos
@@ -43,12 +43,12 @@ Percentuais mensais de cancelamentos e de atrasos (acima de 30 e de 60 minutos) 
 | Estado no lake | convertido |
 | Partições | `ano`, `mes` |
 | Chave | — |
-| Colunas | 10 |
+| Colunas | 11 |
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -65,7 +65,7 @@ Percentuais mensais de cancelamentos e de atrasos (acima de 30 e de 60 minutos) 
 
 ## Variáveis
 
-As descrições vêm da página de metadados do conjunto no portal da ANAC (10 de 10 colunas); as demais ficam como "Sem descrição oficial".
+As descrições vêm da página de metadados do conjunto no portal da ANAC (10 das 11 colunas do esquema; a 11ª, `_origem`, é de proveniência); as demais ficam como "Sem descrição oficial".
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
@@ -79,9 +79,7 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (10 d
 | `Percentuais_de_Cancelamentos` | `Percentuais_de_Cancelamentos` | texto | Percentual de etapas canceladas em relação às etapas previstas (campo `% de Cancelamentos` da documentação) | — | todo |
 | `Percentuais_de_Atrasos_superiores_a_30_minutos` | `Percentuais_de_Atrasos_superiores_a_30_minutos` | texto | Percentual de atrasos superiores a 30 minutos em relação às etapas realizadas (campo `% de Atrasos superiores a 30 minutos` da documentação) | — | todo |
 | `Percentuais_de_Atrasos_superiores_a_60_minutos` | `Percentuais_de_Atrasos_superiores_a_60_minutos` | texto | Percentual de atrasos superiores a 60 minutos em relação às etapas realizadas (campo `% de Atrasos superiores a 60 minutos` da documentação) | — | todo |
-| `ano` | — (partição) | texto | Partição do lake: ano do arquivo de origem, tirado do nome do arquivo. | — | todo |
-| `mes` | — (partição) | texto | Partição do lake: mês do arquivo de origem, tirado do nome do arquivo. | — | todo |
-
+| `_origem` | `_origem` | texto | Arquivo bruto de origem da linha (coluna de proveniência que o escritor do lake acrescenta). | — | 2000-01 a 2026-09 |
 ## No lake
 
 - Dataset `anac/atrasos-cancelamentos`, particionado por `ano`, `mes`; um Parquet por anexo e mês (`atrasos-cancelamentos_AAAAMM_anexo-i.parquet`, `..._anexo-ii.parquet`, `..._anexo-iii.parquet`), com a coluna `_origem` (arquivo bruto de origem) e, no rodapé, o sha256 e o número de linhas do arquivo.

@@ -15,8 +15,8 @@ dataset:
   lake: {estado: convertido, particoes: [], chave: [], colunas: 14}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Aeródromos públicos: pistas de táxi
@@ -47,8 +47,8 @@ Pistas de táxi de aeródromos públicos, com dimensões, pavimento, resistênci
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -79,7 +79,6 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (6 de
 | `CAB_MAIOR_REGRA_VOO` | `CAB_MAIOR_REGRA_VOO` | texto | Sem descrição oficial. | — | todo |
 | `FG_LUZ_EIXO_PISTA` | `FG_LUZ_EIXO_PISTA` | texto | Sinalização luminosa na cor verde situada ao longo do eixo da pista de táxi. (campo `LUZ DE EIXO DE PISTA DE TAXI` da documentação) | valores nas amostras: `0`, `1`, `31 - Visual`, `32 - Visual` | todo |
 | `FG_LUZ_BORDA_PISTA` | `FG_LUZ_BORDA_PISTA` | texto | Sinalização luminosa na cor azul localizada ao longo da borda da pista de táxi. (campo `LUZ DE BORDA DE PISTA DE TAXI` da documentação) | valores nas amostras: `0`, `1` | todo |
-
 ## No lake
 
 - Dataset `anac/aero-pistas-taxi`, sem partições; um Parquet por arquivo de origem (1 na amostra).

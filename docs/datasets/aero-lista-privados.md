@@ -15,8 +15,8 @@ dataset:
   lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 24}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Aeródromos privados: lista
@@ -47,8 +47,8 @@ Lista de aeródromos privados registrados na ANAC, com código OACI, CIAD, local
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -89,7 +89,6 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (22 d
 | `Link Portaria` | `Link Portaria` | texto | Link para acesso direto ao arquivo .pdf da portaria de cadastro do aeródromo. Helidecks | — | todo |
 | `LATGEOPOINT` | `LATGEOPOINT` | texto | Sem descrição oficial. | — | todo |
 | `LONGEOPOINT` | `LONGEOPOINT` | texto | Sem descrição oficial. | — | todo |
-
 ## No lake
 
 - Dataset `anac/aero-lista-privados`, sem partições; um Parquet por arquivo de origem (1 na amostra).

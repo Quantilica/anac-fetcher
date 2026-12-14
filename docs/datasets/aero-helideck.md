@@ -15,8 +15,8 @@ dataset:
   lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 9}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Aeródromos privados: helidecks
@@ -47,8 +47,8 @@ Helidecks cadastrados, com código OACI, CIAD, altitude, resistência, maior hel
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -74,7 +74,6 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (9 de
 | `VALIDADE DO CADASTRO` | `VALIDADE DO CADASTRO` | texto | Data de validade do cadastro do helideck, que pode ser renovada mediante requerimento prévio, desde que estejam mantidas as condições técnicas para as quais o aeródromo foi aberto ao tráfego aéreo. | — | todo |
 | `PORTARIA DE REGISTRO` | `PORTARIA DE REGISTRO` | texto | Número e ano da última Portaria de cadastro do aeródromo dentro da validade, ou seja, o ato que dá regularidade cadastral à infraestrutura. A Portaria é indicada no formato PAxxxx-yyyy, onde PA representa Portaria ANAC, xxxx é o ano de publicação e yyyy é o número da Portaria. | — | todo |
 | `LINK PORTARIA` | `LINK PORTARIA` | texto | Link para acesso direto ao arquivo .pdf da portaria de cadastro do aeródromo. Helidecks | — | todo |
-
 ## No lake
 
 - Dataset `anac/aero-helideck`, sem partições; um Parquet por arquivo de origem (1 na amostra).

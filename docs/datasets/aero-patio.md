@@ -15,8 +15,8 @@ dataset:
   lake: {estado: convertido, particoes: [], chave: [], colunas: 5}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Aeródromos públicos: pátios de estacionamento
@@ -47,8 +47,8 @@ Pátios de estacionamento de aeronaves em aeródromos públicos, com identifica�
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -70,7 +70,6 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (4 de
 | `IDENTIFICACAO` | `IDENTIFICACAO` | texto | Designação do Pátio de Aeronaves. | — | todo |
 | `SUPERFICIEPAVIMENTO` | `SUPERFICIEPAVIMENTO` | texto | Natureza ou tipo da superfície do pátio de aeronaves. | — | todo |
 | `RESISTENCIAVALOR` | `RESISTENCIAVALOR` | texto | Valor da resistência, notificada pelo peso máximo(Kg)/pressão dos pneus (MPa), ou pelo PCN (código que utiliza, nesta ordem, os seguintes elementos: Valor numérico do PCN / tipo de pavimento / resistência do subleito / pressão de pneus / método de determinação) | — | todo |
-
 ## No lake
 
 - Dataset `anac/aero-patio`, sem partições; um Parquet por arquivo de origem (1 na amostra).

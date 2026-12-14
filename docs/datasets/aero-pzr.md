@@ -15,8 +15,8 @@ dataset:
   lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 7}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Planos de Zoneamento de Ruído registrados
@@ -47,8 +47,8 @@ Lista de aeródromos com plano de zoneamento de ruído registrado, nas duas moda
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -72,7 +72,6 @@ A ANAC não publica página de metadados nem dicionário para este arquivo; as c
 | `UF` | `UF` | texto | Sem descrição oficial. | — | todo |
 | `CLASSE PBZR` | `CLASSE PBZR` | texto | Sem descrição oficial. | valores nas amostras: `1`, `2`, `3`, `4` | todo |
 | `LINK` | `LINK` | texto | Sem descrição oficial. | — | todo |
-
 ## No lake
 
 - Dataset `anac/aero-pzr`, sem partições; um Parquet por arquivo de origem (2 na amostra).

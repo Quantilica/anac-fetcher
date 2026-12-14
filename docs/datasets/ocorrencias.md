@@ -15,8 +15,8 @@ dataset:
   lake: {estado: convertido, particoes: [], chave: [], colunas: 45}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Ocorrências aeronáuticas (CENIPA)
@@ -47,8 +47,8 @@ Ocorrências aeronáuticas (acidentes e incidentes graves) enviadas pelo CENIPA 
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -115,7 +115,6 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (45 d
 | `Numero_de_Assentos` | `Numero_de_Assentos` | texto | Quantidade de assentos disponíveis na aeronave. | — | todo |
 | `Nome_do_Fabricante` | `Nome_do_Fabricante` | texto | Nome da empresa fabricante da aeronave. | — | todo |
 | `PSSO` | `PSSO` | texto | A ocorrência é considerada nos indicadores do Programa de Supervisão da Segurança Operacional (PSSO) | valores nas amostras: `falso`, `verdadeiro` | todo |
-
 ## No lake
 
 - Dataset `anac/ocorrencias`, sem partições; um Parquet por arquivo de origem (1 na amostra).

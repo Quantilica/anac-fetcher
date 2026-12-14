@@ -12,11 +12,11 @@ dataset:
   unidade: "um registro do cadastro de aeródromos vigente"
   granularidade: {espacial: "Brasil (aeródromo)", temporal: "cadastro vigente (sem série)"}
   formato_bruto: "CSV (e JSON) `Aerodromos_Publicos_Excluidos`, separador ponto e vírgula"
-  lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 7}
+  lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 9}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Aeródromos públicos: excluídos
@@ -43,17 +43,17 @@ Aeródromos públicos excluídos do cadastro, com a portaria de exclusão. Por s
 | Estado no lake | convertido |
 | Partições | — |
 | Chave | `CIAD` |
-| Colunas | 7 |
+| Colunas | 9 |
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
 - O fetcher baixa o arquivo estático do diretório `Aerodromos/` do servidor de dados abertos da ANAC; o servidor sobrescreve o arquivo a cada atualização, sem versões anteriores.
-- Conferido em 2026-11-15: 64 linhas e 7 colunas. A ANAC não publica página de metadados para este arquivo.
+- Conferido em 2026-11-15: 64 linhas e 7 colunas. A ANAC não publica página de metadados para este arquivo. O esquema de referência vem do lake inteiro (todos os arquivos e eras), e por isso traz 9 colunas: as dos arquivos de outras eras constam no dicionário com o período em que aparecem.
 
 ## Conteúdo
 
@@ -72,7 +72,8 @@ A ANAC não publica página de metadados nem dicionário para este arquivo; as c
 | `LATITUDE` | `LATITUDE` | texto | Sem descrição oficial. | — | todo |
 | `LONGITUDE` | `LONGITUDE` | texto | Sem descrição oficial. | — | todo |
 | `PORTARIA DE EXCLUSAO` | `PORTARIA DE EXCLUSAO` | texto | Sem descrição oficial. | — | todo |
-
+| `IDENT` | `IDENT` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
+| `PORTARIA_EXCLUSAO` | `PORTARIA_EXCLUSAO` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
 ## No lake
 
 - Dataset `anac/aero-excluidos`, sem partições; um Parquet por arquivo de origem (1 na amostra).

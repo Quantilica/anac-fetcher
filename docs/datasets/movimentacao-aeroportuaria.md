@@ -15,8 +15,8 @@ dataset:
   lake: {estado: convertido, particoes: [ano, mes], chave: [], colunas: 24}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Dados de movimentação aeroportuária
@@ -47,8 +47,8 @@ Movimentos de pouso e decolagem dos aeroportos concedidos e dos de movimentaçã
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -95,9 +95,6 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (24 d
 | `QT_PAX_CONEXAO_INTERNACIONAL` | `QT_PAX_CONEXAO_INTERNACIONAL` | texto | Quantidade de passageiros embarcados provenientes de conexão internacional (decolagem) ou desembarcados para conexão internacional (pouso). | — | todo |
 | `QT_CORREIO` | `QT_CORREIO` | texto | Quantidade embarcada (decolagem) ou desembarcada (pouso) de correspondências e outros objetos confiados pelas administrações postais à empresa aérea, expresso em quilogramas. | — | todo |
 | `QT_CARGA` | `QT_CARGA` | texto | Quantidade embarcada (decolagem) ou desembarcada (pouso) de todos bens transportados na aeronave, expressa em quilogramas, excluindo correio, provisões de bordo, bagagens de mão e bagagens despachadas. Descrição dos códigos Service Type (Como definido pela IATA) | — | todo |
-| `ano` | — (partição) | texto | Partição do lake: ano do arquivo de origem, tirado do nome do arquivo. | — | todo |
-| `mes` | — (partição) | texto | Partição do lake: mês do arquivo de origem, tirado do nome do arquivo. | — | todo |
-
 ## No lake
 
 - Dataset `anac/movimentacao-aeroportuaria`, particionado por `ano`, `mes`; um Parquet por arquivo de origem.

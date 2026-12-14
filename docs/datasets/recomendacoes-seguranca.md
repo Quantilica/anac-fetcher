@@ -15,8 +15,8 @@ dataset:
   lake: {estado: convertido, particoes: [], chave: [], colunas: 14}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Recomendações de segurança aeronáutica
@@ -47,8 +47,8 @@ Recomendações de segurança emitidas pelo CENIPA após investigação, com a o
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -84,7 +84,6 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (14 d
 | `PRAZO_RESPOSTA_RECOM_SEGURANCA` | `PRAZO_RESPOSTA_RECOM_SEGURANCA` | texto | Prazo de resposta da Recomendação de Segurança ao CENIPA. O prazo é de 120 dias a partir do recebimento da Recomendação de Segurança (campo `Prazo da Resposta da Recomendação de Segurança` da documentação) | — | todo |
 | `TEXTO_RESPOSTA` | `TEXTO_RESPOSTA` | texto | Texto da Resposta da ANAC para a Recomendação de Segurança (campo `Texto da Resposta` da documentação) | — | todo |
 | `DATA_RESPOSTA` | `DATA_RESPOSTA` | texto | Data da Resposta da ANAC para a Recomendação de Segurança (campo `Data da Resposta` da documentação) | — | todo |
-
 ## No lake
 
 - Dataset `anac/recomendacoes-seguranca`, sem partições; um Parquet por arquivo de origem (1 na amostra).

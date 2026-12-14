@@ -15,8 +15,8 @@ dataset:
   lake: {estado: convertido, particoes: [ano, mes], chave: [], colunas: 12}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Voo Regular Ativo (VRA)
@@ -47,8 +47,8 @@ Etapas de voos regulares do transporte aéreo, uma linha por etapa, com partida 
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -84,9 +84,6 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (11 d
 | `Chegada Real` | `Chegada Real` | texto | Data e horário da chegada realizada, informada pela empresa aérea, em horário de Brasília | — | todo |
 | `Situação Voo` | `Situação Voo` | texto | Campo informando a situação do voo: realizado, cancelado ou não informado. (campo `Situação do voo` da documentação) | valores nas amostras: `CANCELADO`, `REALIZADO` | todo |
 | `Código Justificativa` | `Código Justificativa` | texto | Sem descrição oficial. | — | todo |
-| `ano` | — (partição) | texto | Partição do lake: ano do arquivo de origem, tirado do nome do arquivo. | — | todo |
-| `mes` | — (partição) | texto | Partição do lake: mês do arquivo de origem, tirado do nome do arquivo. | — | todo |
-
 ## No lake
 
 - Dataset `anac/vra`, particionado por `ano`, `mes`; um Parquet por arquivo de origem.

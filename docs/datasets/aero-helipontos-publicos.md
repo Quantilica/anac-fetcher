@@ -12,11 +12,11 @@ dataset:
   unidade: "um registro do cadastro de aeródromos vigente"
   granularidade: {espacial: "Brasil (aeródromo)", temporal: "cadastro vigente (sem série)"}
   formato_bruto: "CSV (e JSON) `Aerodromos Publicos Areas de Pouso e Decolagem de Helicopteros`, separador ponto e vírgula"
-  lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 18}
+  lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 32}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Aeródromos públicos: áreas de pouso e decolagem de helicópteros
@@ -43,17 +43,17 @@ dataset:
 | Estado no lake | convertido |
 | Partições | — |
 | Chave | `CIAD` |
-| Colunas | 18 |
+| Colunas | 32 |
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
 - O fetcher baixa o arquivo estático do diretório `Aerodromos/` do servidor de dados abertos da ANAC; o servidor sobrescreve o arquivo a cada atualização, sem versões anteriores.
-- Conferido em 2026-11-15: 6 linhas e 18 colunas. A ANAC não publica página de metadados para este arquivo.
+- Conferido em 2026-11-15: 6 linhas e 18 colunas. A ANAC não publica página de metadados para este arquivo. O esquema de referência vem do lake inteiro (todos os arquivos e eras), e por isso traz 32 colunas: as dos arquivos de outras eras constam no dicionário com o período em que aparecem.
 
 ## Conteúdo
 
@@ -83,7 +83,20 @@ A ANAC não publica página de metadados nem dicionário para este arquivo; as c
 | `LUZ INDICADORA DE FATO` | `LUZ INDICADORA DE FATO` | texto | Sem descrição oficial. | valores nas amostras: `Não`, `Sim` | todo |
 | `LUZ DE PONTO DE VISADA` | `LUZ DE PONTO DE VISADA` | texto | Sem descrição oficial. | valores nas amostras: `Não` | todo |
 | `LUZ DE OBSTÁCULO` | `LUZ DE OBSTÁCULO` | texto | Sem descrição oficial. | — | todo |
-
+| `IDENTIFICACAO` | `IDENTIFICACAO` | texto | Mesma informação de `IDENTIFICAÇÃO`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `Campo de Marte`, `Capão da Canoa`, `Farol de São Tomé`, `HELIO ALVES DE OLIVEIRA`, `Porto do Açu`, `Rio Claro` | — |
+| `ELEVACAO` | `ELEVACAO` | texto | Mesma informação de `ELEVAÇÃO`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `No solo` | — |
+| `OPERACAODIURNA` | `OPERACAODIURNA` | texto | Mesma informação de `OPERAÇÃO DIURNA`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `IFR / VFR`, `Sem Operação`, `VFR` | — |
+| `OPERACAONOTURNA` | `OPERACAONOTURNA` | texto | Mesma informação de `OPERAÇÃO NOTURNA`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `Asfalto`, `Grama`, `Paralelepípedo` | — |
+| `SUPERFICIEPAVIMENTO` | `SUPERFICIEPAVIMENTO` | texto | Mesma informação de `SUPERFICIE PAVIMENTO`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `15.00`, `3.00`, `4.00`, `4.50` | — |
+| `RESISTENCIA` | `RESISTENCIA` | texto | Mesma informação de `RESISTÊNCIA`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `Quadrado`, `Retangular` | — |
+| `FATOFORMATO` | `FATOFORMATO` | texto | Mesma informação de `FATO - FORMATO`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `18 m`, `20 m`, `21 m`, `25 m`, `31.5 m x 380 m`, `31.5 m x 580 m` | — |
+| `FATODIMENSOES` | `FATODIMENSOES` | texto | Mesma informação de `FATO - DIMENSÕES`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `Não`, `Sim` | — |
+| `LUZAPROXIMACAOHELIPONTO` | `LUZAPROXIMACAOHELIPONTO` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
+| `LUZTLOF` | `LUZTLOF` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
+| `INDICADORVISUALRAMPAAPROXIMACAO` | `INDICADORVISUALRAMPAAPROXIMACAO` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
+| `LUZINDICADORAFATO` | `LUZINDICADORAFATO` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
+| `LUZPONTOVISADA` | `LUZPONTOVISADA` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
+| `LUZOBSTACULO` | `LUZOBSTACULO` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
 ## No lake
 
 - Dataset `anac/aero-helipontos-publicos`, sem partições; um Parquet por arquivo de origem (1 na amostra).

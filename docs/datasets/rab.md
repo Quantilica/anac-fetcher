@@ -12,7 +12,7 @@ dataset:
   unidade: "uma aeronave matriculada, na fotografia de um mês"
   granularidade: {espacial: "Brasil (aeronave)", temporal: "mês"}
   formato_bruto: "um arquivo por mês `<AAAA-MM>` em CSV (desde 2024-09), JSON e XLS, separador ponto e vírgula; mais o cadastro vigente `dados_aeronaves`"
-  lake: {estado: convertido, particoes: [ano, mes], chave: [], colunas: 66}
+  lake: {estado: convertido, particoes: [ano, mes], chave: [], colunas: 113}
   dados_pessoais: 
     - {coluna: PROPRIETARIO, categoria: "nome ou razão social do proprietário"}
     - {coluna: OUTROSPROPRIETARIOS, categoria: "nomes dos demais proprietários"}
@@ -28,8 +28,8 @@ dataset:
   eras: 
     - {desde: 2022-09, mudanca: "nos meses sem JSON o conversor lê o XLS, cujos nomes de coluna têm sublinhado (`NR_CERT_MATRICULA`, em vez de `NRCERTMATRICULA` no JSON)"}
     - {desde: 2024-09, mudanca: "o CSV passa a ser publicado, com os nomes com sublinhado e três colunas novas (`TP_POUSO`, `QT_MOTOR`, `TP_MOTOR`)"}
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.12.3
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Registro Aeronáutico Brasileiro (RAB), histórico mensal
@@ -56,12 +56,12 @@ Fotografias mensais do cadastro de aeronaves do Registro Aeronáutico Brasileiro
 | Estado no lake | convertido |
 | Partições | `ano`, `mes` |
 | Chave | — |
-| Colunas | 66 |
+| Colunas | 113 |
 | Unidades de medida | — |
 | Dados pessoais | `PROPRIETARIO` (nome ou razão social do proprietário); `OUTROSPROPRIETARIOS` (nomes dos demais proprietários); `OUTROS_PROPRIETARIOS` (nomes dos demais proprietários); `CPFCNPJ` (CPF ou CNPJ do proprietário); `CPF_CNPJ` (CPF ou CNPJ do proprietário); `NMOPERADOR` (nome ou razão social do operador); `NM_OPERADOR` (nome ou razão social do operador); `OUTROSOPERADORES` (nomes dos demais operadores); `OUTROS_OPERADORES` (nomes dos demais operadores); `CPFCGC` (CPF ou CNPJ do operador); `CPF_CGC` (CPF ou CNPJ do operador) |
 | Eras | 2022-09: nos meses sem JSON o conversor lê o XLS, cujos nomes de coluna têm sublinhado (`NR_CERT_MATRICULA`, em vez de `NRCERTMATRICULA` no JSON); 2024-09: o CSV passa a ser publicado, com os nomes com sublinhado e três colunas novas (`TP_POUSO`, `QT_MOTOR`, `TP_MOTOR`) |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.12.3 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -86,37 +86,6 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (61 d
 |---|---|---|---|---|---|
 | `MARCA` | `MARCA` | texto | Conjunto alfanumérico de marcas de nacionalidade e matrícula; no Brasil só letras: nacionalidade PP, PR, PT, PS ou PU e as três últimas letras de matrícula (campo `MARCAS` da documentação). | — | todo |
 | `PROPRIETARIO` | `PROPRIETARIO` | texto | Nome ou Razão Social do Proprietário registrado da aeronave | — | todo |
-| `OUTROSPROPRIETARIOS` | `OUTROSPROPRIETARIOS` | texto | Nome ou Razão Social dos demais proprietários da aeronave | — | só nos arquivos JSON |
-| `SGUF` | `SGUF` | texto | Estado da Federação da residência declarada pelo Proprietário (campo `UF` da documentação) | — | só nos arquivos JSON |
-| `CPFCNPJ` | `CPFCNPJ` | texto | Identidade de Pessoa Física ou Jurídica do Proprietário | — | só nos arquivos JSON |
-| `NMOPERADOR` | `NMOPERADOR` | texto | Nome ou Razão Social do Operador registrado da aeronave (campo `OPERADOR` da documentação) | — | só nos arquivos JSON |
-| `OUTROSOPERADORES` | `OUTROSOPERADORES` | texto | Nome ou Razão Social dos demais Operadores da aeronave | — | só nos arquivos JSON |
-| `UFOPERADOR` | `UFOPERADOR` | texto | Estado da Federação da residência declarada pelo Operador. | — | só nos arquivos JSON |
-| `CPFCGC` | `CPFCGC` | texto | Identidade de Pessoa Física ou Jurídica do Operador. | — | só nos arquivos JSON |
-| `NRCERTMATRICULA` | `NRCERTMATRICULA` | texto | Número atribuído pelo Registro em uma sequência cronológica quando da matrícula da aeronave na emissão do CM (Certificado de Matrícula). (campo `MATRÍCULA` da documentação) | — | só nos arquivos JSON |
-| `NRSERIE` | `NRSERIE` | texto | Número de série atribuído pelo Fabricante – único para cada aeronave (campo `NÚM. SÉRIE` da documentação) | — | só nos arquivos JSON |
-| `CDCATEGORIA` | `CDCATEGORIA` | texto | Classificação das aeronaves de acordo com a natureza do Operador (Privado ou Público) e com o tipo de operação como instrução, aero agrícola, transporte de passageiros, etc. (campo `CATEGORIA` da documentação) | — | só nos arquivos JSON |
-| `CDTIPO` | `CDTIPO` | texto | Treinamento e habilitação para pilotos para determinados modelos de aeronaves. (campo `TIPO CERT` da documentação) | — | só nos arquivos JSON |
-| `DSMODELO` | `DSMODELO` | texto | Modelo de produto aeronáutico, reconhecido mediante certificação pela ANAC. (campo `MODELO` da documentação) | — | só nos arquivos JSON |
-| `NMFABRICANTE` | `NMFABRICANTE` | texto | Nome do Fabricante da Aeronave (campo `NOME FABRICANTE` da documentação) | — | só nos arquivos JSON |
-| `CDCLS` | `CDCLS` | texto | Classificação baseada em características como: Tipo de Pouso, Tipo e Número de motores – prevista no RBAC 21 (campo `CLASSE` da documentação) | — | só nos arquivos JSON |
-| `NRPMD` | `NRPMD` | texto | Peso Máximo de Decolagem (campo `PMD` da documentação) | — | só nos arquivos JSON |
-| `CDTIPOICAO` | `CDTIPOICAO` | texto | Agrupamento de modelos de aeronaves que geram os mesmos impactos na operação de um aeródromo. (campo `TIPO_ICAO` da documentação) | — | só nos arquivos JSON |
-| `NRTRIPULACAOMIN` | `NRTRIPULACAOMIN` | texto | Tripulação mínima (campo `TRIP. MÍN.` da documentação) | — | só nos arquivos JSON |
-| `NRPASSAGEIROSMAX` | `NRPASSAGEIROSMAX` | texto | Número máximo de passageiros (campo `PAX MAX` da documentação) | — | só nos arquivos JSON |
-| `NRASSENTOS` | `NRASSENTOS` | texto | Número de assentos (campo `ASSENTOS` da documentação) | — | só nos arquivos JSON |
-| `NRANOFABRICACAO` | `NRANOFABRICACAO` | texto | Ano de Fabricação da aeronave (campo `ANO FAB` da documentação) | — | só nos arquivos JSON |
-| `DTVALIDADEIAM` | `DTVALIDADEIAM` | texto | Sem descrição oficial. | — | só nos arquivos JSON |
-| `DTVALIDADECA` | `DTVALIDADECA` | texto | Data de validade do CA (campo `VAL CA` da documentação) | — | só nos arquivos JSON |
-| `DTCANC` | `DTCANC` | texto | Data de cancelamento da Matrícula da Aeronave (campo `DATA CANC` da documentação) | — | só nos arquivos JSON |
-| `DSMOTIVOCANC` | `DSMOTIVOCANC` | texto | Motivo do cancelamento da Matrícula (campo `MOTIVO` da documentação) | — | só nos arquivos JSON |
-| `CDINTERDICAO` | `CDINTERDICAO` | texto | Situação de Aeronavegabilidade (Normal, suspensa, etc.) | — | só nos arquivos JSON |
-| `CDMARCANAC1` | `CDMARCANAC1` | texto | Marcas Nacionais anteriores – se houver (campo `MARCA NAC 1` da documentação) | — | só nos arquivos JSON |
-| `CDMARCANAC2` | `CDMARCANAC2` | texto | Marcas Nacionais anteriores – se houver (campo `MARCA NAC 2` da documentação) | — | só nos arquivos JSON |
-| `CDMARCANAC3` | `CDMARCANAC3` | texto | Marcas Nacionais anteriores – se houver (campo `MARCA NAC 3` da documentação) | valores nas amostras: ``, `1`, `3402`, `7`, `PPEOM`, `PTAVZ`, `U206C` | só nos arquivos JSON |
-| `CDMARCAESTRANGEIRA` | `CDMARCAESTRANGEIRA` | texto | Marcas estrangeiras anteriores (campo `MARCA EST` da documentação) | — | só nos arquivos JSON |
-| `DSGRAVAME` | `DSGRAVAME` | texto | Descrição de restrições de Direitos Reais sobre a aeronave (campo `DESCRIÇÃO DO GRAVAME` da documentação) | — | só nos arquivos JSON |
-| `DT_MATRICULA` | `DT_MATRICULA` | texto | Sem descrição oficial. | — | todo |
 | `OUTROS_PROPRIETARIOS` | `OUTROS_PROPRIETARIOS` | texto | Nome ou Razão Social dos demais proprietários da aeronave | — | arquivos XLS e CSV |
 | `SG_UF` | `SG_UF` | texto | Estado da Federação da residência declarada pelo Proprietário (campo `UF` da documentação) | — | arquivos XLS e CSV |
 | `CPF_CNPJ` | `CPF_CNPJ` | texto | Identidade de Pessoa Física ou Jurídica do Proprietário | — | arquivos XLS e CSV |
@@ -137,7 +106,7 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (61 d
 | `NR_PASSAGEIROS_MAX` | `NR_PASSAGEIROS_MAX` | texto | Número máximo de passageiros (campo `PAX MAX` da documentação) | — | arquivos XLS e CSV |
 | `NR_ASSENTOS` | `NR_ASSENTOS` | texto | Número de assentos (campo `ASSENTOS` da documentação) | — | arquivos XLS e CSV |
 | `NR_ANO_FABRICACAO` | `NR_ANO_FABRICACAO` | texto | Ano de Fabricação da aeronave (campo `ANO FAB` da documentação) | — | arquivos XLS e CSV |
-| `DT_VALIDADE_CVA` | `DT_VALIDADE_CVA` | texto | Data de validade do Certificado de Verificação de Aeronavegabilidade (campo `VAL CAV` da documentação) | — | arquivos XLS e CSV |
+| `DT_VALIDADE_IAM` | `DT_VALIDADE_IAM` | texto | Mesma informação de `DTVALIDADEIAM`, com o nome escrito de outro modo nos arquivos de 2017-01 a 2020-05. Sem descrição oficial. | — | 2017-01 a 2020-05 |
 | `DT_VALIDADE_CA` | `DT_VALIDADE_CA` | texto | Data de validade do CA (campo `VAL CA` da documentação) | — | arquivos XLS e CSV |
 | `DT_CANC` | `DT_CANC` | texto | Data de cancelamento da Matrícula da Aeronave (campo `DATA CANC` da documentação) | — | arquivos XLS e CSV |
 | `DS_MOTIVO_CANC` | `DS_MOTIVO_CANC` | texto | Motivo do cancelamento da Matrícula (campo `MOTIVO` da documentação) | — | arquivos XLS e CSV |
@@ -147,14 +116,90 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (61 d
 | `CD_MARCA_NAC3` | `CD_MARCA_NAC3` | texto | Marcas Nacionais anteriores – se houver (campo `MARCA NAC 3` da documentação) | valores nas amostras: `1`, `3402`, `7`, `PPEOM`, `PTAVZ`, `U206C`, `null` | arquivos XLS e CSV |
 | `CD_MARCA_ESTRANGEIRA` | `CD_MARCA_ESTRANGEIRA` | texto | Marcas estrangeiras anteriores (campo `MARCA EST` da documentação) | — | arquivos XLS e CSV |
 | `DS_GRAVAME` | `DS_GRAVAME` | texto | Descrição de restrições de Direitos Reais sobre a aeronave (campo `DESCRIÇÃO DO GRAVAME` da documentação) | — | arquivos XLS e CSV |
+| `DT_MATRICULA` | `DT_MATRICULA` | texto | Sem descrição oficial. | — | todo |
+| `DT_VALIDADE_CVA` | `DT_VALIDADE_CVA` | texto | Data de validade do Certificado de Verificação de Aeronavegabilidade (campo `VAL CAV` da documentação) | — | arquivos XLS e CSV |
+| `Atualizado em: 2022-07-01` | `Atualizado em: 2022-07-01` | texto | Linha de preâmbulo do arquivo (2022-07), que o conversor da versão com que o lake foi construído tomou como cabeçalho; não é dado. O conversor atual a reconhece como preâmbulo. | — | 2022-07 |
+| `__UNNAMED__1` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__1`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__2` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__2`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__3` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__3`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__4` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__4`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__5` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__5`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__6` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__6`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__7` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__7`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__8` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__8`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__9` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__9`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__10` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__10`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__11` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__11`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__12` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__12`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__13` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__13`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__14` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__14`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__15` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__15`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__16` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__16`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__17` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__17`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__18` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__18`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__19` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__19`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__20` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__20`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__21` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__21`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__22` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__22`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__23` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__23`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__24` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__24`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__25` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__25`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__26` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__26`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__27` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__27`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__28` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__28`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__29` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__29`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__30` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__30`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__31` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__31`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `__UNNAMED__32` | (sem nome) | texto | Coluna sem nome no cabeçalho do arquivo (2022-07 a 2022-08); o leitor a chama `__UNNAMED__32`. Sem descrição oficial. | — | 2022-07 a 2022-08 |
+| `Atualizado em: 2022-08-01` | `Atualizado em: 2022-08-01` | texto | Linha de preâmbulo do arquivo (2022-08), que o conversor da versão com que o lake foi construído tomou como cabeçalho; não é dado. O conversor atual a reconhece como preâmbulo. | — | 2022-08 |
+| `OUTROSPROPRIETARIOS` | `OUTROSPROPRIETARIOS` | texto | Nome ou Razão Social dos demais proprietários da aeronave | — | só nos arquivos JSON |
+| `SGUF` | `SGUF` | texto | Estado da Federação da residência declarada pelo Proprietário (campo `UF` da documentação) | — | só nos arquivos JSON |
+| `CPFCNPJ` | `CPFCNPJ` | texto | Identidade de Pessoa Física ou Jurídica do Proprietário | — | só nos arquivos JSON |
+| `NMOPERADOR` | `NMOPERADOR` | texto | Nome ou Razão Social do Operador registrado da aeronave (campo `OPERADOR` da documentação) | — | só nos arquivos JSON |
+| `OUTROSOPERADORES` | `OUTROSOPERADORES` | texto | Nome ou Razão Social dos demais Operadores da aeronave | — | só nos arquivos JSON |
+| `UFOPERADOR` | `UFOPERADOR` | texto | Estado da Federação da residência declarada pelo Operador. | — | só nos arquivos JSON |
+| `CPFCGC` | `CPFCGC` | texto | Identidade de Pessoa Física ou Jurídica do Operador. | — | só nos arquivos JSON |
+| `NRCERTMATRICULA` | `NRCERTMATRICULA` | texto | Número atribuído pelo Registro em uma sequência cronológica quando da matrícula da aeronave na emissão do CM (Certificado de Matrícula). (campo `MATRÍCULA` da documentação) | — | só nos arquivos JSON |
+| `NRSERIE` | `NRSERIE` | texto | Número de série atribuído pelo Fabricante – único para cada aeronave (campo `NÚM. SÉRIE` da documentação) | — | só nos arquivos JSON |
+| `CDCATEGORIA` | `CDCATEGORIA` | texto | Classificação das aeronaves de acordo com a natureza do Operador (Privado ou Público) e com o tipo de operação como instrução, aero agrícola, transporte de passageiros, etc. (campo `CATEGORIA` da documentação) | — | só nos arquivos JSON |
+| `CDTIPO` | `CDTIPO` | texto | Treinamento e habilitação para pilotos para determinados modelos de aeronaves. (campo `TIPO CERT` da documentação) | — | só nos arquivos JSON |
+| `DSMODELO` | `DSMODELO` | texto | Modelo de produto aeronáutico, reconhecido mediante certificação pela ANAC. (campo `MODELO` da documentação) | — | só nos arquivos JSON |
+| `NMFABRICANTE` | `NMFABRICANTE` | texto | Nome do Fabricante da Aeronave (campo `NOME FABRICANTE` da documentação) | — | só nos arquivos JSON |
+| `CDCLS` | `CDCLS` | texto | Classificação baseada em características como: Tipo de Pouso, Tipo e Número de motores – prevista no RBAC 21 (campo `CLASSE` da documentação) | — | só nos arquivos JSON |
+| `NRPMD` | `NRPMD` | texto | Peso Máximo de Decolagem (campo `PMD` da documentação) | — | só nos arquivos JSON |
+| `CDTIPOICAO` | `CDTIPOICAO` | texto | Agrupamento de modelos de aeronaves que geram os mesmos impactos na operação de um aeródromo. (campo `TIPO_ICAO` da documentação) | — | só nos arquivos JSON |
+| `NRTRIPULACAOMIN` | `NRTRIPULACAOMIN` | texto | Tripulação mínima (campo `TRIP. MÍN.` da documentação) | — | só nos arquivos JSON |
+| `NRPASSAGEIROSMAX` | `NRPASSAGEIROSMAX` | texto | Número máximo de passageiros (campo `PAX MAX` da documentação) | — | só nos arquivos JSON |
+| `NRASSENTOS` | `NRASSENTOS` | texto | Número de assentos (campo `ASSENTOS` da documentação) | — | só nos arquivos JSON |
+| `NRANOFABRICACAO` | `NRANOFABRICACAO` | texto | Ano de Fabricação da aeronave (campo `ANO FAB` da documentação) | — | só nos arquivos JSON |
+| `DTVALIDADECVA` | `DTVALIDADECVA` | texto | Mesma informação de `DT_VALIDADE_CVA`, com o nome escrito de outro modo nos arquivos de 2023-11. Data de validade do Certificado de Verificação de Aeronavegabilidade (campo `VAL CAV` da documentação) | — | 2023-11 |
+| `DTVALIDADECA` | `DTVALIDADECA` | texto | Data de validade do CA (campo `VAL CA` da documentação) | — | só nos arquivos JSON |
+| `DTCANC` | `DTCANC` | texto | Data de cancelamento da Matrícula da Aeronave (campo `DATA CANC` da documentação) | — | só nos arquivos JSON |
+| `DSMOTIVOCANC` | `DSMOTIVOCANC` | texto | Motivo do cancelamento da Matrícula (campo `MOTIVO` da documentação) | — | só nos arquivos JSON |
+| `CDINTERDICAO` | `CDINTERDICAO` | texto | Situação de Aeronavegabilidade (Normal, suspensa, etc.) | — | só nos arquivos JSON |
+| `CDMARCANAC1` | `CDMARCANAC1` | texto | Marcas Nacionais anteriores – se houver (campo `MARCA NAC 1` da documentação) | — | só nos arquivos JSON |
+| `CDMARCANAC2` | `CDMARCANAC2` | texto | Marcas Nacionais anteriores – se houver (campo `MARCA NAC 2` da documentação) | — | só nos arquivos JSON |
+| `CDMARCANAC3` | `CDMARCANAC3` | texto | Marcas Nacionais anteriores – se houver (campo `MARCA NAC 3` da documentação) | valores nas amostras: ``, `1`, `3402`, `7`, `PPEOM`, `PTAVZ`, `U206C` | só nos arquivos JSON |
+| `CDMARCAESTRANGEIRA` | `CDMARCAESTRANGEIRA` | texto | Marcas estrangeiras anteriores (campo `MARCA EST` da documentação) | — | só nos arquivos JSON |
+| `DSGRAVAME` | `DSGRAVAME` | texto | Descrição de restrições de Direitos Reais sobre a aeronave (campo `DESCRIÇÃO DO GRAVAME` da documentação) | — | só nos arquivos JSON |
 | `TP_POUSO` | `TP_POUSO` | texto | Sem descrição oficial. | valores nas amostras: `ANFIBIO`, `DRONE (RPAS)`, `GIROCOPTERO`, `HELICOPTERO`, `POUSO CONVECIONAL`, `POUSO EM TERRA`, `POUSO NA AGUA`, `null` | só nos arquivos CSV (desde 2024-09) |
 | `QT_MOTOR` | `QT_MOTOR` | texto | Sem descrição oficial. | valores nas amostras: `0`, `1`, `2`, `3`, `4`, `null` | só nos arquivos CSV (desde 2024-09) |
 | `TP_MOTOR` | `TP_MOTOR` | texto | Sem descrição oficial. | — | só nos arquivos CSV (desde 2024-09) |
-| `ano` | — (partição) | texto | Partição do lake: ano do arquivo de origem, tirado do nome do arquivo. | — | todo |
-| `mes` | — (partição) | texto | Partição do lake: mês do arquivo de origem, tirado do nome do arquivo. | — | todo |
-
+| `PROPRIETARIOS` | `PROPRIETARIOS` | texto | Sem descrição oficial; coluna dos arquivos de 2026-02 a 2026-11 (descrição deduzida do nome). | — | 2026-02 a 2026-11 |
+| `TP_CA` | `TP_CA` | texto | Sem descrição oficial; coluna dos arquivos de 2026-02 a 2026-11 (descrição deduzida do nome). | — | 2026-02 a 2026-11 |
+| `CD_PROPOSITO_CAVE` | `CD_PROPOSITO_CAVE` | texto | Sem descrição oficial; coluna dos arquivos de 2026-02 a 2026-11 (descrição deduzida do nome). | — | 2026-02 a 2026-11 |
+| `CF_OPERACIONAL` | `CF_OPERACIONAL` | texto | Sem descrição oficial; coluna dos arquivos de 2026-02 a 2026-11 (descrição deduzida do nome). | — | 2026-02 a 2026-11 |
+| `DS_CATEGORIA_HOMOLOGACAO` | `DS_CATEGORIA_HOMOLOGACAO` | texto | Sem descrição oficial; coluna dos arquivos de 2026-02 a 2026-11 (descrição deduzida do nome). | — | 2026-02 a 2026-11 |
+| `TP_OPERACAO` | `TP_OPERACAO` | texto | Sem descrição oficial; coluna dos arquivos de 2026-02 a 2026-11 (descrição deduzida do nome). | — | 2026-02 a 2026-11 |
+| `MARCAS` | `MARCAS` | texto | Sem descrição oficial; coluna dos arquivos de 2026-03 a 2026-11 (descrição deduzida do nome). | — | 2026-03 a 2026-11 |
+| `OPERADORES` | `OPERADORES` | texto | Sem descrição oficial; coluna dos arquivos de 2026-03 a 2026-11 (descrição deduzida do nome). | — | 2026-03 a 2026-11 |
+| `DT_VENDA` | `DT_VENDA` | texto | Sem descrição oficial; coluna dos arquivos de 2026-09 a 2026-11 (descrição deduzida do nome). | — | 2026-09 a 2026-11 |
+| `DS_MOEDA` | `DS_MOEDA` | texto | Sem descrição oficial; coluna dos arquivos de 2026-09 a 2026-11 (descrição deduzida do nome). | — | 2026-09 a 2026-11 |
+| `NR_PRECO_VENDA` | `NR_PRECO_VENDA` | texto | Sem descrição oficial; coluna dos arquivos de 2026-09 a 2026-11 (descrição deduzida do nome). | — | 2026-09 a 2026-11 |
+| `NM_PROPOSITO_CAVE` | `NM_PROPOSITO_CAVE` | texto | Sem descrição oficial; coluna dos arquivos de 2026-10 a 2026-11 (descrição deduzida do nome). | — | 2026-10 a 2026-11 |
 ## No lake
 
+- O esquema de referência (113 colunas) vem do lake inteiro, construído com uma versão anterior do conversor, e por isso traz colunas que as amostras da página não tinham: as dos arquivos de 2026 (`PROPRIETARIOS`, `TP_CA`, `DT_VENDA`...), `DT_VALIDADE_IAM` (2017-01 a 2020-05) e, nos arquivos de 2022-07 e 2022-08, uma coluna com o texto de preâmbulo `Atualizado em: ...` como nome e 32 colunas `__UNNAMED__N` (artefatos de leitura dessas duas planilhas, sem valor de dado; a conferir na próxima reconversão do lake).
 - Dataset `anac/rab`, particionado por `ano`, `mes`; um Parquet por arquivo de origem.
 - O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e lê todas as colunas como texto, exceto onde o JSON traz números.
 - Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.

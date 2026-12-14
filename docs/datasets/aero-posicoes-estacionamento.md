@@ -20,8 +20,8 @@ dataset:
     id_estacionamento_aeronaves_posicao: "sem unidade (identificador)"
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Aeródromos públicos: posições de estacionamento
@@ -52,8 +52,8 @@ Posições de estacionamento de aeronaves em aeródromos públicos, com pátio, 
 | Unidades de medida | `id_aerodromo`: sem unidade (identificador); `id_pista`: sem unidade (identificador); `id_estacionamento_aeronaves_configuracao`: sem unidade (identificador); `id_estacionamento_aeronaves_posicao`: sem unidade (identificador) |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -79,7 +79,6 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (3 de
 | `id_estacionamento_aeronaves_configuracao` | `id_estacionamento_aeronaves_configuracao` | inteiro | Sem descrição oficial. | — | todo |
 | `id_estacionamento_aeronaves_posicao` | `id_estacionamento_aeronaves_posicao` | inteiro | Sem descrição oficial. | — | todo |
 | `nm_identificacao` | `nm_identificacao` | texto | Designação da Posição de Estacionamento de Aeronaves. (campo `IDENTIFICAÇÃO POS ESTACIONAMENTO` da documentação) | — | todo |
-
 ## No lake
 
 - Dataset `anac/aero-posicoes-estacionamento`, sem partições; um Parquet por arquivo de origem (1 na amostra).

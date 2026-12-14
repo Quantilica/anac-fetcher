@@ -19,8 +19,8 @@ dataset:
     - {coluna: email, categoria: "contato de empresa"}
     - {coluna: telefone, categoria: "contato de empresa"}
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Empresas aéreas nacionais
@@ -51,8 +51,8 @@ Cadastro de empresas aéreas nacionais aptas a operar no Brasil, com razão soci
 | Unidades de medida | `id_empresa_aerea`: sem unidade (identificador) |
 | Dados pessoais | `email` (contato de empresa); `telefone` (contato de empresa) |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -97,7 +97,6 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (14 d
 | `uf_iso` | `uf_iso` | texto | Sem descrição oficial. | — | todo |
 | `ReferenciaData` | `ReferenciaData` | texto | Sem descrição oficial. | valores nas amostras: `data_decisao_operacional` | todo |
 | `telefone` | `telefone` | texto | Contato telefônico da empresa aérea. | — | todo |
-
 ## No lake
 
 - Dataset `anac/empresas-aereas`, sem partições; um Parquet por arquivo de origem (1 na amostra).

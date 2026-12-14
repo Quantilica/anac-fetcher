@@ -12,11 +12,11 @@ dataset:
   unidade: "um registro do cadastro de aeródromos vigente"
   granularidade: {espacial: "Brasil (aeródromo)", temporal: "cadastro vigente (sem série)"}
   formato_bruto: "CSV (e JSON) `Psa`, separador ponto e vírgula"
-  lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 9}
+  lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 15}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Aeródromos públicos: Programa de Segurança Aeroportuária
@@ -43,17 +43,17 @@ Aeródromos com Programa de Segurança Aeroportuária, com emenda do RBAC 107, r
 | Estado no lake | convertido |
 | Partições | — |
 | Chave | `CIAD` |
-| Colunas | 9 |
+| Colunas | 15 |
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
 - O fetcher baixa o arquivo estático do diretório `Aerodromos/` do servidor de dados abertos da ANAC; o servidor sobrescreve o arquivo a cada atualização, sem versões anteriores.
-- Conferido em 2026-11-15: 103 linhas e 9 colunas. A ANAC não publica página de metadados para este arquivo.
+- Conferido em 2026-11-15: 103 linhas e 9 colunas. A ANAC não publica página de metadados para este arquivo. O esquema de referência vem do lake inteiro (todos os arquivos e eras), e por isso traz 15 colunas: as dos arquivos de outras eras constam no dicionário com o período em que aparecem.
 
 ## Conteúdo
 
@@ -74,7 +74,12 @@ A ANAC não publica página de metadados nem dicionário para este arquivo; as c
 | `Servicos Aereos` | `Servicos Aereos` | texto | Sem descrição oficial. | valores nas amostras: `voos domésticos`, `voos domésticos e internacionais` | todo |
 | `Número da Portaria` | `Número da Portaria` | texto | Sem descrição oficial. | — | todo |
 | `Data de Publicação` | `Data de Publicação` | texto | Sem descrição oficial. | — | todo |
-
+| `EmendaRBAC107` | `EmendaRBAC107` | texto | Mesma informação de `Emenda RBAC107`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `02`, `04`, `05`, `07`, `08`, `09`, `10` | — |
+| `RevisaodaIS107` | `RevisaodaIS107` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
+| `Capacidadeaeronave` | `Capacidadeaeronave` | texto | Mesma informação de `Capacidade aeronave`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `Superior a 60 assentos`, `null` | — |
+| `ServicosAereos` | `ServicosAereos` | texto | Mesma informação de `Servicos Aereos`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `voos domésticos`, `voos domésticos e internacionais` | — |
+| `portaria` | `portaria` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
+| `dt_publi` | `dt_publi` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
 ## No lake
 
 - Dataset `anac/aero-seguranca`, sem partições; um Parquet por arquivo de origem (1 na amostra).

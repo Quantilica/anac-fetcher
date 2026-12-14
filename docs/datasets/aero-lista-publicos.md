@@ -15,8 +15,8 @@ dataset:
   lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 18}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Aeródromos públicos: lista
@@ -47,8 +47,8 @@ Lista de aeródromos públicos registrados na ANAC, com código OACI, CIAD, loca
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -83,7 +83,6 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (16 d
 | `Validade do Registro` | `Validade do Registro` | texto | Data de validade do cadastro do aeródromo, que pode ser renovada mediante requerimento prévio, desde que estejam mantidas as condições técnicas para as quais o aeródromo foi aberto ao tráfego aéreo. (campo `VALIDADE DO CADASTRO` da documentação) | — | todo |
 | `Portaria de Registro` | `Portaria de Registro` | texto | Número e ano da última Portaria de cadastro do aeródromo dentro da validade, ou seja, o ato que dá regularidade cadastral à infraestrutura. A Portaria é indicada no formato PAxxxx-yyyy, onde PA representa Portaria ANAC, xxxx é o ano de publicação e yyyy é o número da Portaria. (campo `PORTARIA DE CADASTRO` da documentação) | — | todo |
 | `Link Portaria` | `Link Portaria` | texto | Link para acesso direto ao arquivo .pdf da portaria de cadastro do aeródromo. | — | todo |
-
 ## No lake
 
 - Dataset `anac/aero-lista-publicos`, sem partições; um Parquet por arquivo de origem (1 na amostra).

@@ -15,8 +15,8 @@ dataset:
   lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 7}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Planos diretores aeroportuários
@@ -47,8 +47,8 @@ Aeródromos com plano diretor aeroportuário aprovado ou validado pela ANAC, com
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -72,7 +72,6 @@ A ANAC não publica página de metadados nem dicionário para este arquivo; as c
 | `UF` | `UF` | texto | Sem descrição oficial. | — | todo |
 | `LINK` | `LINK` | texto | Sem descrição oficial. | — | todo |
 | `PORTARIA` | `PORTARIA` | texto | Sem descrição oficial. | — | todo |
-
 ## No lake
 
 - Dataset `anac/aero-plano-diretor`, sem partições; um Parquet por arquivo de origem (2 na amostra).

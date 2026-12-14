@@ -17,8 +17,8 @@ dataset:
     - {coluna: OPERADOR, categoria: "nome da pessoa física ou razão social"}
     - {coluna: CPF_CNPJ, categoria: "CPF (mascarado em parte) ou CNPJ"}
   eras: []
-  revisado_em: 2026-11-15
-  versao_fetcher: 0.9.0
+  revisado_em: '2026-12-14'
+  versao_fetcher: 0.12.6
 ---
 
 # Drones cadastrados (SISANT), histórico mensal
@@ -49,8 +49,8 @@ Fotografias mensais do cadastro de aeronaves não tripuladas do SISANT, com cód
 | Unidades de medida | — |
 | Dados pessoais | `OPERADOR` (nome da pessoa física ou razão social); `CPF_CNPJ` (CPF (mascarado em parte) ou CNPJ) |
 | Eras | nenhuma |
-| Revisado em | 2026-11-15 |
-| Versão do fetcher | 0.9.0 |
+| Revisado em | 2026-12-14 |
+| Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
@@ -82,9 +82,6 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (10 d
 | `NUMERO_SERIE` | `NUMERO_SERIE` | texto | Número de série da aeronave. | — | todo |
 | `PESO_MAXIMO_DECOLAGEM_KG` | `PESO_MAXIMO_DECOLAGEM_KG` | texto | Peso máximo de decolagem, numérico com 2 casas decimais, em kg. | — | todo |
 | `RAMO_ATIVIDADE` | `RAMO_ATIVIDADE` | texto | Recreativo (aeromodelos), Experimental (avançada, só para operações experimentais) ou outros ramos declarados pelo cadastrante. | — | todo |
-| `ano` | — (partição) | texto | Partição do lake: ano do arquivo de origem, tirado do nome do arquivo. | — | todo |
-| `mes` | — (partição) | texto | Partição do lake: mês do arquivo de origem, tirado do nome do arquivo. | — | todo |
-
 ## No lake
 
 - Dataset `anac/drones`, particionado por `ano`, `mes`; um Parquet por arquivo de origem.
