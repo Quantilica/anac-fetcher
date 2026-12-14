@@ -1,7 +1,7 @@
 {
   "fonte": "anac",
   "dataset": "aero-seguranca",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-14T22:16:03+00:00",
   "particoes": [],
   "colunas": [
     {
@@ -57,7 +57,43 @@
       "tipos": [
         "large_string"
       ]
+    },
+    {
+      "nome": "EmendaRBAC107",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "RevisaodaIS107",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "Capacidadeaeronave",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "ServicosAereos",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "portaria",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "dt_publi",
+      "tipos": [
+        "large_string"
+      ]
     }
   ],
-  "arquivos": 1
+  "arquivos": 2
 }

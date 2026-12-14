@@ -1,7 +1,7 @@
 {
   "fonte": "anac",
   "dataset": "aero-helipontos-publicos",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-14T22:16:03+00:00",
   "particoes": [],
   "colunas": [
     {
@@ -111,7 +111,91 @@
       "tipos": [
         "large_string"
       ]
+    },
+    {
+      "nome": "IDENTIFICACAO",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "ELEVACAO",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "OPERACAODIURNA",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "OPERACAONOTURNA",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "SUPERFICIEPAVIMENTO",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "RESISTENCIA",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "FATOFORMATO",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "FATODIMENSOES",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "LUZAPROXIMACAOHELIPONTO",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "LUZTLOF",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "INDICADORVISUALRAMPAAPROXIMACAO",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "LUZINDICADORAFATO",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "LUZPONTOVISADA",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "LUZOBSTACULO",
+      "tipos": [
+        "large_string"
+      ]
     }
   ],
-  "arquivos": 1
+  "arquivos": 2
 }

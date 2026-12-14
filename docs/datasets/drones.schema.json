@@ -1,7 +1,7 @@
 {
   "fonte": "anac",
   "dataset": "drones",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-14T22:16:07+00:00",
   "particoes": [
     "ano",
     "mes"
@@ -11,62 +11,82 @@
       "nome": "CODIGO_AERONAVE",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2022-08",
+      "periodo_fim": "2026-11"
     },
     {
       "nome": "DATA_VALIDADE",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2022-08",
+      "periodo_fim": "2026-11"
     },
     {
       "nome": "OPERADOR",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2022-08",
+      "periodo_fim": "2026-11"
     },
     {
       "nome": "CPF_CNPJ",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2022-08",
+      "periodo_fim": "2026-11"
     },
     {
       "nome": "TIPO_USO",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2022-08",
+      "periodo_fim": "2026-11"
     },
     {
       "nome": "FABRICANTE",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2022-08",
+      "periodo_fim": "2026-11"
     },
     {
       "nome": "MODELO",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2022-08",
+      "periodo_fim": "2026-11"
     },
     {
       "nome": "NUMERO_SERIE",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2022-08",
+      "periodo_fim": "2026-11"
     },
     {
       "nome": "PESO_MAXIMO_DECOLAGEM_KG",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2022-08",
+      "periodo_fim": "2026-11"
     },
     {
       "nome": "RAMO_ATIVIDADE",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2022-08",
+      "periodo_fim": "2026-11"
     }
   ],
-  "arquivos": 2
+  "arquivos": 52
 }

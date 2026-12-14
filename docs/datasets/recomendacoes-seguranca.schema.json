@@ -1,7 +1,7 @@
 {
   "fonte": "anac",
   "dataset": "recomendacoes-seguranca",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-14T22:16:10+00:00",
   "particoes": [],
   "colunas": [
     {
@@ -89,5 +89,5 @@
       ]
     }
   ],
-  "arquivos": 1
+  "arquivos": 2
 }

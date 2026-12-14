@@ -1,7 +1,7 @@
 {
   "fonte": "anac",
   "dataset": "aero-excluidos",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-14T22:16:03+00:00",
   "particoes": [],
   "colunas": [
     {
@@ -45,7 +45,19 @@
       "tipos": [
         "large_string"
       ]
+    },
+    {
+      "nome": "IDENT",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "PORTARIA_EXCLUSAO",
+      "tipos": [
+        "large_string"
+      ]
     }
   ],
-  "arquivos": 1
+  "arquivos": 2
 }

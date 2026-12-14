@@ -1,7 +1,7 @@
 {
   "fonte": "anac",
   "dataset": "aero-pzr",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-14T22:16:03+00:00",
   "particoes": [],
   "colunas": [
     {
@@ -47,5 +47,5 @@
       ]
     }
   ],
-  "arquivos": 2
+  "arquivos": 3
 }

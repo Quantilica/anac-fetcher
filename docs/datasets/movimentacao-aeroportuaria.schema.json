@@ -1,7 +1,7 @@
 {
   "fonte": "anac",
   "dataset": "movimentacao-aeroportuaria",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-14T22:16:08+00:00",
   "particoes": [
     "ano",
     "mes"
@@ -11,146 +11,194 @@
       "nome": "NR_AEROPORTO_REFERENCIA",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "NR_MOVIMENTO_TIPO",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "NR_AERONAVE_MARCAS",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "NR_AERONAVE_TIPO",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "NR_AERONAVE_OPERADOR",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "NR_VOO_OUTRO_AEROPORTO",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "NR_VOO_NUMERO",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "NR_SERVICE_TYPE",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "NR_NATUREZA",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "DT_PREVISTO",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "HH_PREVISTO",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "DT_CALCO",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "HH_CALCO",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "DT_TOQUE",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "HH_TOQUE",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "NR_CABECEIRA",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "NR_BOX",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "NR_PONTE_CONECTOR_REMOTO",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "NR_TERMINAL",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "QT_PAX_LOCAL",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "QT_PAX_CONEXAO_DOMESTICO",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "QT_PAX_CONEXAO_INTERNACIONAL",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "QT_CORREIO",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     },
     {
       "nome": "QT_CARGA",
       "tipos": [
         "large_string"
-      ]
+      ],
+      "periodo_inicio": "2019-03",
+      "periodo_fim": "2025-12"
     }
   ],
-  "arquivos": 3
+  "arquivos": 82
 }
