@@ -199,33 +199,51 @@ def _anac_client() -> HttpClient:
     return client
 
 
-fetcher = AnacFetcherApp(
-    name="anac-fetcher",
-    help="Dados da ANAC (Agência Nacional de Aviação Civil).",
-    info=FetcherInfo(
-        id="anac",
-        nome="ANAC - Dados Abertos",
-        orgao="Agência Nacional de Aviação Civil (ANAC)",
-        licenca=(
-            "Sem licença declarada; dados públicos pela Lei 12.527/2011 (LAI) "
-            "e Decreto 8.777/2016"
-        ),
-        homepage="https://www.gov.br/anac/",
-        cadencia="daily",
-        dominio="transporte",
-    ),
-    groups_dict=_GROUPS_ANY,
-    aliases_dict=cast("dict[str, list[str]]", GROUP_ALIASES),
-    list_datasets=cast("Callable[[str], list[dict[str, Any]]]", list_datasets),
-    path_builder=path_builder,
-    default_output=Path("/data/anac"),
-    freshness_policy=FreshnessPolicy.HEAD_FALLBACK_GET,
-    client=_anac_client(),
-    probe_timeout=15.0,
-    probe_attempts=2,
-    probe_retry_delay=1.0,
-    probe_fail_fast_on_connect=True,
-)
+def _build_fetcher() -> AnacFetcherApp:
+    """Monta o app; um host sem as opções ``probe_*`` vira uma mensagem clara.
+
+    O plugin pede ``quantilica-cli`` >= 0.30.2 (``probe_*`` do ``FetcherApp``). O
+    fetcher não declara o host como dependência (ele é quem carrega o plugin), então
+    um host antigo só aparece aqui, como ``TypeError`` de argumento desconhecido.
+    """
+    try:
+        return AnacFetcherApp(
+            name="anac-fetcher",
+            help="Dados da ANAC (Agência Nacional de Aviação Civil).",
+            info=FetcherInfo(
+                id="anac",
+                nome="ANAC - Dados Abertos",
+                orgao="Agência Nacional de Aviação Civil (ANAC)",
+                licenca=(
+                    "Sem licença declarada; dados públicos pela Lei 12.527/2011 (LAI) "
+                    "e Decreto 8.777/2016"
+                ),
+                homepage="https://www.gov.br/anac/",
+                cadencia="daily",
+                dominio="transporte",
+            ),
+            groups_dict=_GROUPS_ANY,
+            aliases_dict=cast("dict[str, list[str]]", GROUP_ALIASES),
+            list_datasets=cast("Callable[[str], list[dict[str, Any]]]", list_datasets),
+            path_builder=path_builder,
+            default_output=Path("/data/anac"),
+            freshness_policy=FreshnessPolicy.HEAD_FALLBACK_GET,
+            client=_anac_client(),
+            probe_timeout=15.0,
+            probe_attempts=2,
+            probe_retry_delay=1.0,
+            probe_fail_fast_on_connect=True,
+        )
+    except TypeError as exc:
+        if "probe_" in str(exc) and "unexpected keyword" in str(exc):
+            raise ImportError(
+                "anac-fetcher requer quantilica-cli >= 0.30.2 (opções probe_* do "
+                f"FetcherApp); atualize o host ({exc})"
+            ) from exc
+        raise
+
+
+fetcher = _build_fetcher()
 
 
 def convert(

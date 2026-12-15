@@ -7,6 +7,22 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Corrigido
+
+- **`.xls`/`.xlsx` que não abre não vira mais CSV de lixo.** O leitor tentava a planilha e, em qualquer exceção, relia o arquivo como CSV; um `.xlsx` truncado ou um OLE2 corrompido era lido como texto e gravava colunas `coluna_N` e fragmentos binários, sem erro. Agora o despacho é pela assinatura do conteúdo: OLE2 (`D0 CF 11 E0 A1 B1 1A E1`) ou ZIP (`PK\x03\x04`) vai só ao leitor de planilha e o erro do leitor sobe; o que não tem assinatura binária segue para o CSV, como antes (a ANAC publica `.xls` que são CSV em texto, as listas de aeródromos). O `ImportError` de um `fastexcel` ausente não é mais engolido: o erro nomeia o pacote.
+- **A codificação do CSV é decidida antes de ler, e um erro de leitura não a troca mais.** Qualquer falha na leitura em UTF-8 (inclusive um erro de aspas, não de codificação) relia o arquivo em latin-1, e um arquivo UTF-8 válido podia sair com texto trocado (`Ã§`, `Ã£`) sem aviso; o mesmo valia para a cópia reparada e para o recuo sem aspas. Agora o arquivo é percorrido em fluxo, sem carregá-lo, com um decodificador UTF-8 estrito: UTF-8 válido (ASCII e BOM incluídos) lê como UTF-8; inválido e sem nenhuma sequência multibyte UTF-8 válida lê como latin-1 (ISO-8859-1 puro); inválido **com** sequências UTF-8 válidas (misto) é recusado com a contagem de sequências válidas e de bytes inválidos (`CodificacaoMistaError`), em vez de gravar texto errado. Não há limiar por fração: um latin-1 puro pode ter poucos bytes inválidos. A mesma decisão vale para as três leituras (estrita, cópia reparada e sem aspas); `spec["encoding"]` continua mandando.
+- **JSON paginado (`[...][...]`) não altera mais valores com `][`.** O recuo para arquivos de várias páginas trocava todo `][` do texto por `,`, inclusive dentro de valores (um número de série como `[1926][F][P82411LRS2N1239]` virava `[1926],F],...`). Agora as páginas são separadas pela fronteira `]` + `[` (espaços permitidos) **fora de string**, decidida pela paridade das aspas não escapadas, sobre os bytes do arquivo, sem as cópias de texto do recuo anterior (decodificar, recodificar, trocar e recodificar); a saída é montada uma só vez, em bytes. Páginas com tipos mistos entre si passam a ler (usam o array unido; antes falhavam com "dados extras").
+- **CSV de 0 byte e CSV curto sem quebra de linha têm mensagem própria.** Os dois eram recusados com "linha com mais de 1 MB; CSV quebrado", que não descreve nenhum dos dois. Agora: "arquivo vazio (0 byte)" e "arquivo de N bytes sem quebra de linha (só uma linha, sem registros, ou truncado)". A recusa continua; a linha longa de verdade (`empresas-aereas`) segue como estava.
+
+### Alterado
+
+- O comentário do leitor sobre o carimbo do nome do arquivo estava errado: o `@AAAAMMDD` vem do `Last-Modified` do servidor e, sem ele, é a data do dia do download.
+- O plugin pede `quantilica-cli>=0.30.2` (opções `probe_*` do `FetcherApp`, desde a 0.11.4); a marca `pending_publication` existe desde a 0.30.0. Com um host mais antigo o plugin não carrega e diz qual versão pedir, em vez de um `TypeError` de argumento desconhecido. O fetcher continua sem declarar o `quantilica-cli` como dependência.
+
+### Adicionado
+
+- **Cópia regerada sem mudança é descartada no download.** A ANAC regera os arquivos `hist` do RAB, dos drones e da movimentação todos os dias, com `Last-Modified` e `ETag` novos e o mesmo conteúdo, e cada execução criava uma versão nova de bytes idênticos aos da versão vigente. Depois de cada download, se o `sha256` da cópia nova é igual ao da versão vigente do mesmo recurso (o mesmo nome sem o carimbo), a cópia e o sidecar dela são descartados, a versão vigente fica e a entrada conta como pulada (`regenerated-identical`), não como baixada. O sidecar da versão vigente registra a reverificação em `metadata` (`reverified_at`, `reverified_stamp`, `reverified_last_modified`, `reverified_etag`); `sha256`, `size_bytes` e o resto não mudam. Vale para todos os grupos e só para a igualdade de bytes (nenhuma normalização: um byte diferente é uma versão nova). Só a cópia que o próprio download gravou é comparada; versões idênticas que já estão em disco não são tocadas. O nome e o carimbo do arquivo não mudam, e a comparação é com a versão vigente (a de maior carimbo), nunca com uma antiga: um conteúdo que volta a um estado anterior é uma versão nova.
+
 ### Documentação
 
 - Os esquemas de referência (`docs/datasets/*.schema.json`) passam a sair do lake inteiro (rodapés dos Parquet de todos os arquivos e eras), no lugar de uma conversão local de amostras. O dicionário de variáveis ganhou as colunas que as amostras não tinham (`aero-excluidos`, `aero-helipontos-publicos`, `aero-seguranca`, `atrasos-cancelamentos` e `rab`), e os nomes com espaço nas pontas constam exatamente como estão no lake. O teste da documentação dos dados passa a rodar em modo estrito.
@@ -132,7 +148,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 - A fixture `sem_contratos` (testes de mecânica com CSVs sintéticos) é pedida só pelos testes que precisam, em vez de valer para a suíte toda.
 - Requer `quantilica-analytics>=0.15.0` no extra `analysis` (saída declarada, `origin_outputs`).
-- Requer `quantilica-cli>=0.30.0` (marca `pending_publication`). Com host anterior a marca é ignorada e o 404 desses meses volta a ser erro.
+- Requer `quantilica-cli>=0.30.0` (marca `pending_publication`). Com host anterior a marca é ignorada e o 404 desses meses volta a ser erro. (Correção posterior: a marca existe desde a 0.30.0, mas o plugin passa a pedir a 0.30.2 por causa das opções `probe_*` da 0.11.4.)
 - A suíte roda sem os DataContracts (a conftest os desliga), salvo nos testes marcados `contrato_real`.
 
 ## [0.10.1] - 2026-11-19

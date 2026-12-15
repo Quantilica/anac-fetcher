@@ -15,3 +15,31 @@ def test_host_policy_declarada() -> None:
 
 def test_falha_rapida_de_conexao_continua_ligada() -> None:
     assert fetcher.probe_fail_fast_on_connect is True
+
+
+def test_host_sem_probe_vira_mensagem_clara(monkeypatch) -> None:
+    import pytest
+
+    from anac_fetcher import plugin
+
+    def host_antigo(self, *args, **kwargs):
+        raise TypeError(
+            "FetcherApp.__init__() got an unexpected keyword argument 'probe_timeout'"
+        )
+
+    monkeypatch.setattr(plugin.AnacFetcherApp, "__init__", host_antigo)
+    with pytest.raises(ImportError, match=r"quantilica-cli >= 0\.30\.2"):
+        plugin._build_fetcher()
+
+
+def test_outro_typeerror_do_host_nao_e_traduzido(monkeypatch) -> None:
+    import pytest
+
+    from anac_fetcher import plugin
+
+    def quebra(self, *args, **kwargs):
+        raise TypeError("outra coisa")
+
+    monkeypatch.setattr(plugin.AnacFetcherApp, "__init__", quebra)
+    with pytest.raises(TypeError, match="outra coisa"):
+        plugin._build_fetcher()

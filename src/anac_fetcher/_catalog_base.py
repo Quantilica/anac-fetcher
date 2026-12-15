@@ -40,10 +40,11 @@ class DatasetEntry(TypedDict):
     slug: NotRequired[str | None]
 
     # ``True`` marca o período que a fonte pode ainda não ter publicado (a borda
-    # recente do catálogo, ou os meses depois do último conhecido). O host
-    # (``quantilica-cli`` >= 0.30.0) trata o 404 dessa entrada como "ainda não
-    # publicado" (motivo ``pending-publication``), sem erro nem efeito no
-    # código de saída; qualquer outro erro segue sendo erro.
+    # recente do catálogo, ou os meses depois do último conhecido). O host trata
+    # o 404 dessa entrada como "ainda não publicado" (motivo
+    # ``pending-publication``), sem erro nem efeito no código de saída;
+    # qualquer outro erro segue sendo erro. A marca existe no ``quantilica-cli``
+    # desde a 0.30.0; o plugin pede a 0.30.2 (``probe_*`` do ``FetcherApp``).
     pending_publication: NotRequired[bool]
 
 
