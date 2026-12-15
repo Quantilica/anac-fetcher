@@ -9,6 +9,7 @@ Parquet com metadados de proveniência extraídos do sidecar ``DownloadManifest`
 
 from __future__ import annotations
 
+import codecs
 import csv
 import json
 import logging
@@ -223,8 +224,81 @@ def _sniff_separator(path: Path, skip_rows: int = 0) -> str:
     return max(counts, key=counts.__getitem__) or ";"
 
 
+_CHUNK_CODIFICACAO = 8 << 20
+_ESCAPE_INVALIDO = re.compile("[\udc80-\udcff]")
+_NAO_ASCII = re.compile("[^\x00-\x7f]")
+
+
+class CodificacaoMistaError(ValueError):
+    """O arquivo mistura sequências UTF-8 válidas e bytes que não são UTF-8."""
+
+
+def _contar_utf8(path: Path) -> tuple[int, int]:
+    """Conta, em fluxo, ``(sequências UTF-8 multibyte válidas, bytes inválidos)``.
+
+    Cada byte inválido vira, na decodificação, um escape ``\\udc80``-``\\udcff``
+    (``surrogateescape``), que nenhum texto válido contém; o resto dos caracteres
+    fora do ASCII são as sequências válidas.
+    """
+    decoder = codecs.getincrementaldecoder("utf-8")("surrogateescape")
+    validas = invalidos = 0
+
+    def somar(texto: str) -> None:
+        nonlocal validas, invalidos
+        if texto.isascii():
+            return
+        escapes = len(_ESCAPE_INVALIDO.findall(texto))
+        invalidos += escapes
+        validas += len(_NAO_ASCII.findall(texto)) - escapes
+
+    with open(path, "rb") as fh:
+        while bloco := fh.read(_CHUNK_CODIFICACAO):
+            somar(decoder.decode(bloco))
+    somar(decoder.decode(b"", final=True))
+    return validas, invalidos
+
+
+def _decidir_codificacao(path: Path) -> str:
+    """Decide ``"utf-8"`` ou ``"latin-1"`` antes de ler o CSV, sem carregá-lo.
+
+    - UTF-8 estrito válido (ASCII e BOM incluídos): ``utf-8``.
+    - Inválido e sem nenhuma sequência multibyte UTF-8 válida: ``latin-1`` (um
+      arquivo em ISO-8859-1 puro).
+    - Inválido, mas com sequências UTF-8 válidas: o arquivo mistura as duas
+      codificações e qualquer escolha gravaria texto errado; levanta
+      :class:`CodificacaoMistaError` com as contagens.
+
+    Não há limiar por fração: um latin-1 puro pode ter poucos bytes inválidos e
+    um arquivo misto pode ter poucos válidos.
+
+    Raises:
+        CodificacaoMistaError: Se o arquivo mistura UTF-8 e bytes inválidos.
+    """
+    decoder = codecs.getincrementaldecoder("utf-8")("strict")
+    try:
+        with open(path, "rb") as fh:
+            while bloco := fh.read(_CHUNK_CODIFICACAO):
+                decoder.decode(bloco)
+        decoder.decode(b"", final=True)
+        return "utf-8"
+    except UnicodeDecodeError:
+        pass
+    validas, invalidos = _contar_utf8(path)
+    if validas == 0:
+        return "latin-1"
+    raise CodificacaoMistaError(
+        f"{path.name}: codificação mista, {validas} sequências UTF-8 válidas e "
+        f"{invalidos} bytes inválidos; não é UTF-8 nem ISO-8859-1 puro, arquivo "
+        "com erro"
+    )
+
+
 def _read_csv(path: Path, spec: dict[str, Any]) -> pl.DataFrame:
-    """Lê um CSV da ANAC (utf-8 com fallback latin-1, separador sniffado).
+    """Lê um CSV da ANAC (codificação decidida antes, separador sniffado).
+
+    A codificação (``spec["encoding"]`` ou a de :func:`_decidir_codificacao`:
+    UTF-8, ou latin-1 só para um arquivo sem nenhuma sequência UTF-8 válida) vale
+    para toda a leitura; um arquivo que mistura as duas é recusado.
 
     Args:
         path (Path): Caminho do arquivo CSV.
@@ -232,6 +306,9 @@ def _read_csv(path: Path, spec: dict[str, Any]) -> pl.DataFrame:
 
     Returns:
         pl.DataFrame: O DataFrame lido com tipos inferidos.
+
+    Raises:
+        CodificacaoMistaError: Se o arquivo mistura UTF-8 e bytes inválidos.
     """
     with open(path, "rb") as fh:
         if b"\n" not in fh.read(_MAX_LINE_BYTES):
@@ -244,7 +321,10 @@ def _read_csv(path: Path, spec: dict[str, Any]) -> pl.DataFrame:
     kwargs["infer_schema_length"] = spec.get("infer_schema_length", 0)
     if skip:
         kwargs["skip_rows"] = skip
-    encoding = spec.get("encoding")
+    forcada = spec.get("encoding")
+    # A codificação é decidida antes de ler (e vale para a releitura reparada e para
+    # o recuo sem aspas); um erro de leitura nunca troca de codificação.
+    encoding = forcada or _decidir_codificacao(path)
     tentou_reparo = _tem_aspas_invalidas(path, kwargs["separator"], skip)
     if tentou_reparo:
         # varredura marcou o arquivo: se o reparo não terminar, nunca volta à leitura
@@ -256,30 +336,22 @@ def _read_csv(path: Path, spec: dict[str, Any]) -> pl.DataFrame:
                 "%s: aspas malformadas e cópia reparada recusada; lendo sem aspas",
                 path.name,
             )
-            return _read_csv_unquoted(path, kwargs)
+            return _read_csv_unquoted(path, kwargs, encoding)
         if reparado is not None:
             return reparado
     try:
-        return _read_csv_counting(
-            path, encoding=encoding or "utf-8", decimal=",", **kwargs
-        )
-    except Exception as exc:  # fallback latin-1
-        if encoding is not None or isinstance(exc, _FINAL_ERRORS):
+        return _read_csv_counting(path, encoding=encoding, decimal=",", **kwargs)
+    except Exception as exc:
+        if forcada is not None or isinstance(exc, _FINAL_ERRORS):
             raise
-        logger.debug("UTF-8 falhou (%s); tentando latin-1", type(exc).__name__)
-        try:
-            return _read_csv_counting(path, encoding="latin-1", decimal=",", **kwargs)
-        except Exception as exc2:
-            if isinstance(exc2, _FINAL_ERRORS):
-                raise
-            if not tentou_reparo:
-                reparado = _read_csv_reparado(path, kwargs, encoding)
-                if reparado is not None:
-                    return reparado
-            logger.warning(
-                "%s: aspas malformadas (%s); lendo sem aspas", path, type(exc2).__name__
-            )
-            return _read_csv_unquoted(path, kwargs)
+        if not tentou_reparo:
+            reparado = _read_csv_reparado(path, kwargs, encoding)
+            if reparado is not None:
+                return reparado
+        logger.warning(
+            "%s: aspas malformadas (%s); lendo sem aspas", path, type(exc).__name__
+        )
+        return _read_csv_unquoted(path, kwargs, encoding)
 
 
 _CONTROL_RUN = re.compile(r"[\x00-\x1f\x7f-\x9f]+")
@@ -1068,27 +1140,24 @@ def _read_csv_reparado(
         )
         if reescritos == 0 and nao_reparados == 0:
             return None
-        tentativas = (encoding,) if encoding else ("utf-8", "latin-1")
-        for enc in tentativas:
-            try:
-                df = _read_csv_counting(reparado, encoding=enc, decimal=",", **kwargs)
-                break
-            except Exception as exc:  # noqa: BLE001 - tenta a outra codificação
-                if isinstance(exc, _FINAL_ERRORS):
-                    raise
-                if enc == tentativas[-1]:
-                    logger.debug(
-                        "%s: arquivo reparado recusado (%s)",
-                        path.name,
-                        type(exc).__name__,
-                    )
-                    if estrito:
-                        raise AspasIrreparaveisError(
-                            f"{path.name}: aspas malformadas e a cópia reparada "
-                            f"também foi recusada ({type(exc).__name__}); "
-                            "arquivo com erro"
-                        ) from None
-                    return None
+        # A cópia reparada tem os mesmos bytes fora das aspas: a codificação do
+        # original vale para ela.
+        enc = encoding or _decidir_codificacao(path)
+        try:
+            df = _read_csv_counting(reparado, encoding=enc, decimal=",", **kwargs)
+        except Exception as exc:  # noqa: BLE001 - recusa do arquivo reparado
+            if isinstance(exc, _FINAL_ERRORS):
+                raise
+            logger.debug(
+                "%s: arquivo reparado recusado (%s)", path.name, type(exc).__name__
+            )
+            if estrito:
+                raise AspasIrreparaveisError(
+                    f"{path.name}: aspas malformadas e a cópia reparada "
+                    f"também foi recusada ({type(exc).__name__}); "
+                    "arquivo com erro"
+                ) from None
+            return None
     diferenca = registros - df.height
     if diferenca > 0:
         _check_dropped(
@@ -1155,28 +1224,23 @@ def _descrever_linha_longa(path: Path) -> str:
     return f"{base} ({detalhe})"
 
 
-def _read_csv_unquoted(path: Path, kwargs: dict[str, Any]) -> pl.DataFrame:
+def _read_csv_unquoted(
+    path: Path, kwargs: dict[str, Any], encoding: str | None = None
+) -> pl.DataFrame:
     """Lê o CSV sem tratar aspas e tira as aspas das pontas de cada valor.
 
     Para arquivos com aspas desbalanceadas (``"LOUSADA JR"";"PLAN"`` no RAB), que o
     leitor com aspas recusa. Separadores dentro de campos entre aspas se perderiam,
-    então este é só o último recurso.
+    então este é só o último recurso. A codificação é a decidida por
+    :func:`_decidir_codificacao` (sem ela, decide aqui).
     """
-    for enc in ("utf-8", "latin-1"):
-        try:
-            df = _read_csv_counting(
-                path, encoding=enc, decimal=",", quote_char=None, **kwargs
-            )
-            break
-        except Exception as exc:  # noqa: BLE001 - tenta a outra codificação
-            if enc == "latin-1" or isinstance(exc, _FINAL_ERRORS):
-                raise
-            logger.debug(
-                "%s: leitura como %s falhou (%s); tentando latin-1",
-                path,
-                enc,
-                type(exc).__name__,
-            )
+    df = _read_csv_counting(
+        path,
+        encoding=encoding or _decidir_codificacao(path),
+        decimal=",",
+        quote_char=None,
+        **kwargs,
+    )
     if df.width > _MAX_UNQUOTED_COLUMNS:
         raise ValueError(
             f"{path.name}: {df.width} colunas lido sem aspas; CSV quebrado na origem"
