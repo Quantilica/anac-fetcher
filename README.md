@@ -59,7 +59,9 @@ para trás) levam a marca `pending_publication` no catálogo: com o
 `quantilica-cli` 0.30.0 ou mais novo, o 404 deles conta como "ainda não
 publicado" e não altera o código de saída. O plugin como um todo pede o
 `quantilica-cli` 0.30.2 ou mais novo (as opções `probe_*` da sondagem de
-frescor); com um host mais antigo ele não carrega e diz isso. Na movimentação o catálogo vai até o
+frescor); com um host mais antigo ele não carrega e diz isso. O descarte de
+cópia regerada sem mudança (ver o CHANGELOG) pede a 0.33.0, por causa do gancho
+`download_skip_reason`; com a 0.30.2 a 0.32.x o plugin funciona, sem o descarte. Na movimentação o catálogo vai até o
 mês corrente sem ninguém editar nada; um mês com mais de 18 meses sem publicação
 volta a dar erro. `discover` acusa o que o catálogo não coleta, inclusive arquivo publicado com nome fora do padrão (`unclassified`).
 

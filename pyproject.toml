@@ -58,8 +58,8 @@ dev = [
     "openpyxl>=3.1.5",
     # Só para os testes: tests/test_lake.py exercita o comando convert do plugin Typer,
     # que depende do host (quantilica-cli). Não são dependências do pacote.
-    "quantilica-cli>=0.30.2",
-    "quantilica-core[docs]>=0.26.0",
+    "quantilica-cli>=0.33.0",
+    "quantilica-core[docs]>=0.31.0",
     "typer>=0.15.0",
     "rich>=13.0.0",
 ]
