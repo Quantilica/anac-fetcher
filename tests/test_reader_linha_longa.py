@@ -88,7 +88,33 @@ def test_linha_longa_sem_nenhuma_quebra_e_recusada(tmp_path: Path) -> None:
 def test_arquivo_de_um_so_registro_curto_sem_quebra_continua_recusado(
     tmp_path: Path,
 ) -> None:
-    assert "linha com mais de 1 MB" in _recusa(_arquivo(tmp_path, b"a;b;c"))
+    msg = _recusa(_arquivo(tmp_path, b"a;b;c"))
+    assert "arquivo de 5 bytes sem quebra de linha" in msg
+    # não é uma linha longa: a mensagem do limite de 1 MB não se aplica
+    assert "mais de 1 MB" not in msg
+
+
+def test_arquivo_vazio_tem_mensagem_propria(tmp_path: Path) -> None:
+    path = _arquivo(tmp_path, b"")
+    msg = _recusa(path)
+    assert msg == f"{path.name}: arquivo vazio (0 byte); nada a ler"
+    assert "1 MB" not in msg
+    with pytest.raises(ValueError, match="arquivo vazio"):
+        read_file(path, {})
+
+
+def test_arquivo_vazio_em_xls_texto_tambem(tmp_path: Path) -> None:
+    path = tmp_path / "aero-lista.xls"
+    path.write_bytes(b"")
+    with pytest.raises(ValueError, match="arquivo vazio"):
+        read_file(path, {})
+
+
+def test_arquivo_no_limite_sem_quebra_continua_sendo_linha_longa(
+    tmp_path: Path,
+) -> None:
+    msg = _recusa(_arquivo(tmp_path, b"a" * _MAX_LINE_BYTES))
+    assert "linha com mais de 1 MB" in msg
 
 
 def test_json_ou_html_numa_linha_so_e_recusado(tmp_path: Path) -> None:

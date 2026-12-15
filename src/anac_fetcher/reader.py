@@ -311,10 +311,20 @@ def _read_csv(path: Path, spec: dict[str, Any]) -> pl.DataFrame:
         CodificacaoMistaError: Se o arquivo mistura UTF-8 e bytes inválidos.
     """
     with open(path, "rb") as fh:
-        if b"\n" not in fh.read(_MAX_LINE_BYTES):
-            # empresas-aereas: uma "linha" de 10 MB; o leitor de CSV consome dezenas
-            # de GB antes de falhar. O arquivo é recusado, com o diagnóstico.
-            raise ValueError(_descrever_linha_longa(path))
+        inicio = fh.read(_MAX_LINE_BYTES)
+    if not inicio:
+        raise ValueError(f"{path.name}: arquivo vazio (0 byte); nada a ler")
+    if b"\n" not in inicio:
+        if len(inicio) < _MAX_LINE_BYTES:
+            # o arquivo inteiro cabe no limite e não tem quebra de linha: não é uma
+            # linha longa, é um arquivo truncado ou só de cabeçalho
+            raise ValueError(
+                f"{path.name}: arquivo de {len(inicio)} bytes sem quebra de linha "
+                "(só uma linha, sem registros, ou truncado); recusado"
+            )
+        # empresas-aereas: uma "linha" de 10 MB; o leitor de CSV consome dezenas
+        # de GB antes de falhar. O arquivo é recusado, com o diagnóstico.
+        raise ValueError(_descrever_linha_longa(path))
     kwargs: dict[str, Any] = {}
     skip = spec.get("skip_rows", 0) + _preamble_rows(path)
     kwargs["separator"] = spec.get("separator") or _sniff_separator(path, skip)
