@@ -43,9 +43,10 @@ from quantilica.core.manifests import DownloadManifest, read_manifest_sidecar
 
 logger = logging.getLogger(__name__)
 
-# Layouts do storage do anac-fetcher (o stamp @YYYYMMDD é opcional — ausente
-# quando o servidor não reporta Last-Modified; o slug é opcional — presente
-# quando o grupo tem vários arquivos remotos na mesma partição, ex. anexos):
+# Layouts do storage do anac-fetcher (o stamp @YYYYMMDD vem do Last-Modified do
+# servidor e, sem ele, é a data do dia do download; o nome sem stamp só existe em
+# arquivos antigos. O slug é opcional — presente quando o grupo tem vários
+# arquivos remotos na mesma partição, ex. anexos):
 #   {base_id}[@{YYYYMMDD}].{ext}                   (estático)
 #   {base_id}_{year}[@{YYYYMMDD}].{ext}            (anual)
 #   {base_id}_{year}-{part:02d}[@{YYYYMMDD}].{ext} (mensal/semestral)

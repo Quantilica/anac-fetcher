@@ -23,6 +23,7 @@ from quantilica.core.sync import FreshnessPolicy
 
 from .catalog import GROUP_ALIASES, GROUPS, DatasetEntry, list_datasets
 from .pending import stale_pending_message
+from .regen import REGENERATED_REASON, discard_identical, fetched_since
 from .storage import DataRepository
 
 console = get_console()
@@ -82,13 +83,54 @@ def _resolve_groups(groups: list[str] | None) -> list[str]:
 
 
 class AnacFetcherApp(FetcherApp):
-    """``FetcherApp`` que avisa quando um período pendente está sem publicação há meses.
+    """``FetcherApp`` com dois acréscimos ao fluxo padrão.
 
-    As entradas ``pending_publication`` não dão erro no 404, então um nome que a
-    ANAC mudou ficaria "pendente" para sempre. Um WARNING por execução (``sync`` e
-    ``check``, inclusive no modo de plano) diz desde quando não há publicação; o
-    código de saída não muda.
+    - **Período pendente há meses:** as entradas ``pending_publication`` não dão erro
+      no 404, então um nome que a ANAC mudou ficaria "pendente" para sempre. Um
+      WARNING por execução (``sync`` e ``check``, inclusive no modo de plano) diz
+      desde quando não há publicação; o código de saída não muda.
+    - **Regeração idêntica** (``download_skip_reason``): a ANAC regera os arquivos
+      ``hist`` todo dia com ``Last-Modified`` novo e o mesmo conteúdo. Depois de
+      cada download, se o ``sha256`` da cópia nova é igual ao da versão vigente do
+      mesmo recurso, a cópia é descartada, a vigente fica (com a reverificação no
+      sidecar) e a entrada conta como pulada, não como baixada (ver
+      :mod:`anac_fetcher.regen`).
     """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._recem_baixados: set[Path] = set()
+
+    def download_entry(
+        self,
+        entry: dict[str, Any],
+        output_dir: Path,
+        *,
+        dry_run: bool = False,
+        progress: Any = None,
+        force: bool = False,
+    ) -> Path:
+        """Baixa a entrada e guarda a cópia que este download acabou de gravar."""
+        inicio = dt.datetime.now(dt.UTC)
+        saved = super().download_entry(
+            entry, output_dir, dry_run=dry_run, progress=progress, force=force
+        )
+        if not dry_run and fetched_since(saved, inicio):
+            self._recem_baixados.add(saved)
+        return saved
+
+    def download_skip_reason(self, entry: dict[str, Any], path: Path) -> str | None:
+        """Motivo de a entrada não contar como baixada: cópia idêntica à vigente.
+
+        Só a cópia gravada por este download é comparada; uma versão que o host
+        achou em dia nunca é descartada aqui.
+        """
+        if path not in self._recem_baixados:
+            return None
+        self._recem_baixados.discard(path)
+        if discard_identical(path) is not None:
+            return REGENERATED_REASON
+        return None
 
     def download_datasets(
         self,
