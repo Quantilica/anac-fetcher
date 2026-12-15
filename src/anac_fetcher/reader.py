@@ -1309,6 +1309,87 @@ def _read_ndjson(path: Path) -> pl.DataFrame:
     )
 
 
+_PAGINA_JSON = re.compile(rb"\]\s*\[")
+_BRANCO = re.compile(rb"\s*")
+_ASPAS_ESCAPADA = re.compile(rb'(?<!\\)(?:\\\\)*\\"')
+
+
+def _utf8_valido(dados: bytes | memoryview) -> bool:
+    """Se os bytes são UTF-8 estrito, conferido em blocos (sem cópia do texto)."""
+    decoder = codecs.getincrementaldecoder("utf-8")("strict")
+    visao = memoryview(dados)
+    try:
+        for inicio in range(0, len(visao), _CHUNK_CODIFICACAO):
+            decoder.decode(visao[inicio : inicio + _CHUNK_CODIFICACAO])
+        decoder.decode(b"", final=True)
+    except UnicodeDecodeError:
+        return False
+    return True
+
+
+def _json_em_utf8(raw: bytes) -> bytes:
+    """Bytes do JSON em UTF-8 sem BOM: utf-8-sig, ou latin-1 se não for UTF-8.
+
+    Alguns anexos de atrasos-cancelamentos vêm em Latin-1. A conferência é em
+    blocos; o texto do arquivo não é materializado.
+    """
+    if raw.startswith(codecs.BOM_UTF8):
+        raw = raw[len(codecs.BOM_UTF8) :]
+    if _utf8_valido(raw):
+        return raw
+    return raw.decode("latin-1").encode("utf-8")
+
+
+def _aspas_nao_escapadas(raw: bytes, inicio: int, fim: int) -> int:
+    """Conta as aspas de ``raw[inicio:fim]`` que abrem ou fecham uma string JSON."""
+    total = raw.count(b'"', inicio, fim)
+    if raw.find(b'\\"', inicio, fim) >= 0:
+        total -= len(_ASPAS_ESCAPADA.findall(raw, inicio, fim))
+    return total
+
+
+def _unir_paginas_json(raw: bytes) -> bytes | None:
+    """Une as páginas ``[...][...]`` de um JSON num array só, ou ``None``.
+
+    A fronteira entre páginas é um ``]`` seguido de ``[`` (com espaços entre eles)
+    **fora de string**: ``][`` dentro de um valor (um número de série
+    ``[1926][F][P82411LRS2N1239]``) não é fronteira e fica intacto. Para saber se
+    um candidato está fora de string, conta-se a paridade das aspas não escapadas
+    desde o início, só entre candidatos. Sem cópia do texto: a saída é montada em
+    bytes, uma única vez.
+    """
+    candidatos = _PAGINA_JSON.finditer(raw)
+    fronteiras: list[re.Match[bytes]] = []
+    dentro = False
+    ultimo = 0
+    for m in candidatos:
+        if _aspas_nao_escapadas(raw, ultimo, m.start()) % 2:
+            dentro = not dentro
+        ultimo = m.start()
+        if not dentro:
+            fronteiras.append(m)
+    if not fronteiras:
+        return None
+    abre = raw.find(b"[")
+    fecha = raw.rfind(b"]")
+    if abre < 0 or fecha < 0 or raw[:abre].strip() or raw[fecha + 1 :].strip():
+        return None
+    inicios = [abre + 1, *(m.end() for m in fronteiras)]
+    fins = [*(m.start() for m in fronteiras), fecha]
+    saida = bytearray(b"[")
+    visao = memoryview(raw)
+    primeira = True
+    for inicio, fim in zip(inicios, fins, strict=True):
+        if _BRANCO.fullmatch(raw, inicio, fim):
+            continue  # página vazia: "[]"
+        if not primeira:
+            saida += b","
+        saida += visao[inicio:fim]
+        primeira = False
+    saida += b"]"
+    return bytes(saida)
+
+
 def _read_json(path: Path) -> pl.DataFrame:
     """Lê um JSON tabular (array de objetos) como DataFrame.
 
@@ -1323,32 +1404,29 @@ def _read_json(path: Path) -> pl.DataFrame:
         pl.DataFrame: O DataFrame lido.
     """
     import json as _json
-    from io import BytesIO
 
     with open(path, "rb") as fh:
         head = fh.read(4096).lstrip(b"\xef\xbb\xbf \t\r\n")
     if head.startswith(b"{") and b"}\n{" in head.replace(b"\r\n", b"\n"):
         # NDJSON (um objeto por linha), como empresas-aereas e aerodromos-*.
         return _read_ndjson(path)
+    raw = _json_em_utf8(path.read_bytes())
     try:
-        text = path.read_text(encoding="utf-8-sig")
-    except UnicodeDecodeError:
-        # Alguns anexos de atrasos-cancelamentos vêm em Latin-1.
-        text = path.read_text(encoding="latin-1")
-    try:
-        return pl.read_json(BytesIO(text.encode("utf-8")))
+        return pl.read_json(raw)
     except Exception as exc:  # noqa: BLE001 - JSON da ANAC varia; tenta variantes abaixo
         logger.debug(
             "%s: leitura JSON estrita falhou (%s); tentando variantes", path, exc
         )
-        if "][" in text:
+        paginas = _unir_paginas_json(raw)
+        if paginas is not None:
             # dados-estatisticos: várias páginas ("[...][...]") no mesmo arquivo,
             # de centenas de MB; unidas num array só, sem passar pelo json.loads.
+            raw = paginas
             try:
-                return pl.read_json(BytesIO(text.replace("][", ",").encode("utf-8")))
+                return pl.read_json(raw)
             except Exception as exc:
                 logger.debug("%s: páginas unidas não leram (%s)", path, exc)
-        data = _json.loads(text)
+        data = _json.loads(raw)
         try:
             return pl.from_dicts(data)
         except Exception as exc:  # noqa: BLE001 - tipos mistos exigem override String
