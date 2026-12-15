@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 
 
 DEFAULT_SPEC: dict[str, Any] = {
-    "encoding": None,  # None = tenta utf-8, cai para latin-1
+    "encoding": None,  # None = decide antes de ler: utf-8, latin-1 puro ou erro (misto)
     "separator": None,  # None = sniffa `;`/`,`/`\t` na primeira linha de dados
     "sheet": None,  # None = primeira aba; "all" = todas (dict); N = N-ésima
     "numeric_columns": [],
