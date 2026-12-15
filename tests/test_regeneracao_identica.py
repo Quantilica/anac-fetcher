@@ -289,6 +289,13 @@ def _sync(entry: dict, raiz: Path):
     return stats
 
 
+def _sync_forcado(entry: dict, raiz: Path):
+    _, total, errors = fetcher.download_datasets([entry], raiz, workers=1, force=True)
+    stats = fetcher.last_download_stats
+    assert stats is not None and total == 1 and not errors
+    return stats
+
+
 def test_sync_identico_conta_como_pulado_e_deixa_so_o_sidecar(tmp_path, monkeypatch):
     entry = _entry()
     _simula_download(monkeypatch, CONTEUDO, dt.date(2026, 12, 14))
@@ -406,3 +413,27 @@ def test_o_host_ve_o_sidecar_sem_dado_como_versao_vigente(tmp_path):
     nova = _versao(tmp_path, "20261215")
     discard_identical(nova)
     assert current(nova) == nova  # o dado não existe, o sidecar basta
+
+
+def test_download_forcado_no_nome_de_copia_ja_descartada_e_descartado_de_novo(
+    tmp_path, monkeypatch
+):
+    # o plano reclassifica a repetição do mesmo dia e manda baixar com --force no
+    # nome cujo sidecar está marcado e sem dado: não há dado a sobrescrever
+    entry = _entry()
+    _simula_download(monkeypatch, CONTEUDO, dt.date(2026, 12, 14))
+    _sync(entry, tmp_path)
+    _simula_download(monkeypatch, CONTEUDO, dt.date(2026, 12, 15))
+    _sync(entry, tmp_path)
+    pasta = next(tmp_path.iterdir())
+    vigente = next(pasta.glob("*@20261214.csv"))
+    descartado = pasta / vigente.name.replace("20261214", "20261215")
+    assert not descartado.exists() and is_discarded_regeneration(descartado)
+    antes = _estado(vigente)
+
+    stats = _sync_forcado(entry, tmp_path)
+    assert stats.skipped_items == [(entry["id"], REGENERATED_REASON)]
+    assert not descartado.exists()  # sem dado
+    assert is_discarded_regeneration(descartado)  # sidecar marcado de novo
+    assert _estado(vigente) == antes
+    assert [p.name for p in pasta.glob("*.csv")] == [vigente.name]

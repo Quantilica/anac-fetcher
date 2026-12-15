@@ -111,12 +111,20 @@ class AnacFetcherApp(FetcherApp):
         """Baixa e guarda a cópia de um nome que não existia antes do download.
 
         Só essa cópia é candidata ao descarte: um re-download no mesmo nome de uma
-        versão que já existe (``--force``, cópia local truncada) nunca é descartado.
+        versão que já existe (``--force``, cópia local truncada) nunca é descartado;
+        o nome de uma cópia já descartada (só o sidecar marcado) conta como novo.
         Os argumentos que o ``_download_file`` do host não conhece (host mais
         antigo) são retirados, porque a assinatura com ``**kwargs`` faz o host
         repassar todos.
         """
-        novo = not (output.exists() or manifest_sidecar_path(output).exists())
+        # Nome novo: nem dado nem sidecar. Um sidecar de cópia já descartada (sem
+        # dado) também vale: não há dado a sobrescrever, e um download forçado ali
+        # (o plano reclassifica a repetição do mesmo dia) tem de ser descartado de
+        # novo, senão ficaria uma cópia idêntica, sem a marca, para sempre.
+        novo = not output.exists() and (
+            not manifest_sidecar_path(output).exists()
+            or is_discarded_regeneration(output)
+        )
         parent = super()._download_file
         params = inspect.signature(parent).parameters
         if not any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
