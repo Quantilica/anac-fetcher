@@ -12,7 +12,7 @@ import json
 import polars as pl
 import pytest
 
-from anac_fetcher.reader import _unir_paginas_json, read_json
+from anac_fetcher.reader import CodificacaoMistaError, _unir_paginas_json, read_json
 
 SERIE = "[1926][F][P82411LRS2N1239]"
 
@@ -114,4 +114,19 @@ def test_sem_fronteira_nao_une(dados):
 
 def test_uniao_devolve_um_array_so():
     out = _unir_paginas_json(b'[{"a": "]["}] [{"a": 2}]')
-    assert json.loads(out) == [{"a": "]["}, {"a": 2}]
+    assert out is not None
+    assert json.loads(out.getvalue()) == [{"a": "]["}, {"a": 2}]
+
+
+def test_json_misto_e_erro_do_arquivo(tmp_path):
+    # UTF-8 válido numa linha e um byte latin-1 solto na outra: nada de mojibake
+    path = _escreve(tmp_path, b'[{"a": "S\xc3\xa3o"}, {"a": "Bras\xedlia"}]')
+    with pytest.raises(CodificacaoMistaError, match="1 sequências UTF-8 válidas"):
+        read_json(path)
+
+
+def test_json_utf8_com_bom_e_latin1_puro_seguem_lendo(tmp_path):
+    bom = _escreve(tmp_path, b'\xef\xbb\xbf[{"a": "S\xc3\xa3o"}]', "bom.json")
+    assert read_json(bom)["a"].to_list() == ["S\u00e3o"]
+    latin = _escreve(tmp_path, '[{"a": "Bras\u00edlia"}]'.encode("latin-1"), "l.json")
+    assert read_json(latin)["a"].to_list() == ["Bras\u00edlia"]

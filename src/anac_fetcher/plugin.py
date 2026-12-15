@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import inspect
 import logging
 from collections.abc import Callable
 from pathlib import Path
@@ -18,12 +19,17 @@ from quantilica.cli.sdk import (
 )
 from quantilica.cli.ui import get_console
 from quantilica.core.http import HostPolicy, HttpClient
+from quantilica.core.manifests import manifest_sidecar_path
 from quantilica.core.registry import FetcherInfo
 from quantilica.core.sync import FreshnessPolicy
 
 from .catalog import GROUP_ALIASES, GROUPS, DatasetEntry, list_datasets
 from .pending import stale_pending_message
-from .regen import REGENERATED_REASON, discard_identical, fetched_since
+from .regen import (
+    REGENERATED_REASON,
+    discard_identical,
+    is_discarded_regeneration,
+)
 from .storage import DataRepository
 
 console = get_console()
@@ -91,31 +97,32 @@ class AnacFetcherApp(FetcherApp):
       desde quando não há publicação; o código de saída não muda.
     - **Regeração idêntica** (``download_skip_reason``): a ANAC regera os arquivos
       ``hist`` todo dia com ``Last-Modified`` novo e o mesmo conteúdo. Depois de
-      cada download, se o ``sha256`` da cópia nova é igual ao da versão vigente do
-      mesmo recurso, a cópia é descartada, a vigente fica (com a reverificação no
-      sidecar) e a entrada conta como pulada, não como baixada (ver
-      :mod:`anac_fetcher.regen`).
+      cada download de um nome que ainda não existia, se o ``sha256`` da cópia nova
+      é igual ao da versão vigente do mesmo recurso, o dado novo é descartado (o
+      sidecar fica, marcado), a vigente não é tocada e a entrada conta como
+      pulada, não como baixada (ver :mod:`anac_fetcher.regen`).
     """
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self._recem_baixados: set[Path] = set()
 
-    def download_entry(
-        self,
-        entry: dict[str, Any],
-        output_dir: Path,
-        *,
-        dry_run: bool = False,
-        progress: Any = None,
-        force: bool = False,
-    ) -> Path:
-        """Baixa a entrada e guarda a cópia que este download acabou de gravar."""
-        inicio = dt.datetime.now(dt.UTC)
-        saved = super().download_entry(
-            entry, output_dir, dry_run=dry_run, progress=progress, force=force
-        )
-        if not dry_run and fetched_since(saved, inicio):
+    def _download_file(self, url: str, output: Path, *args: Any, **kwargs: Any) -> Path:
+        """Baixa e guarda a cópia de um nome que não existia antes do download.
+
+        Só essa cópia é candidata ao descarte: um re-download no mesmo nome de uma
+        versão que já existe (``--force``, cópia local truncada) nunca é descartado.
+        Os argumentos que o ``_download_file`` do host não conhece (host mais
+        antigo) são retirados, porque a assinatura com ``**kwargs`` faz o host
+        repassar todos.
+        """
+        novo = not (output.exists() or manifest_sidecar_path(output).exists())
+        parent = super()._download_file
+        params = inspect.signature(parent).parameters
+        if not any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+            kwargs = {k: v for k, v in kwargs.items() if k in params}
+        saved = parent(url, output, *args, **kwargs)
+        if novo and saved == output and saved.exists():
             self._recem_baixados.add(saved)
         return saved
 
@@ -123,12 +130,15 @@ class AnacFetcherApp(FetcherApp):
         """Motivo de a entrada não contar como baixada: cópia idêntica à vigente.
 
         Só a cópia gravada por este download é comparada; uma versão que o host
-        achou em dia nunca é descartada aqui.
+        achou em dia nunca é descartada aqui. Um dado já descartado antes (só o
+        sidecar ficou) conta como pulado pelo mesmo motivo.
         """
-        if path not in self._recem_baixados:
+        if path in self._recem_baixados:
+            self._recem_baixados.discard(path)
+            if discard_identical(path) is not None:
+                return REGENERATED_REASON
             return None
-        self._recem_baixados.discard(path)
-        if discard_identical(path) is not None:
+        if is_discarded_regeneration(path):
             return REGENERATED_REASON
         return None
 

@@ -17,8 +17,9 @@ import os
 import re
 import tempfile
 from collections import Counter, deque
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import ExitStack, contextmanager
+from io import BytesIO
 from itertools import chain, islice
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -234,64 +235,99 @@ class CodificacaoMistaError(ValueError):
     """O arquivo mistura sequências UTF-8 válidas e bytes que não são UTF-8."""
 
 
-def _contar_utf8(path: Path) -> tuple[int, int]:
-    """Conta, em fluxo, ``(sequências UTF-8 multibyte válidas, bytes inválidos)``.
+def _blocos_do_arquivo(path: Path) -> Iterator[bytes]:
+    """Os bytes do arquivo, em blocos de ``_CHUNK_CODIFICACAO``."""
+    with open(path, "rb") as fh:
+        while bloco := fh.read(_CHUNK_CODIFICACAO):
+            yield bloco
+
+
+def _blocos_dos_bytes(dados: bytes) -> Iterator[memoryview]:
+    """Os bytes já em memória, em blocos, sem copiá-los."""
+    visao = memoryview(dados)
+    for inicio in range(0, len(visao), _CHUNK_CODIFICACAO):
+        yield visao[inicio : inicio + _CHUNK_CODIFICACAO]
+
+
+def _contar_blocos(
+    fonte: Callable[[], Iterable[bytes | memoryview]],
+) -> tuple[int, int, int]:
+    """Conta ``(sequências UTF-8 válidas, bytes inválidos, inválidos no fim)``.
 
     Cada byte inválido vira, na decodificação, um escape ``\\udc80``-``\\udcff``
     (``surrogateescape``), que nenhum texto válido contém; o resto dos caracteres
-    fora do ASCII são as sequências válidas.
+    fora do ASCII são as sequências válidas. Os "inválidos no fim" são os bytes de
+    uma sequência que o arquivo deixou pela metade (truncamento).
     """
     decoder = codecs.getincrementaldecoder("utf-8")("surrogateescape")
     validas = invalidos = 0
 
-    def somar(texto: str) -> None:
+    def somar(texto: str) -> int:
         nonlocal validas, invalidos
         if texto.isascii():
-            return
+            return 0
         escapes = len(_ESCAPE_INVALIDO.findall(texto))
         invalidos += escapes
         validas += len(_NAO_ASCII.findall(texto)) - escapes
+        return escapes
 
-    with open(path, "rb") as fh:
-        while bloco := fh.read(_CHUNK_CODIFICACAO):
-            somar(decoder.decode(bloco))
-    somar(decoder.decode(b"", final=True))
+    for bloco in fonte():
+        somar(decoder.decode(bloco))
+    no_fim = somar(decoder.decode(b"", final=True))
+    return validas, invalidos, no_fim
+
+
+def _contar_utf8(path: Path) -> tuple[int, int]:
+    """``(sequências UTF-8 multibyte válidas, bytes inválidos)`` de um arquivo."""
+    validas, invalidos, _ = _contar_blocos(lambda: _blocos_do_arquivo(path))
     return validas, invalidos
+
+
+def _decidir(fonte: Callable[[], Iterable[bytes | memoryview]], nome: str) -> str:
+    """Decide ``"utf-8"`` ou ``"latin-1"`` para um texto dado em blocos.
+
+    - UTF-8 estrito válido (ASCII e BOM incluídos): ``utf-8``.
+    - Inválido e sem nenhuma sequência multibyte UTF-8 válida: ``latin-1`` (um
+      texto em ISO-8859-1 puro).
+    - Inválido, mas com sequências UTF-8 válidas: mistura as duas codificações (ou
+      está truncado ou corrompido) e qualquer escolha gravaria texto errado;
+      levanta :class:`CodificacaoMistaError` com as contagens.
+
+    Não há limiar por fração: um latin-1 puro pode ter poucos bytes inválidos e
+    um arquivo misto pode ter poucos válidos.
+    """
+    decoder = codecs.getincrementaldecoder("utf-8")("strict")
+    try:
+        for bloco in fonte():
+            decoder.decode(bloco)
+        decoder.decode(b"", final=True)
+        return "utf-8"
+    except UnicodeDecodeError:
+        pass
+    validas, invalidos, no_fim = _contar_blocos(fonte)
+    if validas == 0:
+        return "latin-1"
+    causa = (
+        "os bytes inválidos estão só no fim do arquivo, que parece truncado ou "
+        "corrompido"
+        if no_fim == invalidos
+        else "não é UTF-8 nem ISO-8859-1 puro (ou está corrompido)"
+    )
+    raise CodificacaoMistaError(
+        f"{nome}: codificação mista, {validas} sequências UTF-8 válidas e "
+        f"{invalidos} bytes inválidos; {causa}; arquivo com erro"
+    )
 
 
 def _decidir_codificacao(path: Path) -> str:
     """Decide ``"utf-8"`` ou ``"latin-1"`` antes de ler o CSV, sem carregá-lo.
 
-    - UTF-8 estrito válido (ASCII e BOM incluídos): ``utf-8``.
-    - Inválido e sem nenhuma sequência multibyte UTF-8 válida: ``latin-1`` (um
-      arquivo em ISO-8859-1 puro).
-    - Inválido, mas com sequências UTF-8 válidas: o arquivo mistura as duas
-      codificações e qualquer escolha gravaria texto errado; levanta
-      :class:`CodificacaoMistaError` com as contagens.
-
-    Não há limiar por fração: um latin-1 puro pode ter poucos bytes inválidos e
-    um arquivo misto pode ter poucos válidos.
+    Ver :func:`_decidir` para a regra.
 
     Raises:
         CodificacaoMistaError: Se o arquivo mistura UTF-8 e bytes inválidos.
     """
-    decoder = codecs.getincrementaldecoder("utf-8")("strict")
-    try:
-        with open(path, "rb") as fh:
-            while bloco := fh.read(_CHUNK_CODIFICACAO):
-                decoder.decode(bloco)
-        decoder.decode(b"", final=True)
-        return "utf-8"
-    except UnicodeDecodeError:
-        pass
-    validas, invalidos = _contar_utf8(path)
-    if validas == 0:
-        return "latin-1"
-    raise CodificacaoMistaError(
-        f"{path.name}: codificação mista, {validas} sequências UTF-8 válidas e "
-        f"{invalidos} bytes inválidos; não é UTF-8 nem ISO-8859-1 puro, arquivo "
-        "com erro"
-    )
+    return _decidir(lambda: _blocos_do_arquivo(path), path.name)
 
 
 def _read_csv(path: Path, spec: dict[str, Any]) -> pl.DataFrame:
@@ -1325,28 +1361,17 @@ _BRANCO = re.compile(rb"\s*")
 _ASPAS_ESCAPADA = re.compile(rb'(?<!\\)(?:\\\\)*\\"')
 
 
-def _utf8_valido(dados: bytes | memoryview) -> bool:
-    """Se os bytes são UTF-8 estrito, conferido em blocos (sem cópia do texto)."""
-    decoder = codecs.getincrementaldecoder("utf-8")("strict")
-    visao = memoryview(dados)
-    try:
-        for inicio in range(0, len(visao), _CHUNK_CODIFICACAO):
-            decoder.decode(visao[inicio : inicio + _CHUNK_CODIFICACAO])
-        decoder.decode(b"", final=True)
-    except UnicodeDecodeError:
-        return False
-    return True
+def _json_em_utf8(raw: bytes, nome: str) -> bytes:
+    """Bytes do JSON em UTF-8 sem BOM, com a mesma decisão de codificação do CSV.
 
-
-def _json_em_utf8(raw: bytes) -> bytes:
-    """Bytes do JSON em UTF-8 sem BOM: utf-8-sig, ou latin-1 se não for UTF-8.
-
-    Alguns anexos de atrasos-cancelamentos vêm em Latin-1. A conferência é em
+    UTF-8 válido (com ou sem BOM) fica como está; sem nenhuma sequência UTF-8
+    válida, é latin-1 (alguns anexos de atrasos-cancelamentos) e é transcodificado;
+    misto é erro do arquivo (:class:`CodificacaoMistaError`). A conferência é em
     blocos; o texto do arquivo não é materializado.
     """
     if raw.startswith(codecs.BOM_UTF8):
         raw = raw[len(codecs.BOM_UTF8) :]
-    if _utf8_valido(raw):
+    if _decidir(lambda: _blocos_dos_bytes(raw), nome) == "utf-8":
         return raw
     return raw.decode("latin-1").encode("utf-8")
 
@@ -1359,15 +1384,15 @@ def _aspas_nao_escapadas(raw: bytes, inicio: int, fim: int) -> int:
     return total
 
 
-def _unir_paginas_json(raw: bytes) -> bytes | None:
+def _unir_paginas_json(raw: bytes) -> BytesIO | None:
     """Une as páginas ``[...][...]`` de um JSON num array só, ou ``None``.
 
     A fronteira entre páginas é um ``]`` seguido de ``[`` (com espaços entre eles)
     **fora de string**: ``][`` dentro de um valor (um número de série
     ``[1926][F][P82411LRS2N1239]``) não é fronteira e fica intacto. Para saber se
     um candidato está fora de string, conta-se a paridade das aspas não escapadas
-    desde o início, só entre candidatos. Sem cópia do texto: a saída é montada em
-    bytes, uma única vez.
+    desde o início, só entre candidatos. Sem cópia do texto: as páginas vão direto a
+    um ``BytesIO`` (que o leitor consome sem outra cópia).
     """
     candidatos = _PAGINA_JSON.finditer(raw)
     fronteiras: list[re.Match[bytes]] = []
@@ -1387,18 +1412,20 @@ def _unir_paginas_json(raw: bytes) -> bytes | None:
         return None
     inicios = [abre + 1, *(m.end() for m in fronteiras)]
     fins = [*(m.start() for m in fronteiras), fecha]
-    saida = bytearray(b"[")
+    saida = BytesIO()
+    saida.write(b"[")
     visao = memoryview(raw)
     primeira = True
     for inicio, fim in zip(inicios, fins, strict=True):
         if _BRANCO.fullmatch(raw, inicio, fim):
             continue  # página vazia: "[]"
         if not primeira:
-            saida += b","
-        saida += visao[inicio:fim]
+            saida.write(b",")
+        saida.write(visao[inicio:fim])
         primeira = False
-    saida += b"]"
-    return bytes(saida)
+    saida.write(b"]")
+    saida.seek(0)
+    return saida
 
 
 def _read_json(path: Path) -> pl.DataFrame:
@@ -1421,7 +1448,7 @@ def _read_json(path: Path) -> pl.DataFrame:
     if head.startswith(b"{") and b"}\n{" in head.replace(b"\r\n", b"\n"):
         # NDJSON (um objeto por linha), como empresas-aereas e aerodromos-*.
         return _read_ndjson(path)
-    raw = _json_em_utf8(path.read_bytes())
+    raw = _json_em_utf8(path.read_bytes(), path.name)
     try:
         return pl.read_json(raw)
     except Exception as exc:  # noqa: BLE001 - JSON da ANAC varia; tenta variantes abaixo
@@ -1432,11 +1459,12 @@ def _read_json(path: Path) -> pl.DataFrame:
         if paginas is not None:
             # dados-estatisticos: várias páginas ("[...][...]") no mesmo arquivo,
             # de centenas de MB; unidas num array só, sem passar pelo json.loads.
-            raw = paginas
+            raw = b""  # só o array unido; o original não é mais necessário
             try:
-                return pl.read_json(raw)
+                return pl.read_json(paginas)
             except Exception as exc:
                 logger.debug("%s: páginas unidas não leram (%s)", path, exc)
+            raw = paginas.getvalue()
         data = _json.loads(raw)
         try:
             return pl.from_dicts(data)

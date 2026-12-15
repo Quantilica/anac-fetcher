@@ -1,31 +1,32 @@
 """Regeração idêntica: cópia nova com os mesmos bytes da versão vigente é descartada.
 
-A ANAC regera os ``hist`` todo dia (``Last-Modified`` novo, mesmo conteúdo). Dados
-sintéticos; o download é simulado, sem rede.
+A ANAC regera os ``hist`` todo dia (``Last-Modified`` novo, mesmo conteúdo). O dado
+novo é apagado e o sidecar dele fica, sem o dado, marcado; a versão vigente nunca é
+tocada. Dados sintéticos; o download é simulado, sem rede.
 """
 
 from __future__ import annotations
 
 import dataclasses
 import datetime as dt
-import json
 from pathlib import Path
 
 import pytest
 from quantilica.core.manifests import (
     DownloadManifest,
     SourceMetadata,
+    manifest_sidecar_path,
     read_manifest_sidecar,
     write_manifest_sidecar,
 )
 
-from anac_fetcher import regen
 from anac_fetcher.regen import (
     REGENERATED_REASON,
-    REVERIFIED_KEYS,
+    REGENERATION_KEY,
+    SAME_CONTENT_KEY,
     current_version,
     discard_identical,
-    fetched_since,
+    is_discarded_regeneration,
 )
 
 CONTEUDO = b"MARCA;UF\nPPAAN;PR\nPTABC;SP\n"
@@ -40,10 +41,10 @@ def _versao(
     *,
     nome: str = RES,
     ext: str = "csv",
-    fetched_at: str | None = None,
     etag: str | None = None,
     com_dado: bool = True,
     com_sidecar: bool = True,
+    metadata: dict | None = None,
 ) -> Path:
     path = pasta / f"{nome}@{carimbo}.{ext}"
     if com_dado:
@@ -55,49 +56,65 @@ def _versao(
         )
         manifest = dataclasses.replace(
             manifest,
-            fetched_at=fetched_at or f"{dia}T03:00:00+00:00",
+            fetched_at=f"{dia}T03:00:00+00:00",
             source_meta=SourceMetadata(
                 etag=etag, last_modified=f"{dia}T02:00:00+00:00"
             ),
+            metadata=metadata or {},
         )
         write_manifest_sidecar(path, manifest)
     return path
 
 
-def test_sha_identico_descarta_a_nova_e_grava_a_reverificacao(tmp_path):
+def _estado(path: Path) -> tuple[bytes | None, bytes | None, int | None]:
+    """Dado, sidecar e mtime do sidecar: o que "não tocar" tem de preservar."""
+    sidecar = manifest_sidecar_path(path)
+    return (
+        path.read_bytes() if path.exists() else None,
+        sidecar.read_bytes() if sidecar.exists() else None,
+        sidecar.stat().st_mtime_ns if sidecar.exists() else None,
+    )
+
+
+def test_sha_identico_apaga_so_o_dado_e_marca_o_sidecar_novo(tmp_path):
     vigente = _versao(tmp_path, "20261214", etag='"v1"')
     nova = _versao(tmp_path, "20261215", etag='"v2"')
+    antes = _estado(vigente)
     assert discard_identical(nova) == vigente
     assert not nova.exists()
-    assert not Path(f"{nova}.manifest.json").exists()
-    assert vigente.read_bytes() == CONTEUDO
-    manifest = read_manifest_sidecar(vigente)
+    assert _estado(vigente) == antes  # vigente: dado, sidecar e mtime intactos
+    manifest = read_manifest_sidecar(nova)
     assert manifest is not None
-    # o sha e o tamanho da vigente não mudam
-    assert (
-        manifest.sha256
-        == DownloadManifest.from_content(
-            source_id="a", dataset_id="b", url="u", content=CONTEUDO
-        ).sha256
-    )
-    assert manifest.size_bytes == len(CONTEUDO)
-    assert set(REVERIFIED_KEYS) <= set(manifest.metadata)
-    assert manifest.metadata["reverified_stamp"] == "20261215"
-    assert manifest.metadata["reverified_etag"] == '"v2"'
-    assert manifest.metadata["reverified_last_modified"].startswith("2026-12-15")
-    assert manifest.metadata["reverified_at"].startswith("2026-12-15")
-    # o resto da proveniência da vigente fica
-    assert manifest.source_meta is not None and manifest.source_meta.etag == '"v1"'
+    assert manifest.metadata[REGENERATION_KEY] == "skipped"
+    assert manifest.metadata[SAME_CONTENT_KEY] == vigente.name
+    # o sidecar novo guarda o que a fonte disse (o ETag) e o hash dos bytes
+    assert manifest.source_meta is not None and manifest.source_meta.etag == '"v2"'
+    assert manifest.sha256 == read_manifest_sidecar(vigente).sha256  # type: ignore[union-attr]
+    assert is_discarded_regeneration(nova)
+    assert not is_discarded_regeneration(vigente)
+
+
+def test_cadeia_de_descartes_aponta_para_o_arquivo_com_dado(tmp_path):
+    vigente = _versao(tmp_path, "20261214")
+    d15 = _versao(tmp_path, "20261215")
+    assert discard_identical(d15) == vigente
+    d16 = _versao(tmp_path, "20261216")
+    # a vigente agora é o sidecar sozinho de 15; o apontamento segue até o dado
+    assert current_version(d16) == d15
+    assert discard_identical(d16) == vigente
+    meta = read_manifest_sidecar(d16).metadata  # type: ignore[union-attr]
+    assert meta[SAME_CONTENT_KEY] == vigente.name
+    assert not d16.exists()
 
 
 def test_sha_diferente_grava_versao_nova(tmp_path):
     vigente = _versao(tmp_path, "20261214")
     nova = _versao(tmp_path, "20261215", OUTRO)
+    antes = _estado(vigente)
     assert discard_identical(nova) is None
     assert nova.read_bytes() == OUTRO
-    assert Path(f"{nova}.manifest.json").exists()
-    antes = read_manifest_sidecar(vigente)
-    assert antes is not None and not (set(REVERIFIED_KEYS) & set(antes.metadata))
+    assert REGENERATION_KEY not in read_manifest_sidecar(nova).metadata  # type: ignore[union-attr]
+    assert _estado(vigente) == antes
 
 
 def test_sem_versao_vigente_e_normal(tmp_path):
@@ -115,12 +132,50 @@ def test_mesmo_tamanho_e_conteudo_diferente_nao_descarta(tmp_path):
     assert nova.exists()
 
 
-def test_compara_so_com_a_vigente_e_nao_com_versao_antiga(tmp_path):
-    # A -> B -> A: a nova (A) difere da vigente (B); a antiga igual não conta
+def test_a_b_a_com_b_com_dado_nao_descarta_o_a_novo(tmp_path):
     _versao(tmp_path, "20261101", CONTEUDO)
     vigente = _versao(tmp_path, "20261110", OUTRO)
     nova = _versao(tmp_path, "20261115", CONTEUDO)
     assert current_version(nova) == vigente
+    assert discard_identical(nova) is None
+    assert nova.exists()
+
+
+def test_a_b_a_com_b_so_sidecar_nao_descarta_o_a_novo(tmp_path):
+    _versao(tmp_path, "20261101", CONTEUDO)
+    b = _versao(tmp_path, "20261110", OUTRO, com_dado=False)
+    nova = _versao(tmp_path, "20261115", CONTEUDO)
+    assert current_version(nova) == b  # o sidecar sozinho conta como versão
+    assert discard_identical(nova) is None
+    assert nova.read_bytes() == CONTEUDO
+
+
+def test_vigente_so_sidecar_com_mesmo_sha_descarta(tmp_path):
+    vigente = _versao(tmp_path, "20261110", com_dado=False)
+    nova = _versao(tmp_path, "20261115")
+    assert discard_identical(nova) == vigente
+    assert not nova.exists()
+    assert read_manifest_sidecar(nova).metadata[SAME_CONTENT_KEY] == vigente.name  # type: ignore[union-attr]
+
+
+def test_vigente_so_sidecar_sem_sha_nao_descarta(tmp_path):
+    vigente = _versao(tmp_path, "20261110", com_dado=False)
+    sidecar = manifest_sidecar_path(vigente)
+    manifest = read_manifest_sidecar(vigente)
+    assert manifest is not None
+    write_manifest_sidecar(vigente, dataclasses.replace(manifest, sha256=""))
+    nova = _versao(tmp_path, "20261115")
+    assert sidecar.exists()
+    assert discard_identical(nova) is None
+    assert nova.exists()
+
+
+def test_vigente_so_sidecar_com_tamanho_diferente_nao_descarta(tmp_path):
+    vigente = _versao(tmp_path, "20261110", com_dado=False)
+    manifest = read_manifest_sidecar(vigente)
+    assert manifest is not None
+    write_manifest_sidecar(vigente, dataclasses.replace(manifest, size_bytes=1))
+    nova = _versao(tmp_path, "20261115")
     assert discard_identical(nova) is None
     assert nova.exists()
 
@@ -141,20 +196,11 @@ def test_outro_recurso_ou_outra_extensao_nao_e_versao(tmp_path):
     assert nova.exists()
 
 
-def test_sidecar_sozinho_nao_e_versao_vigente(tmp_path):
-    _versao(tmp_path, "20261110", com_dado=False)
-    nova = _versao(tmp_path, "20261115")
-    assert current_version(nova) is None
-    assert discard_identical(nova) is None
-    assert nova.exists()
-
-
 def test_vigente_sem_sidecar_compara_pelo_arquivo(tmp_path):
     vigente = _versao(tmp_path, "20261110", com_sidecar=False)
     nova = _versao(tmp_path, "20261115")
     assert discard_identical(nova) == vigente
-    assert not nova.exists()
-    assert not Path(f"{vigente}.manifest.json").exists()  # nada criado do nada
+    assert not manifest_sidecar_path(vigente).exists()  # nada criado do nada
 
 
 def test_sidecar_da_vigente_com_sha_velho_nao_engana(tmp_path):
@@ -182,17 +228,25 @@ def test_nada_alem_da_igualdade_de_bytes(tmp_path):
     assert discard_identical(nova) is None
 
 
-def test_fetched_since(tmp_path):
-    antes = dt.datetime(2026, 12, 15, 3, 0, 0, tzinfo=dt.UTC)
-    novo = _versao(tmp_path, "20261215", fetched_at="2026-12-15T03:00:00.250000+00:00")
-    velho = _versao(tmp_path, "20261214", fetched_at="2026-12-14T03:00:00+00:00")
-    sem = _versao(tmp_path, "20261213", com_sidecar=False)
-    assert fetched_since(novo, antes)  # a mesma hora, com a fração do relógio
-    assert not fetched_since(velho, antes)
-    assert not fetched_since(sem, antes)
+def test_sem_sidecar_novo_nao_descarta(tmp_path):
+    _versao(tmp_path, "20261110")
+    nova = _versao(tmp_path, "20261115", com_sidecar=False)
+    assert discard_identical(nova) is None
+    assert nova.exists()
 
 
-# --- no host: download_entry/download_skip_reason e o resumo do sync ---------------
+def test_sidecar_sem_dado_nao_atrapalha_a_selecao_do_lake(tmp_path):
+    from anac_fetcher.lake import pick_one_format, raw_files
+
+    vigente = _versao(tmp_path, "20261214")
+    nova = _versao(tmp_path, "20261215")
+    discard_identical(nova)
+    assert manifest_sidecar_path(nova).exists() and not nova.exists()
+    assert raw_files(tmp_path) == [vigente]
+    assert pick_one_format(raw_files(tmp_path)) == [vigente]
+
+
+# --- no host: _download_file/download_skip_reason e o resumo do sync ---------------
 
 sdk = pytest.importorskip("quantilica.cli.sdk")
 
@@ -204,20 +258,28 @@ def _entry() -> dict:
     return next(e for e in list_datasets("rab") if e["id"] == "rab-hist-2024-09-csv")
 
 
+def _grava(output: Path, conteudo: bytes) -> Path:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_bytes(conteudo)
+    manifest = DownloadManifest.from_content(
+        source_id="anac", dataset_id="rab", url="https://x/y.csv", content=conteudo
+    )
+    write_manifest_sidecar(output, manifest)
+    return output
+
+
 def _simula_download(monkeypatch, conteudo: bytes, lm: dt.date):
-    """Troca a rede: o ``HEAD`` devolve ``lm`` e o download grava ``conteudo``."""
+    """Troca a rede: o ``HEAD`` devolve ``lm`` e o download do host grava ``conteudo``.
+
+    Substitui o ``_download_file`` do host (a classe-base); o do plugin, que marca a
+    cópia nova, continua valendo por cima.
+    """
     monkeypatch.setattr(fetcher, "_safe_head_date", lambda url: lm)
 
-    def baixa(url, output, **kwargs):
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_bytes(conteudo)
-        manifest = DownloadManifest.from_content(
-            source_id="anac", dataset_id="rab", url=url, content=conteudo
-        )
-        write_manifest_sidecar(output, manifest)
-        return output
+    def baixa(self, url, output, **kwargs):
+        return _grava(output, conteudo)
 
-    monkeypatch.setattr(fetcher, "_download_file", baixa)
+    monkeypatch.setattr(sdk.FetcherApp, "_download_file", baixa)
 
 
 def _sync(entry: dict, raiz: Path):
@@ -227,24 +289,38 @@ def _sync(entry: dict, raiz: Path):
     return stats
 
 
-def test_sync_identico_conta_como_pulado_e_nao_deixa_versao(tmp_path, monkeypatch):
+def test_sync_identico_conta_como_pulado_e_deixa_so_o_sidecar(tmp_path, monkeypatch):
     entry = _entry()
     _simula_download(monkeypatch, CONTEUDO, dt.date(2026, 12, 14))
     primeira = _sync(entry, tmp_path)
     assert primeira.skipped_items == []
     pasta = next(tmp_path.iterdir())
-    assert len(list(pasta.glob("*.csv"))) == 1
+    vigente = next(pasta.glob("*@20261214.csv"))
+    antes = _estado(vigente)
 
     _simula_download(monkeypatch, CONTEUDO, dt.date(2026, 12, 15))
     segunda = _sync(entry, tmp_path)
     assert segunda.skipped_items == [(entry["id"], REGENERATED_REASON)]
-    assert [p.name for p in pasta.glob("*.csv")] == [
-        p.name for p in pasta.glob("*@20261214.csv")
-    ]
-    assert not list(pasta.glob("*@20261215*"))  # nem dado nem sidecar
-    vigente = next(pasta.glob("*@20261214.csv"))
-    meta = read_manifest_sidecar(vigente).metadata  # type: ignore[union-attr]
-    assert meta["reverified_stamp"] == "20261215"
+    assert [p.name for p in pasta.glob("*.csv")] == [vigente.name]
+    sidecar_novo = next(pasta.glob("*@20261215.csv.manifest.json"))
+    assert sidecar_novo.exists()
+    assert _estado(vigente) == antes
+    meta = read_manifest_sidecar(Path(str(sidecar_novo)[: -len(".manifest.json")]))
+    assert meta is not None and meta.metadata[SAME_CONTENT_KEY] == vigente.name
+
+
+def test_repeticao_no_mesmo_dia_ve_o_sidecar_e_conta_como_pulado(tmp_path, monkeypatch):
+    entry = _entry()
+    _simula_download(monkeypatch, CONTEUDO, dt.date(2026, 12, 14))
+    _sync(entry, tmp_path)
+    _simula_download(monkeypatch, CONTEUDO, dt.date(2026, 12, 15))
+    _sync(entry, tmp_path)
+    pasta = next(tmp_path.iterdir())
+    novo = next(pasta.glob("*@20261215.csv.manifest.json"))
+    dado_novo = Path(str(novo)[: -len(".manifest.json")])
+    # o host achou o sidecar em dia: devolve o caminho sem dado e sem baixar
+    assert not dado_novo.exists()
+    assert fetcher.download_skip_reason(entry, dado_novo) == REGENERATED_REASON
 
 
 def test_sync_diferente_grava_a_versao_nova(tmp_path, monkeypatch):
@@ -268,27 +344,65 @@ def test_sync_sem_versao_vigente_e_normal(tmp_path, monkeypatch):
     assert len(list(next(tmp_path.iterdir()).glob("*.csv"))) == 1
 
 
-def test_versao_que_o_host_achou_em_dia_nunca_e_descartada(tmp_path, monkeypatch):
-    # duas versões idênticas já em disco (acervo antigo) e o host devolve a mais
-    # nova sem baixar: o hook não toca no que este download não gravou
+def test_sobrescrita_no_mesmo_nome_nunca_apaga_a_vigente(tmp_path, monkeypatch):
+    # --force (ou cópia local truncada): o host regrava @D no lugar; há uma versão
+    # antiga idêntica. Nada pode ser apagado: o nome já existia antes do download.
     entry = _entry()
-    pasta = tmp_path / "registro-aeronautico-brasileiro"
-    pasta.mkdir()
-    _versao(pasta, "20261110", nome="rab-hist-csv_2024-09")
-    nova = _versao(pasta, "20261114", nome="rab-hist-csv_2024-09")
-    dia = dt.date(2026, 12, 15)
-    monkeypatch.setattr(fetcher, "_safe_head_date", lambda url: dia)
-    monkeypatch.setattr(fetcher, "_download_file", lambda url, output, **kw: nova)
-    saved = fetcher.download_entry(entry, tmp_path)
-    assert fetcher.download_skip_reason(entry, saved) is None
-    assert nova.exists()
+    monkeypatch.setattr(fetcher, "_safe_head_date", lambda url: dt.date(2026, 12, 14))
+    destino = {}
+
+    def baixa(self, url, output, **kwargs):
+        destino["output"] = output
+        return _grava(output, CONTEUDO)
+
+    monkeypatch.setattr(sdk.FetcherApp, "_download_file", baixa)
+    # o nome do arquivo que o catálogo produz para a data do HEAD
+    esperado = fetcher.path_builder(tmp_path, entry, dt.date(2026, 12, 14))
+    antiga = esperado.with_name(esperado.name.replace("20261214", "20261110"))
+    _grava(antiga, CONTEUDO)
+    _grava(esperado, CONTEUDO)
+    stats = _sync(entry, tmp_path)
+    assert destino["output"] == esperado
+    assert stats.skipped_items == []
+    for arquivo in (esperado, antiga):
+        assert arquivo.read_bytes() == CONTEUDO
+        assert manifest_sidecar_path(arquivo).exists()
 
 
-def test_reverificacao_e_json_valido(tmp_path):
-    _versao(tmp_path, "20261110")
-    nova = _versao(tmp_path, "20261115")
-    vigente = discard_identical(nova)
-    assert vigente is not None
-    payload = json.loads(Path(f"{vigente}.manifest.json").read_text())
-    assert payload["metadata"]["reverified_stamp"] == "20261115"
-    assert regen.REGENERATED_REASON == "regenerated-identical"
+def test_so_o_sidecar_existente_tambem_conta_como_nome_existente(tmp_path, monkeypatch):
+    entry = _entry()
+    esperado = fetcher.path_builder(tmp_path, entry, dt.date(2026, 12, 14))
+    _grava(esperado.with_name(esperado.name.replace("20261214", "20261110")), CONTEUDO)
+    _grava(esperado, CONTEUDO)
+    esperado.unlink()  # versão que só tem o sidecar (retenção)
+    _simula_download(monkeypatch, CONTEUDO, dt.date(2026, 12, 14))
+    stats = _sync(entry, tmp_path)
+    assert stats.skipped_items == []
+    assert esperado.exists()
+
+
+def test_argumentos_que_o_host_antigo_nao_conhece_sao_retirados(tmp_path, monkeypatch):
+    # o plugin declara **kwargs, então o host repassa tudo (dataset_id, ...); um
+    # _download_file de host mais antigo, sem esses parâmetros, não pode quebrar
+    entry = _entry()
+    monkeypatch.setattr(fetcher, "_safe_head_date", lambda url: dt.date(2026, 12, 15))
+
+    def baixa(self, url, output, progress=None, *, force=False):
+        return _grava(output, CONTEUDO)
+
+    monkeypatch.setattr(sdk.FetcherApp, "_download_file", baixa)
+    stats = _sync(entry, tmp_path)
+    assert stats.skipped_items == []
+    assert len(list(next(tmp_path.iterdir()).glob("*.csv"))) == 1
+
+
+def test_o_host_ve_o_sidecar_sem_dado_como_versao_vigente(tmp_path):
+    # é o que faz a repetição no mesmo dia não rebaixar: o host acha a versão pelo
+    # nome sem o carimbo, e o sidecar sozinho conta
+    current = getattr(sdk, "_current_local_version", None)
+    if current is None:
+        pytest.skip("host sem _current_local_version")
+    _versao(tmp_path, "20261214")
+    nova = _versao(tmp_path, "20261215")
+    discard_identical(nova)
+    assert current(nova) == nova  # o dado não existe, o sidecar basta

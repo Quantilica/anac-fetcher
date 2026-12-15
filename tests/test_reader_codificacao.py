@@ -188,3 +188,18 @@ def test_erro_de_leitura_nao_troca_de_codificacao(tmp_path, monkeypatch):
     with pytest.raises(pl.exceptions.ComputeError):
         read_csv(path, {})
     assert set(usadas) == {"utf-8"}
+
+
+def test_misto_com_bytes_invalidos_so_no_fim_sugere_arquivo_truncado(tmp_path):
+    # sequência de dois bytes cortada no último byte do arquivo
+    path = _escreve(tmp_path, b"a;b\nA\xc3\x87O;2\nCAF\xc3")
+    with pytest.raises(CodificacaoMistaError, match="truncado ou corrompido"):
+        read_csv(path, {})
+
+
+def test_misto_com_invalido_no_meio_nao_fala_de_truncamento(tmp_path):
+    path = _escreve(tmp_path, b"a;b\nA\xc3\x87O;x\xe9y\n")
+    with pytest.raises(CodificacaoMistaError) as info:
+        read_csv(path, {})
+    assert "truncado" not in str(info.value)
+    assert "nem ISO-8859-1 puro" in str(info.value)
