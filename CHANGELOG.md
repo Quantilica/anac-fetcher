@@ -7,6 +7,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-15
+
 ### Corrigido
 
 - **`.xls`/`.xlsx` que não abre não vira mais CSV de lixo.** O leitor tentava a planilha e, em qualquer exceção, relia o arquivo como CSV; um `.xlsx` truncado ou um OLE2 corrompido era lido como texto e gravava colunas `coluna_N` e fragmentos binários, sem erro. Agora o despacho é pela assinatura do conteúdo: OLE2 (`D0 CF 11 E0 A1 B1 1A E1`) ou ZIP (`PK\x03\x04`) vai só ao leitor de planilha e o erro do leitor sobe; o que não tem assinatura binária segue para o CSV, como antes (a ANAC publica `.xls` que são CSV em texto, as listas de aeródromos). O `ImportError` de um `fastexcel` ausente não é mais engolido: o erro nomeia o pacote.
