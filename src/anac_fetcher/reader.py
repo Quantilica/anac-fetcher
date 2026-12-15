@@ -1387,6 +1387,17 @@ def read_excel(
     return _clean_columns(_read_sheet(path, sheet_id=sheet))
 
 
+_OLE2_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+_ZIP_MAGIC = b"PK\x03\x04"
+
+
+def _is_binary_workbook(path: Path) -> bool:
+    """Diz se o arquivo tem assinatura de planilha binária (OLE2 ou ZIP)."""
+    with open(path, "rb") as fh:
+        head = fh.read(8)
+    return head.startswith((_OLE2_MAGIC, _ZIP_MAGIC))
+
+
 def read_file(
     path: Path, spec: dict[str, Any]
 ) -> pl.DataFrame | dict[str, pl.DataFrame]:
@@ -1401,6 +1412,8 @@ def read_file(
 
     Raises:
         ValueError: Se o formato não for suportado.
+        Exception: Planilha binária (OLE2 ou ZIP) que não abre: o erro do leitor
+            de planilha sobe, sem fallback para CSV.
     """
     suffix = path.suffix.lower()
     if suffix == ".csv":
@@ -1408,13 +1421,14 @@ def read_file(
     if suffix == ".json":
         return read_json(path)
     if suffix in (".xls", ".xlsx"):
-        try:
+        # A ANAC publica alguns "xls" que são CSV-texto (ex.: listas de
+        # aeródromos). O despacho é pela assinatura do conteúdo, não por
+        # tentativa e erro: um arquivo binário (OLE2 ou ZIP) é planilha e o erro
+        # de leitura sobe (um xlsx truncado nunca vira CSV de lixo); só o que
+        # não tem assinatura binária segue para o leitor de CSV.
+        if _is_binary_workbook(path):
             return read_excel(path, spec)
-        except Exception:
-            # ANAC publica alguns "xls" que são na verdade CSV-texto (ex.:
-            # listas de aeródromos). Fallback para leitura CSV.
-            logger.debug("Excel falhou em %s; tentando como CSV", path.name)
-            return read_csv(path, spec)
+        return read_csv(path, spec)
     raise ValueError(f"Formato não suportado: {suffix}")
 
 
