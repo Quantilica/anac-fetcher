@@ -57,6 +57,11 @@ PROCESSING_SPECS: dict[str, dict[str, Any]] = {
     # tem os mesmos registros, com os nomes dos campos.
     "aero-pistas-pouso": {"formatos": (".json", ".csv")},
     "aero-posicoes-estacionamento": {"formatos": (".json", ".csv")},
+    # Os dois conjuntos de tarifas são CSV com ';' e ficam todos como texto na
+    # leitura: o decimal (vírgula ou ponto, por arquivo) é decidido em
+    # ``tarifas_leitura``.
+    "tarifas-aereas-domesticas": {"separator": ";"},
+    "tarifas-aereas-internacionais": {"separator": ";"},
 }
 
 

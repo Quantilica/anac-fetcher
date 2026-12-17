@@ -65,6 +65,7 @@ from anac_fetcher.reader import (
     read_file,
 )
 from anac_fetcher.storage import _GROUP_DIRS
+from anac_fetcher.tarifas_leitura import GRUPOS_TARIFAS, ler_tarifas
 from anac_fetcher.wrangling import _apply_contract, spec_for
 
 if TYPE_CHECKING:  # só tipagem: o core publicado antes do contrato não tem Planned
@@ -81,6 +82,28 @@ SOURCE_ID = "anac"
 _GRUPOS_POR_TABELA = frozenset({"atrasos-cancelamentos"})
 CONTRACT_VERSION = 1
 CONVERTER_VERSION = "1"
+
+# Um Parquet por mês (``write_group``, um membro por arquivo bruto) nos conjuntos de
+# tarifas de passagem, com a revisão do conversor de cada dataset: a próxima mudança
+# de contrato ou de leitura de um deles sobe só a revisão dele e o lake reconverte só
+# aquele dataset. Revisão 1: tipos (decimal de 2 casas, inteiro de 32 bits), nomes de
+# coluna canônicos de todas as eras e decimal decidido por arquivo.
+REVISAO_TARIFAS: dict[str, int] = {
+    "tarifas-aereas-domesticas": 1,
+    "tarifas-aereas-internacionais": 1,
+}
+
+
+def _versoes(group: str) -> dict[str, Any]:
+    """``contract_version`` e ``converter_version`` do ``write_group`` do grupo."""
+    if group in REVISAO_TARIFAS:
+        revisao = REVISAO_TARIFAS[group]
+        return {"contract_version": revisao, "converter_version": str(revisao)}
+    return {
+        "contract_version": CONTRACT_VERSION,
+        "converter_version": CONVERTER_VERSION,
+    }
+
 
 # Arquivos que ficam só no acervo bruto, por grupo e slug do nome (derivados dos
 # ``EXTRA_FILES`` com ``lake=False``). O ``201912.csv.csv`` da movimentação traz as
@@ -541,7 +564,11 @@ def _origin_sha(path: Path) -> str | None:
 
 
 def _read_table(
-    group: str, spec: dict[str, Any], raw_file: Path, part_keys: list[str]
+    group: str,
+    spec: dict[str, Any],
+    raw_file: Path,
+    part_keys: list[str],
+    partitions: dict[str, str] | None = None,
 ) -> pl.DataFrame:
     """O arquivo bruto de uma tabela como DataFrame pronto para o Parquet.
 
@@ -552,6 +579,14 @@ def _read_table(
         source_path = raw_file
         if raw_file.suffix.lower() in (".zip", ".7z"):
             source_path = stack.enter_context(extracted_data(raw_file))
+        if group in GRUPOS_TARIFAS:
+            period = partitions or {}
+            data = ler_tarifas(
+                source_path, group, int(period["ano"]), int(period["mes"]), spec
+            )
+            return drop_partition_columns(
+                _apply_contract(group, data, raw_file.name), part_keys
+            )
         data = read_file(source_path, spec)
         if isinstance(data, dict):
             raise LakeError(f"{raw_file.name}: várias abas não cabem numa tabela só")
@@ -631,7 +666,7 @@ class LakeConverter:
 
             twins_of = _format_twins(group, routed, ignored)
 
-            if group in _GRUPOS_POR_TABELA:
+            if group in _GRUPOS_POR_TABELA or group in GRUPOS_TARIFAS:
                 self._convert_tables(group, spec, routed, lake_dir, force, result)
                 continue
 
@@ -813,14 +848,16 @@ class LakeConverter:
                     )[2].add(digest)
 
                 def frame(raw_file: Path = raw_file, item: Routed = item):
-                    return _read_table(group, spec, raw_file, item.partition_keys)
+                    return _read_table(
+                        group,
+                        spec,
+                        raw_file,
+                        item.partition_keys,
+                        item.partition_values,
+                    )
 
                 member = GroupMember(raw_file, frame, sha256=digest)
-                options = {
-                    "partitions": item.partition_values,
-                    "contract_version": CONTRACT_VERSION,
-                    "converter_version": CONVERTER_VERSION,
-                }
+                options = {"partitions": item.partition_values, **_versoes(group)}
                 try:
                     # Sem decodificar nada quando o mês já está no lake.
                     current = writer.is_current_group(group_key, [member], **options)

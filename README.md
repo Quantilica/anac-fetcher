@@ -2,7 +2,7 @@
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square) ![Python](https://img.shields.io/badge/python-3.12+-blue.svg?style=flat-square)
 
-Utilitário de linha de comando para baixar dados públicos da [ANAC](https://www.gov.br/anac/) (Agência Nacional de Aviação Civil): voos regulares (VRA), dados estatísticos do transporte aéreo, percentuais de atrasos e cancelamentos, cadastro de aeronaves (RAB), drones (SISANT), empresas aéreas, movimentação aeroportuária, ocorrências e recomendações de segurança aeronáutica, e infraestrutura de aeródromos. Descobre datasets a partir de um catálogo declarativo e faz o download organizado por grupo, com manifestos de proveniência via `quantilica-core`.
+Utilitário de linha de comando para baixar dados públicos da [ANAC](https://www.gov.br/anac/) (Agência Nacional de Aviação Civil): voos regulares (VRA), dados estatísticos do transporte aéreo, percentuais de atrasos e cancelamentos, cadastro de aeronaves (RAB), drones (SISANT), empresas aéreas, movimentação aeroportuária, tarifas aéreas de passageiros (portal DataSAS), ocorrências e recomendações de segurança aeronáutica, e infraestrutura de aeródromos. Descobre datasets a partir de um catálogo declarativo e faz o download organizado por grupo, com manifestos de proveniência via `quantilica-core`.
 
 Para a documentação completa, consulte a [Documentação Oficial do Quantilica](https://docs.quantilica.com).
 ## Instalação
@@ -81,6 +81,10 @@ Grupos disponíveis:
   coletado com esse nome como arquivo à parte, que fica só no acervo bruto e não
   entra na conversão: são as mesmas linhas de 2022-08 publicadas com outro nome
   na pasta de 2019)
+- `tarifas-aereas-domesticas` (tarifas de passagem em voos domésticos, desde
+  2002-01) · `tarifas-aereas-internacionais` (voos internacionais, 2015-06 a
+  2025-12), agrupáveis via `tarifas`: vêm do portal DataSAS
+  (`sas.anac.gov.br`), que não tem endereço por arquivo (ver abaixo)
 - grupos de aeródromos (`aero-lista-publicos`, `aero-caracteristicas`,
   `aero-pistas-pouso`, `aero-pistas-taxi`, `aero-patio`,
   `aero-posicoes-estacionamento`, `aero-helipontos-publicos`,
@@ -89,6 +93,30 @@ Grupos disponíveis:
   `aero-plano-diretor`), agrupáveis via `aerodromos`
 
 Use `anac-fetcher list` para ver os nomes canônicos e aliases.
+
+#### Tarifas de passagem (portal DataSAS)
+
+As tarifas aéreas de passageiros não estão no servidor de dados abertos: ficam no
+portal DataSAS, um formulário (tema, ano, grade de arquivos, ZIP) sem URL por
+arquivo. O catálogo traz um endereço sintético estável por mês (tema, ano e mês) e
+o fetcher resolve o nome do arquivo pela grade do portal (a ANAC nem sempre segue o
+padrão: em 2026-05 o arquivo é `202605 (1).CSV`). O `sync` e o `check` usam a data e
+hora do arquivo na grade como data de frescor (não há `Last-Modified`), abrem o ZIP
+e gravam o CSV extraído; uma reescrita sem mudança de conteúdo não vira versão
+nova. O portal recebe no máximo uma requisição por segundo e duas conexões, e uma
+listagem por ano e por execução.
+
+- O mês corrente e os três anteriores das domésticas levam `pending_publication`:
+  se a grade ainda não os traz, a entrada é pulada sem erro. Um mês mais antigo
+  ausente da grade, ou um ano que o tema não oferece, é erro (o portal devolveria o
+  primeiro ano sem avisar).
+- Na grade das internacionais, 63 meses (2011 a 2014, 2015 menos junho e quatro
+  meses de 2016) não têm arquivo de verdade: o portal entrega um ZIP vazio. Ficam
+  fora do catálogo (117 arquivos, de 2015-06 a 2025-12).
+- O cabeçalho do CSV mudou ao longo do tempo (`ANO;MES;...` e
+  `nr_ano_referencia;...`); o conversor aceita os dois, decide o separador decimal
+  por arquivo e grava `nr_tarifa` como decimal de 2 casas e `nr_assentos` como
+  inteiro. Um cabeçalho novo ou um valor fora do formato recusa o mês.
 
 ### Converter para Parquet
 
@@ -110,7 +138,8 @@ A conversão é **idempotente** (pula o que já foi convertido), lê CSV/XLS/XLS
 (com preâmbulo "Atualizado em:" e separador auto-detectados, linhas ragged
 truncadas) e injeta a proveniência do `DownloadManifest` nos metadados do
 Parquet (`quantilica.*`). Grupos-chave (`ocorrencias`, `recomendacoes-seguranca`,
-`vra`, `aero-lista-publicos`) têm `DataContract` de validação aplicado.
+`vra`, `aero-lista-publicos`, `tarifas-aereas-domesticas` e
+`tarifas-aereas-internacionais`) têm `DataContract` de validação aplicado.
 
 ### Integração com `quantilica-cli`
 

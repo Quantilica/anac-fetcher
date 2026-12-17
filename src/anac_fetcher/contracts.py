@@ -119,6 +119,34 @@ _AERO_LISTA_COLUMNS = [
 ]
 
 
+#: Tarifa em reais com 2 casas e assentos: os tipos de ``tarifas_leitura``.
+_TARIFA = Field("nr_tarifa", pl.Decimal(12, 2), nullable=False)
+_ASSENTOS = Field("nr_assentos", pl.Int32, nullable=False)
+
+
+def _tarifas_domesticas_fields() -> list[Field]:
+    return [
+        Field("sg_empresa_icao", pl.Utf8, nullable=False),
+        Field("sg_icao_origem", pl.Utf8, nullable=False),
+        Field("sg_icao_destino", pl.Utf8, nullable=False),
+        _TARIFA,
+        _ASSENTOS,
+    ]
+
+
+def _tarifas_internacionais_fields() -> list[Field]:
+    return [
+        Field("sg_empresa_icao", pl.Utf8, nullable=False),
+        Field("sg_icao_origem", pl.Utf8, nullable=False),
+        Field("sg_icao_destino", pl.Utf8, nullable=False),
+        Field("sg_icao_retorno", pl.Utf8),
+        Field("cd_classe_ida", pl.Utf8),
+        Field("cd_classe_volta", pl.Utf8),
+        _TARIFA,
+        _ASSENTOS,
+    ]
+
+
 def _string_fields(columns: list[str]) -> list[Field]:
     return [Field(name, pl.Utf8) for name in columns]
 
@@ -131,5 +159,11 @@ CONTRACTS: dict[str, DataContract] = {
     "vra": DataContract("vra", _string_fields(_VRA_COLUMNS)),
     "aero-lista-publicos": DataContract(
         "aero-lista-publicos", _string_fields(_AERO_LISTA_COLUMNS)
+    ),
+    "tarifas-aereas-domesticas": DataContract(
+        "tarifas-aereas-domesticas", _tarifas_domesticas_fields()
+    ),
+    "tarifas-aereas-internacionais": DataContract(
+        "tarifas-aereas-internacionais", _tarifas_internacionais_fields()
     ),
 }
