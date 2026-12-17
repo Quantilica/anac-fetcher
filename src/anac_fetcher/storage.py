@@ -3,6 +3,7 @@
 Filenames follow the ecosystem convention:
     {base_id}@{YYYYMMDD}.{ext}                     — static files
     {base_id}_{year}-{month:02d}@{YYYYMMDD}.{ext}  — monthly series
+    {base_id}_{year}-{month:02d}-{day:02d}@{YYYYMMDD}.{ext}  — daily series
 
 Quando a entrada tem ``slug`` (grupo com vários arquivos remotos na mesma
 partição, ex.: os anexos de ``atrasos-cancelamentos``), o slug entra após a
@@ -47,6 +48,12 @@ _GROUP_DIRS: dict[str, str] = {
     "recomendacoes-seguranca": "recomendacoes-seguranca",
     "tarifas-aereas-domesticas": "tarifas-aereas-domesticas",
     "tarifas-aereas-internacionais": "tarifas-aereas-internacionais",
+    "dados-estatisticos-resumo-anual": "dados-estatisticos-resumo-anual",
+    "dados-estatisticos-microdados-basica": "dados-estatisticos-microdados-basica",
+    "dados-estatisticos-microdados-combinada": (
+        "dados-estatisticos-microdados-combinada"
+    ),
+    "registro-servicos-aereos-frequencias": "registro-servicos-aereos-frequencias",
 }
 
 
@@ -89,11 +96,14 @@ class DataRepository(BaseDataRepository):
         year = entry["year"]
         month = entry["month"]
         slug = entry.get("slug")
+        day = entry.get("day")
 
         if year is None:
             filename = stamp_filename(base_id, ext, timestamp)
         elif month is not None:
             partition = f"{year}-{month:02d}"
+            if day is not None:
+                partition = f"{partition}-{day:02d}"
             if slug:
                 partition = f"{partition}_{slug}"
             filename = build_stamped_filename(

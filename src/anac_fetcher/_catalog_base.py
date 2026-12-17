@@ -47,6 +47,10 @@ class DatasetEntry(TypedDict):
     # desde a 0.30.0; o plugin pede a 0.33.0 (gancho ``download_skip_reason``).
     pending_publication: NotRequired[bool]
 
+    # Dia do mês (1-31) dos conjuntos diários (um arquivo por dia). Entra no nome do
+    # arquivo bruto depois do mês: ``{base_id}_{ano}-{mês}-{dia}@{carimbo}.{ext}``.
+    day: NotRequired[int | None]
+
 
 class GroupInfo(TypedDict):
     """Represents a logical group of dataset entries.

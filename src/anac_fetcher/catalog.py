@@ -12,10 +12,16 @@ Aggregates all groups from all catalog modules:
 - catalog_movimentacao:            Dados de Movimentação Aeroportuária
 - catalog_recomendacoes:           Recomendações de Segurança Aeronáutica
 - catalog_tarifas:                 Tarifas aéreas de passageiros (portal DataSAS)
+- catalog_resumo_anual:            Dados Estatísticos: resumo anual (portal DataSAS)
+- catalog_microdados:              Dados Estatísticos: microdados (portal DataSAS)
+- catalog_voos_frequencias:        Registro de Serviços Aéreos: voos em frequências
+                                   (portal DataSAS)
 
 Public API is stable across future waves (mais grupos podem ser adicionados
 sem quebrar esta interface).
 """
+
+import re
 
 from ._catalog_base import DatasetEntry, GroupInfo
 from .catalog_aerodromos import (
@@ -33,6 +39,11 @@ from .catalog_empresas_aereas import (
     GROUP_ALIASES_EMPRESAS_AEREAS,
     GROUPS_EMPRESAS_AEREAS,
 )
+from .catalog_microdados import (
+    GROUP_ALIASES_MICRODADOS,
+    GROUPS_MICRODADOS,
+    MACRO_MICRODADOS,
+)
 from .catalog_movimentacao import GROUP_ALIASES_MOVIMENTACAO, GROUPS_MOVIMENTACAO
 from .catalog_ocorrencias import GROUP_ALIASES_OCORRENCIAS, GROUPS_OCORRENCIAS
 from .catalog_rab import GROUP_ALIASES_RAB, GROUPS_RAB
@@ -40,7 +51,12 @@ from .catalog_recomendacoes import (
     GROUP_ALIASES_RECOMENDACOES,
     GROUPS_RECOMENDACOES,
 )
+from .catalog_resumo_anual import GROUP_ALIASES_RESUMO_ANUAL, GROUPS_RESUMO_ANUAL
 from .catalog_tarifas import GROUP_ALIASES_TARIFAS, GROUPS_TARIFAS
+from .catalog_voos_frequencias import (
+    GROUP_ALIASES_VOOS_FREQUENCIAS,
+    GROUPS_VOOS_FREQUENCIAS,
+)
 from .catalog_vra import GROUP_ALIASES_VRA, GROUPS_VRA
 
 __all__ = [
@@ -53,6 +69,7 @@ __all__ = [
     "resolve_group",
     "expand_group",
     "list_datasets",
+    "split_periodo",
 ]
 
 GROUPS: dict[str, GroupInfo] = {
@@ -67,6 +84,9 @@ GROUPS: dict[str, GroupInfo] = {
     **GROUPS_MOVIMENTACAO,
     **GROUPS_RECOMENDACOES,
     **GROUPS_TARIFAS,
+    **GROUPS_RESUMO_ANUAL,
+    **GROUPS_MICRODADOS,
+    **GROUPS_VOOS_FREQUENCIAS,
 }
 
 GROUP_ALIASES: dict[str, str] = {
@@ -81,6 +101,9 @@ GROUP_ALIASES: dict[str, str] = {
     **GROUP_ALIASES_MOVIMENTACAO,
     **GROUP_ALIASES_RECOMENDACOES,
     **GROUP_ALIASES_TARIFAS,
+    **GROUP_ALIASES_RESUMO_ANUAL,
+    **GROUP_ALIASES_MICRODADOS,
+    **GROUP_ALIASES_VOOS_FREQUENCIAS,
 }
 
 ALL_GROUP_KEYS: list[str] = list(GROUPS)
@@ -90,6 +113,14 @@ ALL_GROUP_KEYS: list[str] = list(GROUPS)
 _MACRO_GROUPS: dict[str, list[str]] = {
     "aerodromos": AERODROMO_GROUP_KEYS,
     "tarifas": list(GROUPS_TARIFAS),
+    "microdados": list(MACRO_MICRODADOS),
+    # Tudo o que vem do portal DataSAS (e não do servidor de dados abertos).
+    "datasas": [
+        *GROUPS_TARIFAS,
+        *GROUPS_RESUMO_ANUAL,
+        *GROUPS_MICRODADOS,
+        *GROUPS_VOOS_FREQUENCIAS,
+    ],
 }
 
 
@@ -126,22 +157,60 @@ def expand_group(key: str) -> list[str]:
     return [canon] if canon is not None else []
 
 
+_PERIODO = re.compile(r"^(?P<ano>\d{4})(?:-(?P<mes>\d{2}))?$")
+
+
+def split_periodo(key: str) -> tuple[str, str | None]:
+    """Separa ``grupo@periodo`` em ``(grupo, periodo)`` (sem ``@``, ``None``).
+
+    O período é ``AAAA`` ou ``AAAA-MM``. É o caminho da carga em fatias dos
+    conjuntos grandes (``sync registro-servicos-aereos-frequencias@2024``).
+
+    Raises:
+        ValueError: Período que não é ``AAAA`` nem ``AAAA-MM`` (mês de 01 a 12).
+    """
+    grupo, sep, periodo = key.partition("@")
+    if not sep:
+        return key, None
+    achado = _PERIODO.match(periodo)
+    if achado is None or (achado["mes"] and not 1 <= int(achado["mes"]) <= 12):
+        raise ValueError(
+            f"Período inválido em {key!r}: use grupo@AAAA ou grupo@AAAA-MM"
+        )
+    return grupo, periodo
+
+
+def _no_periodo(entry: DatasetEntry, periodo: str) -> bool:
+    achado = _PERIODO.match(periodo)
+    assert achado is not None
+    if entry["year"] != int(achado["ano"]):
+        return False
+    return achado["mes"] is None or entry["month"] == int(achado["mes"])
+
+
 def list_datasets(group: str | None = None) -> list[DatasetEntry]:
     """Return all dataset entries, optionally filtered by group.
 
     Args:
-        group: The canonical group id or alias to filter datasets by.
-            If None, returns all datasets across all groups.
+        group: The canonical group id or alias to filter datasets by, with an
+            optional period (``group@2024`` or ``group@2024-06``) that keeps the
+            entries of that year (or month). If None, returns all datasets across
+            all groups.
 
     Returns:
         A list of DatasetEntry objects.
 
     Raises:
-        ValueError: If a group is specified but not found in the catalog.
+        ValueError: If a group is specified but not found in the catalog, or the
+            period is not ``YYYY`` or ``YYYY-MM``.
     """
     if group is not None:
-        canon = resolve_group(group)
+        base, periodo = split_periodo(group)
+        canon = resolve_group(base)
         if canon is None:
             raise ValueError(f"Unknown group: {group!r}")
-        return list(GROUPS[canon]["entries"])
+        entries = list(GROUPS[canon]["entries"])
+        if periodo is not None:
+            entries = [e for e in entries if _no_periodo(e, periodo)]
+        return entries
     return [entry for info in GROUPS.values() for entry in info["entries"]]

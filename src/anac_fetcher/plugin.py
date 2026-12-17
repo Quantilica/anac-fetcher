@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import inspect
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any, cast
 
@@ -24,7 +24,14 @@ from quantilica.core.manifests import manifest_sidecar_path
 from quantilica.core.registry import FetcherInfo
 from quantilica.core.sync import FreshnessPolicy
 
-from .catalog import GROUP_ALIASES, GROUPS, DatasetEntry, expand_group, list_datasets
+from .catalog import (
+    GROUP_ALIASES,
+    GROUPS,
+    DatasetEntry,
+    expand_group,
+    list_datasets,
+    split_periodo,
+)
 from .pending import stale_pending_message
 from .regen import (
     REGENERATED_REASON,
@@ -51,11 +58,38 @@ _ALIASES_ANY = cast(
     "dict[str, list[str]]",
     {
         **{a: [c] for a, c in GROUP_ALIASES.items()},
-        # Apelido de tema: os dois grupos das tarifas de passagem.
+        # Apelidos de tema: os dois grupos das tarifas de passagem, as duas tabelas
+        # dos microdados e tudo o que vem do portal DataSAS.
         "tarifas": expand_group("tarifas"),
+        "microdados": expand_group("microdados"),
+        "datasas": expand_group("datasas"),
     },
 )
 resolve_groups = make_resolve_groups(_GROUPS_ANY, _ALIASES_ANY)
+
+
+def resolve_groups_com_periodo(keys: Iterable[str] | None) -> list[str]:
+    """Como ``resolve_groups``, aceitando ``grupo@AAAA`` e ``grupo@AAAA-MM``.
+
+    É a carga em fatias dos conjuntos grandes (um arquivo por dia ou por mês):
+    ``sync registro-servicos-aereos-frequencias@2024 --dry-run`` lista só as
+    entradas de 2024, e o ``check`` e o ``sync`` seguem a mesma seleção. O apelido
+    de grupo também vale (``microdados@2019``). O resultado leva o período
+    (``grupo@2019``), que ``list_datasets`` filtra.
+
+    Raises:
+        ValueError: Grupo desconhecido ou período que não é ``AAAA`` nem ``AAAA-MM``.
+    """
+    if keys is None:
+        return resolve_groups(None)
+    resolvidos: list[str] = []
+    for key in keys:
+        grupo, periodo = split_periodo(key)
+        for canon in resolve_groups([grupo]):
+            item = canon if periodo is None else f"{canon}@{periodo}"
+            if item not in resolvidos:
+                resolvidos.append(item)
+    return resolvidos
 
 
 def path_builder(
@@ -326,6 +360,7 @@ def _build_fetcher() -> AnacFetcherApp:
 
 
 fetcher = _build_fetcher()
+fetcher.resolve_groups = resolve_groups_com_periodo
 
 
 def convert(

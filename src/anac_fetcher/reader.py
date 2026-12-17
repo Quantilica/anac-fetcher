@@ -52,11 +52,13 @@ logger = logging.getLogger(__name__)
 #   {base_id}_{year}[@{YYYYMMDD}].{ext}            (anual)
 #   {base_id}_{year}-{part:02d}[@{YYYYMMDD}].{ext} (mensal/semestral)
 #   {base_id}_{year}-{part:02d}_{slug}[@{YYYYMMDD}].{ext} (mensal com slug)
+#   {base_id}_{year}-{part:02d}-{day:02d}[@{YYYYMMDD}].{ext} (diário)
 # O carimbo pode levar a hora (``@YYYYMMDDTHHMMSS``): é uma segunda versão do mesmo
 # dia (ver ``anac_fetcher.tarifas``).
 _FILENAME_RE = re.compile(
     r"^(?P<base_id>.+?)"
-    r"(?:_(?P<year>\d{4})(?:-(?P<part>\d{2}))?(?:_(?P<slug>[a-z0-9-]+))?)?"
+    r"(?:_(?P<year>\d{4})(?:-(?P<part>\d{2})(?:-(?P<day>\d{2}))?)?"
+    r"(?:_(?P<slug>[a-z0-9-]+))?)?"
     r"(?:@(?P<mod>\d{8})(?:T\d{6})?)?"
     r"\.(?P<ext>[a-z0-9]+)$"
 )
@@ -72,8 +74,10 @@ def parse_filename(path: Path) -> dict[str, Any]:
 
     Returns:
         dict[str, Any]: Metadados com ``base_id``, ``year``, ``part``,
-            ``partition`` (string de partição ou None), ``slug`` (slug do
-            arquivo remoto ou None), ``modification`` (YYYYMMDD) e ``ext``.
+            ``partition`` (string de partição ou None), ``day`` (dia do mês dos
+            arquivos diários, ou None), ``slug`` (slug do arquivo remoto ou
+            None), ``modification`` (YYYYMMDD) e ``ext``. Nos arquivos diários
+            ``partition`` é o mês (``AAAA-MM``): o lake agrupa por mês.
     """
     m = _FILENAME_RE.match(path.name)
     if not m:
@@ -84,6 +88,7 @@ def parse_filename(path: Path) -> dict[str, Any]:
             "year": None,
             "part": None,
             "partition": None,
+            "day": None,
             "slug": None,
             "modification": None,
             "ext": path.suffix.lstrip("."),
@@ -92,6 +97,7 @@ def parse_filename(path: Path) -> dict[str, Any]:
     year = int(g["year"]) if g["year"] else None
     part = int(g["part"]) if g["part"] else None
     mod = int(g["mod"]) if g["mod"] else None
+    day = int(g["day"]) if g["day"] else None
     if part is not None:
         partition = f"{year}-{part:02d}"
     elif year is not None:
@@ -105,6 +111,7 @@ def parse_filename(path: Path) -> dict[str, Any]:
         "year": year,
         "part": part,
         "partition": partition,
+        "day": day,
         "slug": g["slug"] or None,
         "modification": mod,
         "ext": g["ext"],

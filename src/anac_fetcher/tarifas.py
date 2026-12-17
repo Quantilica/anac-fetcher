@@ -1,5 +1,8 @@
 """Coleta dos temas do DataSAS dentro do fluxo do ``FetcherApp``.
 
+Serve às tarifas de passagem e aos demais temas (resumo anual, microdados e voos em
+frequências): o que cada grupo tem de próprio fica em :mod:`anac_fetcher.temas_datasas`.
+
 O host baixa por GET e confere o frescor por HEAD (``Last-Modified``). O DataSAS não
 tem GET por arquivo (ver :mod:`anac_fetcher.datasas`), então o plugin desvia as
 entradas de endereço sintético para esta fonte:
@@ -8,9 +11,18 @@ entradas de endereço sintético para esta fonte:
   ``Last-Modified``. A grade de um ano é listada uma vez por execução (cache
   compartilhado entre as threads) e dá o carimbo ``@AAAAMMDD`` do nome, o
   veredito do ``check`` e a data de origem gravada no sidecar;
-- **download:** o CSV já extraído do ZIP é gravado de forma atômica, com o sidecar
-  (``sha256``, tamanho, data da grade como ``last_modified`` de procedência
-  ``catalogo``, nome do arquivo no portal em ``metadata``).
+- **download:** o arquivo já extraído do ZIP (um CSV; nos microdados, o ZIP interno)
+  é gravado de forma atômica, com o sidecar (``sha256``, tamanho, data da grade como
+  ``last_modified`` de procedência ``catalogo``, nome do arquivo no portal em
+  ``metadata``).
+- **arquivo vazio na fonte** (só nos grupos que o toleram, ver
+  :attr:`~anac_fetcher.temas_datasas.TemaDataSAS.vazio_tolerado`): o portal entrega
+  um ZIP sem membros para alguns dias. Confirmado por duas tentativas, o vazio vira
+  uma marca no bruto (o sidecar sozinho, com ``datasas_vazio``), um aviso e o motivo
+  ``source-empty``; o ``check`` a trata como "indisponível na fonte" e não baixa de
+  novo (a marca é reavaliada uma vez por mês, :data:`REVERIFICAR_VAZIO_DIAS`).
+- **nomes repetidos na grade** (só nos grupos que os toleram): uma linha é escolhida
+  por :func:`escolher_copia`.
 
 O bruto é acervo: nada que já existe é sobrescrito. O carimbo do nome é o dia (UTC)
 da data da grade. Uma reescrita no mesmo dia, com conteúdo diferente, vira uma
@@ -53,11 +65,11 @@ from quantilica.core.manifests import (
     write_manifest_sidecar,
 )
 
-from .catalog_tarifas import TEMAS_POR_GRUPO, cabecalho_conhecido
 from .datasas import (
     BASE_URL,
     AnoNaoOferecidoError,
     Arquivo,
+    ArquivoVazioError,
     DataSAS,
     DataSASError,
     Endereco,
@@ -65,16 +77,27 @@ from .datasas import (
     Ritmo,
     ler_endereco,
 )
+from .temas_datasas import (
+    TemaDataSAS,
+    copia_unica_do_tema,
+    especificacao,
+    validar_csv,
+)
 
 __all__ = [
+    "ARQUIVO_VAZIO",
     "ArquivoNaoPublicadoError",
     "FonteDataSAS",
     "PLANO_DESATUALIZADO",
+    "REVERIFICAR_VAZIO_DIAS",
     "ResultadoBaixa",
     "caminho_com_hora",
     "carimbo_do_nome",
-    "reparar_sidecar",
+    "e_marca_de_vazio",
+    "escolher_copia",
     "gravar_csv",
+    "gravar_marca_de_vazio",
+    "reparar_sidecar",
     "validar_csv",
 ]
 
@@ -92,6 +115,21 @@ VALIDADE_GRADE = 900.0
 #: Motivo (``skipped_items`` do ``sync``) de uma entrada cujo caminho vem de um plano
 #: com a data da grade já ultrapassada: nada é gravado e a próxima execução refaz.
 PLANO_DESATUALIZADO = "plan-outdated"
+
+#: Motivo de uma entrada cujo arquivo está vazio na fonte (o portal entrega um ZIP
+#: sem membros): no ``sync`` (``skipped_items``) e no ``check`` (``skip-unavailable``).
+ARQUIVO_VAZIO = "source-empty"
+
+#: Depois de quantos dias a marca de arquivo vazio é conferida de novo no portal (a
+#: fonte pode preencher o arquivo mais tarde; sem isso, nunca saberíamos).
+REVERIFICAR_VAZIO_DIAS = 30
+
+#: Tentativas de baixar um arquivo vazio antes de marcá-lo (um ZIP vazio também é a
+#: resposta a um checkbox que não bate; a segunda tentativa refaz a conferência).
+_TENTATIVAS_VAZIO = 2
+
+#: Chave de ``metadata`` do sidecar que marca o arquivo vazio na fonte.
+_CHAVE_VAZIO = "datasas_vazio"
 
 logger = logging.getLogger(__name__)
 
@@ -117,25 +155,6 @@ class ArquivoNaoPublicadoError(HttpStatusError):
         super().__init__(url, 404)
         self.motivo = motivo
         self.args = (motivo,)
-
-
-def validar_csv(dados: bytes, grupo: str, nome: str) -> None:
-    """Confere o cabeçalho e a existência de linhas do CSV recém-baixado.
-
-    Raises:
-        RespostaInesperadaError: Cabeçalho que a fonte nunca publicou para o grupo,
-            ou CSV sem nenhuma linha de dados.
-    """
-    cabecalho, _, resto = dados.partition(b"\n")
-    texto = cabecalho.decode("utf-8-sig", errors="replace").strip()
-    colunas = [c.strip() for c in texto.split(";")]
-    if not cabecalho_conhecido(grupo, colunas):
-        raise RespostaInesperadaError(
-            f"o CSV {nome!r} tem um cabeçalho que a fonte nunca publicou para "
-            f"{grupo}: {colunas[:12]}"
-        )
-    if not resto.strip():
-        raise RespostaInesperadaError(f"o CSV {nome!r} tem só o cabeçalho, sem linhas")
 
 
 def carimbo_do_nome(path: Path) -> tuple[dt.date, str | None] | None:
@@ -216,6 +235,8 @@ def _manifest(
     dataset_id: str,
     producer: str,
     arquivo: Arquivo,
+    content_type: str = "text/csv",
+    metadata: dict[str, Any] | None = None,
 ) -> DownloadManifest:
     """O sidecar de ``dados`` como versão de ``output`` (procedência da grade)."""
     manifest = DownloadManifest.from_digest(
@@ -226,14 +247,18 @@ def _manifest(
         size_bytes=len(dados),
         path=str(output.absolute()),
         producer=producer,
-        metadata={"datasas_arquivo": arquivo.nome, "datasas_tema": arquivo.tema},
+        metadata={
+            "datasas_arquivo": arquivo.nome,
+            "datasas_tema": arquivo.tema,
+            **(metadata or {}),
+        },
     )
     return dataclasses.replace(
         manifest,
         source_meta=SourceMetadata(
             last_modified=isoformat_utc(arquivo.data_utc),
             modified_source="catalogo",
-            content_type="text/csv",
+            content_type=content_type,
             content_length=len(dados),
             requested_url=url,
         ),
@@ -265,6 +290,7 @@ def gravar_csv(
     dataset_id: str,
     producer: str,
     arquivo: Arquivo,
+    content_type: str = "text/csv",
 ) -> Path:
     """Grava ``dados`` em ``output`` e o sidecar com a procedência, sem sobrescrever.
 
@@ -292,6 +318,7 @@ def gravar_csv(
         dataset_id=dataset_id,
         producer=producer,
         arquivo=arquivo,
+        content_type=content_type,
     )
     descritor, caminho = tempfile.mkstemp(
         prefix=f".{output.name}.", suffix=".tmp", dir=output.parent
@@ -325,6 +352,7 @@ def reparar_sidecar(
     dataset_id: str,
     producer: str,
     arquivo: Arquivo,
+    content_type: str = "text/csv",
 ) -> None:
     """Grava o sidecar de um dado que ficou sem ele (queda entre os dois).
 
@@ -342,6 +370,90 @@ def reparar_sidecar(
             dataset_id=dataset_id,
             producer=producer,
             arquivo=arquivo,
+            content_type=content_type,
+        ),
+    )
+
+
+def gravar_marca_de_vazio(
+    output: Path,
+    *,
+    url: str,
+    source_id: str,
+    dataset_id: str,
+    producer: str,
+    arquivo: Arquivo,
+    content_type: str = "text/csv",
+) -> None:
+    """Registra que o arquivo está vazio na fonte: o sidecar de ``output``, sem dado.
+
+    O sidecar leva o tamanho zero, a data da grade (``last_modified``, que decide se a
+    marca ainda vale) e ``datasas_vazio`` em ``metadata``. Substitui uma marca
+    anterior (a reavaliação mensal); nunca existe dado em ``output``: quem chama
+    confere antes.
+    """
+    if output.exists():
+        raise FileExistsError(f"{output.name}: tem dado; a marca de vazio não o cobre")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    write_manifest_sidecar(
+        output,
+        _manifest(
+            output,
+            b"",
+            url=url,
+            source_id=source_id,
+            dataset_id=dataset_id,
+            producer=producer,
+            arquivo=arquivo,
+            content_type=content_type,
+            metadata={_CHAVE_VAZIO: True},
+        ),
+    )
+
+
+def e_marca_de_vazio(path: Path) -> bool:
+    """O sidecar de ``path`` é uma marca de arquivo vazio na fonte (e não há dado)?"""
+    if path.exists():
+        return False
+    manifest = read_manifest_sidecar(path)
+    return manifest is not None and bool(manifest.metadata.get(_CHAVE_VAZIO))
+
+
+def _agora() -> dt.datetime:
+    return dt.datetime.now(dt.UTC)
+
+
+def _marca_vencida(path: Path) -> bool:
+    """A marca de vazio tem mais de :data:`REVERIFICAR_VAZIO_DIAS` dias?"""
+    manifest = read_manifest_sidecar(path)
+    if manifest is None:
+        return True
+    try:
+        quando = dt.datetime.fromisoformat(manifest.fetched_at)
+    except ValueError:
+        return True
+    if quando.tzinfo is None:
+        quando = quando.replace(tzinfo=dt.UTC)
+    return (_agora() - quando).days >= REVERIFICAR_VAZIO_DIAS
+
+
+_ZERO = re.compile(r"^0*[,.]?0*[KMG]b$", re.IGNORECASE)
+
+
+def escolher_copia(copias: list[Arquivo]) -> Arquivo:
+    """A linha da grade que vale entre as de mesmo nome.
+
+    O portal repete nomes (versões regeradas do mesmo dia); o download devolve o mesmo
+    conteúdo para qualquer uma delas, mas só uma pode ser a entrada. A regra,
+    estável: a que não tem tamanho zero (``0,Kb``), depois a de data e hora mais
+    recente, depois a última da grade.
+    """
+    return max(
+        copias,
+        key=lambda a: (
+            not (a.tamanho is not None and _ZERO.match(a.tamanho)),
+            a.data_hora,
+            a.ocorrencia,
         ),
     )
 
@@ -360,6 +472,23 @@ class ResultadoBaixa(NamedTuple):
     path: Path
     gravado: bool
     pulado: str | None = None
+
+
+def _rotulo_periodo(e: Endereco) -> str:
+    if e.ano is None:
+        return e.arquivo or "?"
+    return f"{e.ano}-{e.mes or 0:02d}"
+
+
+def _particao(entry: dict[str, Any]) -> str:
+    """``AAAA``, ``AAAA-MM`` ou ``AAAA-MM-DD``, conforme a granularidade da entrada."""
+    ano, mes, dia = entry.get("year"), entry.get("month"), entry.get("day")
+    texto = str(ano)
+    if mes:
+        texto += f"-{int(mes):02d}"
+        if dia:
+            texto += f"-{int(dia):02d}"
+    return texto
 
 
 class FonteDataSAS:
@@ -467,13 +596,17 @@ class FonteDataSAS:
         if not achados:
             raise ArquivoNaoPublicadoError(
                 url,
-                f"o arquivo de {e.ano}-{e.mes or 0:02d} não está na grade do portal "
-                f"(tema {e.tema}, ano {e.ano}: {len(arquivos)} arquivo(s) listado(s))",
+                f"o arquivo {e.arquivo or 'de ' + _rotulo_periodo(e)} não está na "
+                f"grade do portal (tema {e.tema}"
+                + (f", ano {e.ano}" if e.ano is not None else "")
+                + f": {len(arquivos)} arquivo(s) listado(s))",
             )
         if len(achados) > 1:
+            if len({a.nome for a in achados}) == 1 and copia_unica_do_tema(e.tema):
+                return escolher_copia(achados)
             raise RespostaInesperadaError(
                 f"a grade do tema {e.tema}, ano {e.ano}, tem {len(achados)} arquivos "
-                f"para {e.ano}-{e.mes or 0:02d}: {[a.nome for a in achados]}"
+                f"para {_rotulo_periodo(e)}: {[a.nome for a in achados]}"
             )
         return achados[0]
 
@@ -494,6 +627,8 @@ class FonteDataSAS:
         vigente = versoes[0]
         if _tem_dado_sem_sidecar(vigente):
             return None  # queda entre o dado e o sidecar: não há data a comparar
+        if e_marca_de_vazio(vigente) and _marca_vencida(vigente):
+            return None  # vazio na fonte há muito tempo: confere de novo
         manifest = read_manifest_sidecar(vigente)
         gravada = (
             manifest.source_meta.last_modified_at
@@ -528,7 +663,7 @@ class FonteDataSAS:
         url = str(entry["url"])
         eid = str(entry.get("id", "unknown"))
         grupo = str(entry.get("group"))
-        particao = f"{entry.get('year')}-{int(entry.get('month') or 0):02d}"
+        particao = _particao(entry)
         base: dict[str, Any] = {
             "dataset": grupo,
             "id": eid,
@@ -575,6 +710,16 @@ class FonteDataSAS:
         base["remote_last_modified"] = email.utils.format_datetime(
             arquivo.data_utc, usegmt=True
         )
+        if vigente is not None and e_marca_de_vazio(vigente):
+            # Vazio na fonte e já registrado: o portal não tem o que baixar. Como um
+            # período ainda não publicado, o plano mantém o item e não o baixa.
+            return CheckPlanItem(
+                local_path=str(vigente),
+                local_exists=True,
+                action="skip-unavailable",
+                reason=ARQUIVO_VAZIO,
+                **base,
+            )
         base["remote_size"] = tamanho
         return CheckPlanItem(
             local_path=str(local),
@@ -633,26 +778,32 @@ class FonteDataSAS:
         assert e is not None
         carimbo = carimbo_do_nome(output)
         assert carimbo is not None, output.name
+        tema = _tema_do_destino(output, e)
         arquivo = self.arquivo(url)
         if not force:
             vigente = self.versao_em_dia(output, arquivo)
             if vigente is not None:
-                return ResultadoBaixa(vigente, False)
+                vazia = ARQUIVO_VAZIO if e_marca_de_vazio(vigente) else None
+                return ResultadoBaixa(vigente, False, vazia)
         if arquivo.data_utc.date() != carimbo[0]:
             return self._desatualizado(output, arquivo, carimbo[0])
-        grupo = next(g for g, t in TEMAS_POR_GRUPO.items() if t == e.tema)
-        with self._sessao() as sessao:
-            usado, dados = sessao.baixar_unico_com_arquivo(e.tema, arquivo.nome, e.ano)
+        usado, dados = self._conteudo(e, arquivo, tema)
         if usado.data_utc.date() != carimbo[0]:
             return self._desatualizado(output, usado, carimbo[0])
-        validar_csv(dados, grupo, usado.nome)
         argumentos: dict[str, Any] = {
             "url": url,
             "source_id": source_id,
             "dataset_id": dataset_id,
             "producer": producer,
             "arquivo": usado,
+            "content_type": tema.content_type,
         }
+        if dados is None:
+            return self._vazio(output, tema, argumentos)
+        tema.validar(dados, usado.nome)
+        if e_marca_de_vazio(output):
+            # O arquivo, antes vazio, agora tem conteúdo: a marca cede ao dado.
+            manifest_sidecar_path(output).unlink(missing_ok=True)
         for _tentativa in range(_TENTATIVAS_DE_NOME):
             acao, destino = self._destino(output, usado, dados)
             if acao == "nada":
@@ -675,12 +826,58 @@ class FonteDataSAS:
             f"{_TENTATIVAS_DE_NOME} tentativas; nada foi sobrescrito"
         )
 
+    def _conteudo(
+        self, e: Endereco, arquivo: Arquivo, tema: TemaDataSAS
+    ) -> tuple[Arquivo, bytes | None]:
+        """Baixa o arquivo e devolve a linha da grade que valeu e o conteúdo.
+
+        O conteúdo é ``None`` quando o portal entrega um ZIP sem membros e o grupo
+        tolera o vazio (confirmado por :data:`_TENTATIVAS_VAZIO` tentativas, com a
+        linha da grade que decidiu o nome); num grupo que não o tolera, o vazio é
+        erro (:class:`~anac_fetcher.datasas.ArquivoVazioError`).
+        """
+        for _tentativa in range(_TENTATIVAS_VAZIO if tema.vazio_tolerado else 1):
+            try:
+                with self._sessao() as sessao:
+                    return sessao.baixar_unico_com_arquivo(
+                        e.tema, arquivo.nome, e.ano, ocorrencia=arquivo.ocorrencia
+                    )
+            except ArquivoVazioError:
+                if not tema.vazio_tolerado:
+                    raise
+        return arquivo, None
+
+    @staticmethod
+    def _vazio(
+        output: Path, tema: TemaDataSAS, argumentos: dict[str, Any]
+    ) -> ResultadoBaixa:
+        """Registra o arquivo vazio na fonte (a marca) e avisa; não grava dado."""
+        versoes = _versoes_do_dia(output)
+        if any(not e_marca_de_vazio(v) for v in versoes):
+            logger.warning(
+                "[datasas] %s: o portal entregou um ZIP vazio, mas já existe uma "
+                "versão com dado deste dia; nada foi alterado",
+                output.name,
+            )
+            return ResultadoBaixa(output, False, ARQUIVO_VAZIO)
+        usado: Arquivo = argumentos["arquivo"]
+        logger.warning(
+            "[datasas] %s: arquivo vazio na fonte (a grade o lista, com data %s, e "
+            "o portal entrega um ZIP sem nenhum membro); registrado como vazio e não "
+            "será baixado de novo antes de %d dias",
+            output.name,
+            usado.data_hora.isoformat(sep=" "),
+            REVERIFICAR_VAZIO_DIAS,
+        )
+        gravar_marca_de_vazio(output, **argumentos)
+        return ResultadoBaixa(output, False, ARQUIVO_VAZIO)
+
     @staticmethod
     def _desatualizado(
         output: Path, arquivo: Arquivo, esperado: dt.date
     ) -> ResultadoBaixa:
         logger.warning(
-            "[tarifas] %s: o arquivo mudou no portal desde que o nome foi decidido (o "
+            "[datasas] %s: o arquivo mudou no portal desde que o nome foi decidido (o "
             "carimbo do nome é %s e a grade já está em %s); nada foi gravado, a "
             "próxima execução refaz",
             output.name,
@@ -729,6 +926,22 @@ class FonteDataSAS:
                 "entregou agora para a mesma data e hora; nada foi sobrescrito"
             )
         return "gravar", com_hora
+
+
+def _tema_do_destino(output: Path, e: Endereco) -> TemaDataSAS:
+    """A especificação do grupo da pasta de ``output``, conferida com o endereço."""
+    try:
+        tema = especificacao(output.parent.name)
+    except KeyError:
+        raise DataSASError(
+            f"{output.parent.name!r} não é um grupo do DataSAS (arquivo {output.name})"
+        ) from None
+    if tema.tema != e.tema:
+        raise DataSASError(
+            f"o endereço de {output.name} é do tema {e.tema}, e o grupo "
+            f"{tema.grupo} é do tema {tema.tema}"
+        )
+    return tema
 
 
 def data_do_carimbo(arquivo: Arquivo) -> dt.date:
