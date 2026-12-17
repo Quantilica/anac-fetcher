@@ -90,6 +90,8 @@ class PortalFalso:
         # Quantas listagens seguintes voltam como a pagina inicial, com HTTP 200
         # (sessao perdida sem erro HTTP).
         self.perder_sessao_nas_listagens = 0
+        # Quantos downloads seguintes voltam como HTML com HTTP 200 (sessão perdida).
+        self.html_nos_proximos_downloads = 0
         self._sessoes: set[str] = set()
         self._contador = 0
         self._trava = threading.Lock()
@@ -294,6 +296,10 @@ class PortalFalso:
             self._responder(h, self._pagina(sessao or "", tema, ano, grade=True))
         elif BOTAO_BAIXAR in campos:
             self.pedidos.append(("baixa", f"{tema.codigo}/{ano}"))
+            if self.html_nos_proximos_downloads > 0:
+                self.html_nos_proximos_downloads -= 1
+                self._responder(h, b"<html><body>Sess&atilde;o perdida</body></html>")
+                return
             if self.falhar_baixar_com_500:
                 self._responder(h, b"erro", status=500)
                 return

@@ -33,6 +33,7 @@ import logging
 import os
 import queue
 import re
+import tempfile
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -72,6 +73,7 @@ __all__ = [
     "ResultadoBaixa",
     "caminho_com_hora",
     "carimbo_do_nome",
+    "reparar_sidecar",
     "gravar_csv",
     "validar_csv",
 ]
@@ -82,7 +84,9 @@ LISTING_ERROR_REASON = getattr(_sdk, "LISTING_ERROR_REASON", "listing-error")
 #: Conexões simultâneas com o portal (cortesia: duas sessões no máximo).
 CONEXOES_SIMULTANEAS = 2
 
-#: Validade da grade guardada na execução (segundos).
+#: Validade da grade que decide o frescor e o carimbo do nome (segundos). O download
+#: usa a grade da própria sessão (``datasas.VALIDADE_GRADE``, menor) e recusa o que
+#: não bate com o carimbo decidido aqui (``plan-outdated``).
 VALIDADE_GRADE = 900.0
 
 #: Motivo (``skipped_items`` do ``sync``) de uma entrada cujo caminho vem de um plano
@@ -93,6 +97,9 @@ logger = logging.getLogger(__name__)
 
 _CARIMBO = re.compile(r"@(\d{8})(?:T(\d{6}))?(?=\.[^.]+$)")
 _SUFIXO_SIDECAR = ".manifest.json"
+
+#: Quantas vezes ``baixar`` decide de novo o nome de destino se outro processo o ocupa.
+_TENTATIVAS_DE_NOME = 3
 
 # Diferença tolerada entre a data da grade e a gravada no sidecar (segundos): a
 # gravação passa por ISO 8601 com precisão de segundo.
@@ -151,13 +158,15 @@ def _versoes_do_dia(output: Path) -> list[Path]:
     """As versões do mesmo recurso e dia de ``output``, da mais nova à mais velha.
 
     Contam o dado e o sidecar sozinho (cópia descartada ou sem dado), com o carimbo
-    ``@AAAAMMDD`` ou ``@AAAAMMDDTHHMMSS`` do mesmo dia.
+    ``@AAAAMMDD`` ou ``@AAAAMMDDTHHMMSS`` do mesmo dia. A ordem é a do host e a do
+    descarte de regeração: carimbo normalizado (sem hora vale ``000000``) e, no
+    empate (``@D`` e ``@DT000000``), o nome.
     """
     alvo = carimbo_do_nome(output)
     if alvo is None or not output.parent.is_dir():
         return []
     sem_carimbo = _CARIMBO.sub("@", output.name, count=1)
-    achadas: dict[str, Path] = {}
+    achadas: set[str] = set()
     for filho in output.parent.iterdir():
         nome = filho.name
         if nome.endswith(_SUFIXO_SIDECAR):
@@ -167,12 +176,19 @@ def _versoes_do_dia(output: Path) -> list[Path]:
         if _CARIMBO.sub("@", nome, count=1) != sem_carimbo:
             continue
         carimbo = carimbo_do_nome(Path(nome))
-        if carimbo is None or carimbo[0] != alvo[0]:
-            continue
-        achadas[f"{carimbo[0]:%Y%m%d}T{carimbo[1] or '000000'}"] = output.with_name(
-            nome
-        )
-    return [achadas[k] for k in sorted(achadas, reverse=True)]
+        if carimbo is not None and carimbo[0] == alvo[0]:
+            achadas.add(nome)
+
+    def ordem(nome: str) -> tuple[str, str]:
+        dia, hora = carimbo_do_nome(Path(nome)) or (alvo[0], None)
+        return f"{dia:%Y%m%d}T{hora or '000000'}", nome
+
+    return [output.with_name(n) for n in sorted(achadas, key=ordem, reverse=True)]
+
+
+def _tem_dado_sem_sidecar(path: Path) -> bool:
+    """Dado sem sidecar: sobra de uma queda entre a gravação dos dois."""
+    return path.is_file() and not manifest_sidecar_path(path).exists()
 
 
 def _sha256_do_arquivo(path: Path) -> str:
@@ -191,6 +207,55 @@ def _sha256_da_versao(path: Path) -> str | None:
     return _sha256_do_arquivo(path) if path.is_file() else None
 
 
+def _manifest(
+    output: Path,
+    dados: bytes,
+    *,
+    url: str,
+    source_id: str,
+    dataset_id: str,
+    producer: str,
+    arquivo: Arquivo,
+) -> DownloadManifest:
+    """O sidecar de ``dados`` como versão de ``output`` (procedência da grade)."""
+    manifest = DownloadManifest.from_digest(
+        source_id=source_id,
+        dataset_id=dataset_id,
+        url=url,
+        sha256=hashlib.sha256(dados).hexdigest(),
+        size_bytes=len(dados),
+        path=str(output.absolute()),
+        producer=producer,
+        metadata={"datasas_arquivo": arquivo.nome, "datasas_tema": arquivo.tema},
+    )
+    return dataclasses.replace(
+        manifest,
+        source_meta=SourceMetadata(
+            last_modified=isoformat_utc(arquivo.data_utc),
+            modified_source="catalogo",
+            content_type="text/csv",
+            content_length=len(dados),
+            requested_url=url,
+        ),
+    )
+
+
+def _publicar(temporario: Path, output: Path) -> None:
+    """Põe ``temporario`` em ``output`` sem nunca substituir um arquivo existente.
+
+    ``os.link`` falha de forma atômica com ``FileExistsError`` se o nome já existe
+    (outro processo ou outra thread chegou antes). Num sistema de arquivos sem
+    ``link``, o nome é reservado com ``O_EXCL`` e o dado entra por cima da reserva.
+    """
+    try:
+        os.link(temporario, output)
+    except FileExistsError:
+        raise
+    except OSError:
+        os.close(os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644))
+        os.replace(temporario, output)
+
+
 def gravar_csv(
     output: Path,
     dados: bytes,
@@ -205,46 +270,41 @@ def gravar_csv(
 
     A data e hora da grade vão para ``source_meta.last_modified`` (procedência
     ``catalogo``) e para o mtime do arquivo; o nome que o portal deu ao arquivo vai
-    em ``metadata``. O dado entra por arquivo temporário e o sidecar logo depois; se o
-    sidecar falha, o dado é removido (nenhum nome fica com dado sem sidecar nem com o
-    sidecar de outra versão).
+    em ``metadata``. O dado é gravado completo num temporário próprio (único por
+    chamada) e publicado com ``os.link``, que falha se o nome já existe; o sidecar vem
+    logo depois e, se falha, o dado é removido. Uma queda entre os dois deixa um dado
+    sem sidecar, que :meth:`FonteDataSAS.versao_em_dia` não aceita como em dia e que o
+    próximo download repara (ver :func:`reparar_sidecar`).
 
     Raises:
-        FileExistsError: Já existe dado ou sidecar em ``output``.
+        FileExistsError: Já existe dado ou sidecar em ``output`` (inclusive criado por
+            outro processo durante a gravação).
     """
     sidecar = manifest_sidecar_path(output)
     if output.exists() or sidecar.exists():
         raise FileExistsError(f"{output.name}: já existe; o bruto não é sobrescrito")
     output.parent.mkdir(parents=True, exist_ok=True)
-    temporario = output.with_name(f".{output.name}.{os.getpid()}.tmp")
-    data = arquivo.data_utc
-    manifest = DownloadManifest.from_digest(
+    manifest = _manifest(
+        output,
+        dados,
+        url=url,
         source_id=source_id,
         dataset_id=dataset_id,
-        url=url,
-        sha256=hashlib.sha256(dados).hexdigest(),
-        size_bytes=len(dados),
-        path=str(output.absolute()),
         producer=producer,
-        metadata={"datasas_arquivo": arquivo.nome, "datasas_tema": arquivo.tema},
+        arquivo=arquivo,
     )
-    manifest = dataclasses.replace(
-        manifest,
-        source_meta=SourceMetadata(
-            last_modified=isoformat_utc(data),
-            modified_source="catalogo",
-            content_type="text/csv",
-            content_length=len(dados),
-            requested_url=url,
-        ),
+    descritor, caminho = tempfile.mkstemp(
+        prefix=f".{output.name}.", suffix=".tmp", dir=output.parent
     )
+    temporario = Path(caminho)
     try:
-        with open(temporario, "wb") as fh:
+        with os.fdopen(descritor, "wb") as fh:
             fh.write(dados)
             fh.flush()
             os.fsync(fh.fileno())
-        os.utime(temporario, (time.time(), data.timestamp()))
-        os.replace(temporario, output)
+        os.chmod(temporario, 0o644)
+        os.utime(temporario, (time.time(), arquivo.data_utc.timestamp()))
+        _publicar(temporario, output)
         try:
             write_manifest_sidecar(output, manifest)
         except BaseException:
@@ -254,6 +314,36 @@ def gravar_csv(
     finally:
         temporario.unlink(missing_ok=True)
     return output
+
+
+def reparar_sidecar(
+    output: Path,
+    dados: bytes,
+    *,
+    url: str,
+    source_id: str,
+    dataset_id: str,
+    producer: str,
+    arquivo: Arquivo,
+) -> None:
+    """Grava o sidecar de um dado que ficou sem ele (queda entre os dois).
+
+    Só vale se ``dados`` é byte a byte o conteúdo do arquivo em ``output``.
+    """
+    if _sha256_do_arquivo(output) != hashlib.sha256(dados).hexdigest():
+        raise ValueError(f"{output.name}: o conteúdo difere; o sidecar não é reparado")
+    write_manifest_sidecar(
+        output,
+        _manifest(
+            output,
+            dados,
+            url=url,
+            source_id=source_id,
+            dataset_id=dataset_id,
+            producer=producer,
+            arquivo=arquivo,
+        ),
+    )
 
 
 class ResultadoBaixa(NamedTuple):
@@ -402,6 +492,8 @@ class FonteDataSAS:
         if not versoes:
             return None
         vigente = versoes[0]
+        if _tem_dado_sem_sidecar(vigente):
+            return None  # queda entre o dado e o sidecar: não há data a comparar
         manifest = read_manifest_sidecar(vigente)
         gravada = (
             manifest.source_meta.last_modified_at
@@ -554,29 +646,43 @@ class FonteDataSAS:
         if usado.data_utc.date() != carimbo[0]:
             return self._desatualizado(output, usado, carimbo[0])
         validar_csv(dados, grupo, usado.nome)
-        destino = self._destino(output, usado, dados)
-        if destino is None:  # já existe a mesma versão, em dia
-            return ResultadoBaixa(output, False)
-        gravar_csv(
-            destino,
-            dados,
-            url=url,
-            source_id=source_id,
-            dataset_id=dataset_id,
-            producer=producer,
-            arquivo=usado,
+        argumentos: dict[str, Any] = {
+            "url": url,
+            "source_id": source_id,
+            "dataset_id": dataset_id,
+            "producer": producer,
+            "arquivo": usado,
+        }
+        for _tentativa in range(_TENTATIVAS_DE_NOME):
+            acao, destino = self._destino(output, usado, dados)
+            if acao == "nada":
+                return ResultadoBaixa(output, False)
+            assert destino is not None
+            if acao == "reparar":
+                reparar_sidecar(destino, dados, **argumentos)
+                return ResultadoBaixa(destino, False)
+            try:
+                gravar_csv(destino, dados, **argumentos)
+            except FileExistsError:
+                # Outro processo chegou antes ao mesmo nome: decide de novo, com o
+                # que ele gravou (a versão com hora, ou nada se for idêntica).
+                continue
+            if progress is not None:
+                progress(len(dados), len(dados))
+            return ResultadoBaixa(destino, True)
+        raise DataSASError(
+            f"{output.name}: o nome continuou ocupado por outro processo depois de "
+            f"{_TENTATIVAS_DE_NOME} tentativas; nada foi sobrescrito"
         )
-        if progress is not None:
-            progress(len(dados), len(dados))
-        return ResultadoBaixa(destino, True)
 
     @staticmethod
     def _desatualizado(
         output: Path, arquivo: Arquivo, esperado: dt.date
     ) -> ResultadoBaixa:
         logger.warning(
-            "[tarifas] %s: plano desatualizado (o carimbo do nome é %s e a grade do "
-            "portal já está em %s); nada foi gravado, a próxima execução refaz",
+            "[tarifas] %s: o arquivo mudou no portal desde que o nome foi decidido (o "
+            "carimbo do nome é %s e a grade já está em %s); nada foi gravado, a "
+            "próxima execução refaz",
             output.name,
             esperado,
             arquivo.data_utc.date(),
@@ -584,18 +690,27 @@ class FonteDataSAS:
         return ResultadoBaixa(output, False, PLANO_DESATUALIZADO)
 
     @staticmethod
-    def _destino(output: Path, arquivo: Arquivo, dados: bytes) -> Path | None:
-        """Onde gravar ``dados`` sem sobrescrever; ``None`` se não há nada a gravar.
+    def _destino(
+        output: Path, arquivo: Arquivo, dados: bytes
+    ) -> tuple[str, Path | None]:
+        """Decide onde e se gravar ``dados`` sem sobrescrever nada.
 
+        Devolve ``("gravar", caminho)``, ``("reparar", caminho)`` (um dado do dia sem
+        sidecar, idêntico a ``dados``: só falta o sidecar) ou ``("nada", None)``.
         ``output`` livre (nem dado nem sidecar): é ele. Já existe versão do dia: a nova
         vai para o nome com a hora da grade, e se o conteúdo é igual ao de uma versão
         do dia já gravada com essa data e hora (ou mais nova), não há o que gravar.
         """
-        if not _versoes_do_dia(output):
-            return output
+        versoes = _versoes_do_dia(output)
+        if not versoes:
+            return "gravar", output
         sha = hashlib.sha256(dados).hexdigest()
         com_hora = caminho_com_hora(output, arquivo.data_utc)
-        for versao in _versoes_do_dia(output):
+        for versao in versoes:
+            if _tem_dado_sem_sidecar(versao):
+                if _sha256_do_arquivo(versao) == sha:
+                    return "reparar", versao
+                continue
             if _sha256_da_versao(versao) != sha:
                 continue
             manifest = read_manifest_sidecar(versao)
@@ -607,13 +722,13 @@ class FonteDataSAS:
             if gravada is not None and (
                 (arquivo.data_utc - gravada).total_seconds() <= _TOLERANCIA
             ):
-                return None
+                return "nada", None
         if com_hora.exists() or manifest_sidecar_path(com_hora).exists():
             raise DataSASError(
                 f"já existe {com_hora.name} com conteúdo diferente do que o portal "
                 "entregou agora para a mesma data e hora; nada foi sobrescrito"
             )
-        return com_hora
+        return "gravar", com_hora
 
 
 def data_do_carimbo(arquivo: Arquivo) -> dt.date:

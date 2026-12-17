@@ -427,3 +427,20 @@ def test_membro_acima_do_limite_e_recusado(
     monkeypatch.setattr(datasas, "LIMITE_MEMBRO", 10)
     with pytest.raises(ZipInesperadoError, match="acima do limite"):
         cliente.baixar(14, "201901.CSV", 2019)
+
+
+def test_html_200_no_download_refaz_a_sessao_uma_vez(
+    portal: PortalFalso, cliente: DataSAS
+) -> None:
+    portal.html_nos_proximos_downloads = 1
+    assert cliente.baixar_unico(14, "201901.CSV", 2019) == CSV_2019
+    assert portal.contar("GET") == 2  # a sessao foi reaberta
+
+
+def test_html_200_no_download_duas_vezes_e_erro_com_a_causa(
+    portal: PortalFalso, cliente: DataSAS
+) -> None:
+    portal.html_nos_proximos_downloads = 2
+    with pytest.raises(RespostaInesperadaError, match="não veio em ZIP"):
+        cliente.baixar_unico(14, "201901.CSV", 2019)
+    assert portal.contar("GET") == 2

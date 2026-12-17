@@ -757,7 +757,9 @@ class DataSAS:
         """
         for tentativa in (1, 2):
             try:
-                return self._baixar_agora(tema, nome, ano, refazer=tentativa == 2)
+                return self._baixar_agora(
+                    tema, nome, ano, refazer=tentativa == 2, ultima=tentativa == 2
+                )
             except _SessaoInvalidaError:
                 if tentativa == 2:
                     raise PortalIndisponivelError(
@@ -767,7 +769,13 @@ class DataSAS:
         raise AssertionError("inalcançável")  # pragma: no cover
 
     def _baixar_agora(
-        self, tema: int, nome: str, ano: int | None, *, refazer: bool
+        self,
+        tema: int,
+        nome: str,
+        ano: int | None,
+        *,
+        refazer: bool,
+        ultima: bool,
     ) -> tuple[Arquivo, list[Membro]]:
         # O estado vale para a última listagem; outro ano é listado de novo.
         refazer = refazer or self._ultima != (tema, ano)
@@ -787,10 +795,15 @@ class DataSAS:
         resposta = self._requisitar("POST", campos)
         conteudo: bytes = resposta.content
         if not conteudo.startswith(b"PK"):
-            raise RespostaInesperadaError(
+            motivo = (
                 f"o download de {nome!r} (tema {tema}) não veio em ZIP: "
                 + self._descrever_html(resposta)
             )
+            if not ultima:
+                # HTML com HTTP 200: sessão perdida (ou manutenção). Uma vez a
+                # sessão é refeita, como na listagem; na segunda é erro.
+                raise _SessaoInvalidaError(motivo)
+            raise RespostaInesperadaError(motivo)
         membros = self._abrir_zip(conteudo, nome)
         if membros and nome.casefold() not in {m.nome.casefold() for m in membros}:
             raise RespostaInesperadaError(

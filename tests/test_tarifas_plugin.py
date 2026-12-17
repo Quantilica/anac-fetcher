@@ -298,9 +298,11 @@ def test_plano_velho_sem_arquivo_local_tambem_nao_grava(
     app._fonte.fechar()
     app._plan_head_dates = {entrada["url"]: dt.date(2019, 1, 20)}
     try:
-        app.download_datasets([entrada], tmp_path, workers=1)
+        _, _, erros = app.download_datasets([entrada], tmp_path, workers=1)
     finally:
         app._plan_head_dates = None
+    assert erros == []
+    assert app.last_download_stats.skipped_items == [(entrada["id"], "plan-outdated")]
     assert not (tmp_path / GRUPO).exists() or not list((tmp_path / GRUPO).iterdir())
 
 
@@ -565,3 +567,241 @@ def test_no_maximo_duas_sessoes_e_conexoes_com_muitos_workers(
     assert portal.contar("GET") <= 2  # uma abertura por sessao, nao por thread
     app.check_datasets(entradas, tmp_path, workers=5)
     assert portal.contar("GET") <= 4  # o fechar() da execucao anterior zera as sessoes
+
+
+def test_plano_velho_sem_force_com_versao_local_tambem_nao_grava(
+    app, portal: PortalFalso, tmp_path: Path
+) -> None:
+    entrada = _entrada(portal, 2019, 1)
+    app.download_datasets([entrada], tmp_path, workers=1)
+    original = _caminho(tmp_path, 2019, 1, "20190120")
+    antes = (original.read_bytes(), manifest_sidecar_path(original).read_bytes())
+    arquivo = portal.temas[14].arquivos[2019][0]
+    arquivo.data_hora = dt.datetime(2019, 3, 5, 9, 0, 0)
+    arquivo.conteudo = OUTRO_CSV
+    app._fonte.fechar()
+    app._plan_head_dates = {entrada["url"]: dt.date(2019, 1, 20)}
+    try:
+        _, _, erros = app.download_datasets([entrada], tmp_path, workers=1)
+    finally:
+        app._plan_head_dates = None
+    assert erros == []
+    assert app.last_download_stats.skipped_items == [(entrada["id"], "plan-outdated")]
+    assert (
+        original.read_bytes(),
+        manifest_sidecar_path(original).read_bytes(),
+    ) == antes
+    assert len(list((tmp_path / GRUPO).glob("*.csv"))) == 1
+
+
+def _arquivo_da_grade(dia: dt.datetime):
+    from anac_fetcher.datasas import Arquivo
+
+    return Arquivo(14, "201901.CSV", dia.replace(tzinfo=dt.UTC), 2019, 1)
+
+
+def _args(arquivo):
+    return {
+        "url": "u",
+        "source_id": "anac",
+        "dataset_id": GRUPO,
+        "producer": "t",
+        "arquivo": arquivo,
+    }
+
+
+def test_corrida_o_nome_ocupado_no_meio_vai_para_a_versao_com_hora(
+    app, portal: PortalFalso, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Outro processo grava o nome entre a decisao e a gravacao: nada se perde."""
+    from anac_fetcher import tarifas
+
+    entrada = _entrada(portal, 2019, 1)
+    alvo = _caminho(tmp_path, 2019, 1, "20190120")
+    concorrente = _arquivo_da_grade(dt.datetime(2019, 1, 20, 12, 0, 0))
+    original = tarifas.FonteDataSAS._destino
+    chamadas = []
+
+    def destino_com_corrida(output, arquivo, dados):
+        decisao = original(output, arquivo, dados)
+        if not chamadas:  # so na primeira decisao: "output" ainda livre
+            tarifas.gravar_csv(alvo, OUTRO_CSV, **_args(concorrente))
+        chamadas.append(decisao)
+        return decisao
+
+    monkeypatch.setattr(
+        tarifas.FonteDataSAS, "_destino", staticmethod(destino_com_corrida)
+    )
+    _, _, erros = app.download_datasets([entrada], tmp_path, workers=1)
+    assert erros == []
+    assert [c[0] for c in chamadas] == ["gravar", "gravar"]
+    # A versao do concorrente continua inteira; a nossa entrou com a hora.
+    assert alvo.read_bytes() == OUTRO_CSV
+    assert read_manifest_sidecar(alvo).size_bytes == len(OUTRO_CSV)
+    nova = _caminho(tmp_path, 2019, 1, "20190120T133005")
+    assert nova.read_bytes() == CSV
+    assert read_manifest_sidecar(nova).size_bytes == len(CSV)
+
+
+def test_corrida_com_o_mesmo_conteudo_nao_duplica(
+    app, portal: PortalFalso, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from anac_fetcher import tarifas
+
+    entrada = _entrada(portal, 2019, 1)
+    alvo = _caminho(tmp_path, 2019, 1, "20190120")
+    igual = _arquivo_da_grade(dt.datetime(2019, 1, 20, 13, 30, 5))
+    original = tarifas.FonteDataSAS._destino
+    chamadas = []
+
+    def destino_com_corrida(output, arquivo, dados):
+        decisao = original(output, arquivo, dados)
+        if not chamadas:
+            tarifas.gravar_csv(alvo, CSV, **_args(igual))
+        chamadas.append(decisao)
+        return decisao
+
+    monkeypatch.setattr(
+        tarifas.FonteDataSAS, "_destino", staticmethod(destino_com_corrida)
+    )
+    _, _, erros = app.download_datasets([entrada], tmp_path, workers=1)
+    assert erros == []
+    assert [c[0] for c in chamadas] == ["gravar", "nada"]
+    assert len(list((tmp_path / GRUPO).glob("*.csv"))) == 1
+
+
+def _gravar_em_processo(destino: str, conteudo: bytes, fila, barreira) -> None:
+    from anac_fetcher import tarifas
+
+    arquivo = _arquivo_da_grade(dt.datetime(2019, 1, 20, 13, 30, 5))
+    barreira.wait()
+    try:
+        tarifas.gravar_csv(Path(destino), conteudo, **_args(arquivo))
+        fila.put("gravou")
+    except FileExistsError:
+        fila.put("existia")
+
+
+def test_dois_processos_gravando_o_mesmo_nome_so_um_vence(tmp_path: Path) -> None:
+    import multiprocessing
+
+    contexto = multiprocessing.get_context("fork")
+    for rodada in range(10):
+        destino = tmp_path / f"r{rodada}" / f"{GRUPO}_2019-01@20190120.csv"
+        destino.parent.mkdir()
+        fila = contexto.Queue()
+        barreira = contexto.Barrier(2)
+        conteudos = [CSV, OUTRO_CSV]
+        processos = [
+            contexto.Process(
+                target=_gravar_em_processo, args=(str(destino), c, fila, barreira)
+            )
+            for c in conteudos
+        ]
+        for processo in processos:
+            processo.start()
+        for processo in processos:
+            processo.join(30)
+            assert processo.exitcode == 0
+        resultados = sorted(fila.get(timeout=5) for _ in processos)
+        assert resultados == ["existia", "gravou"]
+        manifest = read_manifest_sidecar(destino)
+        assert manifest is not None
+        # O sidecar descreve exatamente o dado que ficou.
+        import hashlib
+
+        assert manifest.sha256 == hashlib.sha256(destino.read_bytes()).hexdigest()
+        assert not list(destino.parent.glob("*.tmp"))
+
+
+def test_temporarios_de_threads_nao_colidem(tmp_path: Path) -> None:
+    import threading
+
+    from anac_fetcher import tarifas
+
+    arquivo = _arquivo_da_grade(dt.datetime(2019, 1, 20, 13, 30, 5))
+    destinos = [tmp_path / f"{GRUPO}_2019-01@2019012{i}.csv" for i in range(8)]
+    erros = []
+
+    def grava(destino: Path) -> None:
+        try:
+            tarifas.gravar_csv(destino, CSV, **_args(arquivo))
+        except Exception as exc:  # noqa: BLE001
+            erros.append(exc)
+
+    # Mesmo nome base, mesma pasta, mesmo processo: o temporario e unico por chamada.
+    threads = [threading.Thread(target=grava, args=(d,)) for d in destinos]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert erros == []
+    assert all(d.read_bytes() == CSV for d in destinos)
+
+
+def test_destino_com_a_versao_com_hora_ja_existente_e_diferente_e_erro(
+    app, portal: PortalFalso, tmp_path: Path
+) -> None:
+    from anac_fetcher import tarifas
+    from anac_fetcher.datasas import DataSASError
+
+    base = _caminho(tmp_path, 2019, 1, "20190120")
+    tarifas.gravar_csv(
+        base, CSV, **_args(_arquivo_da_grade(dt.datetime(2019, 1, 20, 10, 0, 0)))
+    )
+    tarifas.gravar_csv(
+        _caminho(tmp_path, 2019, 1, "20190120T150000"),
+        OUTRO_CSV,
+        **_args(_arquivo_da_grade(dt.datetime(2019, 1, 20, 15, 0, 0))),
+    )
+    # O portal entrega, para a mesma data e hora, um terceiro conteudo.
+    novo = _arquivo_da_grade(dt.datetime(2019, 1, 20, 15, 0, 0))
+    with pytest.raises(DataSASError, match="nada foi sobrescrito"):
+        tarifas.FonteDataSAS._destino(base, novo, CSV + b"x\r\n")
+
+
+def test_arquivo_de_hora_zero_nao_colide_com_o_do_dia(tmp_path: Path) -> None:
+    from anac_fetcher import tarifas
+
+    base = _caminho(tmp_path, 2019, 1, "20190121")
+    meia_noite = _caminho(tmp_path, 2019, 1, "20190121T000000")
+    for caminho, hora in ((base, 0), (meia_noite, 1)):
+        tarifas.gravar_csv(
+            caminho,
+            CSV + bytes([hora]),
+            **_args(_arquivo_da_grade(dt.datetime(2019, 1, 21, 0, 0, hora))),
+        )
+    # As duas contam, e a ordem e a do host: o nome com hora vence o do dia puro.
+    assert tarifas._versoes_do_dia(base) == [meia_noite, base]
+    assert tarifas._versoes_do_dia(meia_noite) == [meia_noite, base]
+
+
+def test_dado_sem_sidecar_nao_esta_em_dia_e_o_sidecar_e_reparado(
+    app, portal: PortalFalso, tmp_path: Path
+) -> None:
+    entrada = _entrada(portal, 2019, 1)
+    app.download_datasets([entrada], tmp_path, workers=1)
+    original = _caminho(tmp_path, 2019, 1, "20190120")
+    manifest_sidecar_path(original).unlink()  # queda entre o dado e o sidecar
+    item = app.check_datasets([entrada], tmp_path, workers=1).items[0]
+    assert (item.action, item.reason) == ("download", "remote-newer")
+    # O mesmo conteudo: so o sidecar volta; nenhuma versao nova.
+    _, _, erros = app.download_datasets([entrada], tmp_path, workers=1)
+    assert erros == []
+    assert len(list((tmp_path / GRUPO).glob("*.csv"))) == 1
+    reparado = read_manifest_sidecar(original)
+    assert reparado is not None and reparado.size_bytes == len(CSV)
+    assert reparado.source_meta.last_modified == "2019-01-20T13:30:05Z"
+    depois = app.check_datasets([entrada], tmp_path, workers=1).items[0]
+    assert (depois.action, depois.reason) == ("skip-up-to-date", "local-fresh")
+
+
+def test_dado_sem_sidecar_com_conteudo_diferente_vira_versao_com_hora(
+    app, portal: PortalFalso, tmp_path: Path
+) -> None:
+    entrada = _entrada(portal, 2019, 1)
+    app.download_datasets([entrada], tmp_path, workers=1)
+    original = _caminho(tmp_path, 2019, 1, "20190120")
+    manifest_sidecar_path(original).unlink()
+    portal.temas[14].arquivos[2019][0].conteudo = OUTRO_CSV
+    app.download_datasets([entrada], tmp_path, workers=1)
+    assert original.read_bytes() == CSV  # intacto, ainda sem sidecar
+    assert _caminho(tmp_path, 2019, 1, "20190120T133005").read_bytes() == OUTRO_CSV
