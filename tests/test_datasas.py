@@ -444,3 +444,49 @@ def test_html_200_no_download_duas_vezes_e_erro_com_a_causa(
     with pytest.raises(RespostaInesperadaError, match="não veio em ZIP"):
         cliente.baixar_unico(14, "201901.CSV", 2019)
     assert portal.contar("GET") == 2
+
+
+def test_nomes_repetidos_na_grade_cada_linha_tem_a_sua_ocorrencia(
+    portal: PortalFalso, cliente: DataSAS
+) -> None:
+    """O portal real repete nomes (versões regeradas do mesmo dia): não é erro."""
+    nome = "REGISTROS_2026-01-02.CSV"
+    grade = portal.temas[35].arquivos[2026]
+    extra = [
+        ArquivoFalso(
+            nome,
+            dt.datetime(2026, 1, 2, 0, 0, 0),
+            ano=2026,
+            mes=1,
+            tamanho=tamanho,
+            conteudo=conteudo,
+        )
+        for tamanho, conteudo in (("0,Kb", b""), ("15,01Mb", b"segunda copia"))
+    ]
+    grade.extend(extra)
+    grade[-2].modo = "vazio"
+
+    arquivos = [a for a in cliente.listar(35, 2026) if a.nome == nome]
+    assert [(a.ocorrencia, a.copias, a.tamanho) for a in arquivos] == [
+        (0, 3, "27,05Mb"),
+        (1, 3, "0,Kb"),
+        (2, 3, "15,01Mb"),
+    ]
+    # nomes sem repetição seguem com uma cópia só
+    unico = next(a for a in cliente.listar(35, 2026) if a.nome.endswith("01-05.CSV"))
+    assert (unico.ocorrencia, unico.copias) == (0, 1)
+
+    assert cliente.baixar_unico(35, nome, 2026) == b"dia 1"  # a ocorrência 0
+    assert cliente.baixar_unico(35, nome, 2026, ocorrencia=2) == b"segunda copia"
+    assert cliente.baixar(35, nome, 2026, ocorrencia=1) == []  # a linha vazia
+    arquivo, dados = cliente.baixar_unico_com_arquivo(35, nome, 2026, ocorrencia=2)
+    assert (arquivo.ocorrencia, arquivo.tamanho, dados) == (
+        2,
+        "15,01Mb",
+        b"segunda copia",
+    )
+    with pytest.raises(ArquivoAusenteError, match=r"ocorrência 3"):
+        cliente.baixar(35, nome, 2026, ocorrencia=3)
+    # procurar por nome repetido continua exigindo uma linha só
+    with pytest.raises(ArquivoAusenteError, match="3 arquivo"):
+        cliente.procurar(35, 2026, nome=nome)

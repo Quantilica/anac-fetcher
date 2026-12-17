@@ -41,6 +41,7 @@ cliente.
 
 from __future__ import annotations
 
+import collections
 import dataclasses
 import datetime as dt
 import io
@@ -343,6 +344,11 @@ class Arquivo:
         empresa: Texto da coluna de empresa, se houver.
         filtro_ano: O ano do filtro com que a grade foi pedida (``None`` se o tema
             não tem filtro).
+        ocorrencia: Posição (a partir de 0, na ordem da grade) entre as linhas de
+            mesmo nome. O portal repete nomes na grade (versões regeradas do mesmo
+            arquivo, com data, tamanho e conteúdo próprios), então o nome não
+            identifica a linha: o par ``(nome, ocorrencia)`` sim.
+        copias: Quantas linhas da grade têm este nome (1 na maioria).
     """
 
     tema: int
@@ -353,6 +359,8 @@ class Arquivo:
     tamanho: str | None = None
     empresa: str | None = None
     filtro_ano: int | None = None
+    ocorrencia: int = 0
+    copias: int = 1
 
     @property
     def data_utc(self) -> dt.datetime:
@@ -374,7 +382,7 @@ class _Grade:
 
     arquivos: list[Arquivo]
     estado: dict[str, str]
-    checkbox: dict[str, str]
+    checkbox: dict[tuple[str, int], str]
     momento: float
 
 
@@ -640,7 +648,7 @@ class DataSAS:
     @staticmethod
     def _ler_grade(
         pagina: _Pagina, tema: int, ano: int | None, onde: str
-    ) -> tuple[list[Arquivo], dict[str, str]]:
+    ) -> tuple[list[Arquivo], dict[tuple[str, int], str]]:
         colunas: dict[str, int] = {}
         for posicao, titulo in enumerate(pagina.cabecalhos):
             chave = _sem_acento(titulo)
@@ -661,8 +669,7 @@ class DataSAS:
                 f"{onde}: a grade não tem as colunas de nome e de data "
                 f"(cabeçalhos: {pagina.cabecalhos})"
             )
-        arquivos: list[Arquivo] = []
-        checkbox: dict[str, str] = {}
+        pendentes: list[tuple[str, Arquivo]] = []
         for campo, celulas in pagina.linhas:
             if len(celulas) != len(pagina.cabecalhos):
                 raise RespostaInesperadaError(
@@ -677,28 +684,39 @@ class DataSAS:
             nome = celula("nome")
             if not nome:
                 raise RespostaInesperadaError(f"{onde}: linha da grade sem nome")
-            if nome in checkbox:
-                raise RespostaInesperadaError(
-                    f"{onde}: nome repetido na grade: {nome!r}"
-                )
             ano_linha = _inteiro(celula("ano"))
             if ano is not None and "ano" in colunas and ano_linha != ano:
                 raise RespostaInesperadaError(
                     f"{onde}: o arquivo {nome!r} é do ano {ano_linha}, não de {ano}"
                 )
-            arquivos.append(
-                Arquivo(
-                    tema=tema,
-                    nome=nome,
-                    data_hora=_data(celula("data"), f"{onde}, {nome}"),
-                    ano=ano_linha,
-                    mes=_inteiro(celula("mes")),
-                    tamanho=celula("tamanho") or None,
-                    empresa=celula("empresa") or None,
-                    filtro_ano=ano,
+            pendentes.append(
+                (
+                    campo,
+                    Arquivo(
+                        tema=tema,
+                        nome=nome,
+                        data_hora=_data(celula("data"), f"{onde}, {nome}"),
+                        ano=ano_linha,
+                        mes=_inteiro(celula("mes")),
+                        tamanho=celula("tamanho") or None,
+                        empresa=celula("empresa") or None,
+                        filtro_ano=ano,
+                    ),
                 )
             )
-            checkbox[nome] = campo
+        # O portal repete nomes (versões regeradas do mesmo arquivo): cada linha leva
+        # a posição entre as de mesmo nome, e é por ela que o checkbox é achado.
+        copias = collections.Counter(a.nome for _, a in pendentes)
+        vistos: collections.Counter[str] = collections.Counter()
+        arquivos: list[Arquivo] = []
+        checkbox: dict[tuple[str, int], str] = {}
+        for campo, arq in pendentes:
+            arq = dataclasses.replace(
+                arq, ocorrencia=vistos[arq.nome], copias=copias[arq.nome]
+            )
+            vistos[arq.nome] += 1
+            arquivos.append(arq)
+            checkbox[(arq.nome, arq.ocorrencia)] = campo
         return arquivos, checkbox
 
     def procurar(
@@ -730,13 +748,17 @@ class DataSAS:
 
     # -- download --
 
-    def baixar(self, tema: int, nome: str, ano: int | None = None) -> list[Membro]:
+    def baixar(
+        self, tema: int, nome: str, ano: int | None = None, *, ocorrencia: int = 0
+    ) -> list[Membro]:
         """Baixa um arquivo da grade e devolve os membros do ZIP que o portal manda.
 
         A lista pode ser vazia (arquivo listado e vazio na fonte): quem chama decide.
         Não supõe a extensão nem o conteúdo dos membros (CSV, outro ZIP...). Os
         bytes só são devolvidos se o ZIP tem um membro com o nome pedido; isso
-        pega a grade que mudou de posição entre a listagem e o download.
+        pega a grade que mudou de posição entre a listagem e o download. Com nomes
+        repetidos na grade, ``ocorrencia`` diz qual das linhas de mesmo nome baixar
+        (:attr:`Arquivo.ocorrencia`).
 
         Raises:
             ArquivoAusenteError: ``nome`` não está na grade.
@@ -744,10 +766,10 @@ class DataSAS:
                 arquivo pedido.
             ZipInesperadoError: ZIP corrompido ou grande demais.
         """
-        return self.baixar_com_arquivo(tema, nome, ano)[1]
+        return self.baixar_com_arquivo(tema, nome, ano, ocorrencia=ocorrencia)[1]
 
     def baixar_com_arquivo(
-        self, tema: int, nome: str, ano: int | None = None
+        self, tema: int, nome: str, ano: int | None = None, *, ocorrencia: int = 0
     ) -> tuple[Arquivo, list[Membro]]:
         """Como :meth:`baixar`, com a linha da grade que valeu para o download.
 
@@ -758,7 +780,12 @@ class DataSAS:
         for tentativa in (1, 2):
             try:
                 return self._baixar_agora(
-                    tema, nome, ano, refazer=tentativa == 2, ultima=tentativa == 2
+                    tema,
+                    nome,
+                    ano,
+                    ocorrencia,
+                    refazer=tentativa == 2,
+                    ultima=tentativa == 2,
                 )
             except _SessaoInvalidaError:
                 if tentativa == 2:
@@ -773,6 +800,7 @@ class DataSAS:
         tema: int,
         nome: str,
         ano: int | None,
+        ocorrencia: int,
         *,
         refazer: bool,
         ultima: bool,
@@ -780,14 +808,17 @@ class DataSAS:
         # O estado vale para a última listagem; outro ano é listado de novo.
         refazer = refazer or self._ultima != (tema, ano)
         grade = self._grade(tema, ano, refazer=refazer)
-        campo = grade.checkbox.get(nome)
+        campo = grade.checkbox.get((nome, ocorrencia))
         if campo is None:
             raise ArquivoAusenteError(
                 f"a grade do tema {tema}"
                 + (f", ano {ano}" if ano is not None else "")
                 + f" não tem o arquivo {nome!r}"
+                + (f" (ocorrência {ocorrencia})" if ocorrencia else "")
             )
-        arquivo = next(a for a in grade.arquivos if a.nome == nome)
+        arquivo = next(
+            a for a in grade.arquivos if a.nome == nome and a.ocorrencia == ocorrencia
+        )
         campos = {**grade.estado, _CAMPO_TEMA: str(tema), campo: "on"}
         if ano is not None:
             campos[_CAMPO_ANO] = str(ano)
@@ -856,20 +887,24 @@ class DataSAS:
                 f"o ZIP de {nome!r} está corrompido: {exc}"
             ) from exc
 
-    def baixar_unico(self, tema: int, nome: str, ano: int | None = None) -> bytes:
+    def baixar_unico(
+        self, tema: int, nome: str, ano: int | None = None, *, ocorrencia: int = 0
+    ) -> bytes:
         """Baixa um arquivo cujo ZIP deve ter exatamente um membro e devolve os bytes.
 
         Raises:
             ArquivoVazioError: O ZIP não tem membro nenhum (arquivo vazio na fonte).
             ZipInesperadoError: O ZIP tem mais de um membro.
         """
-        return self.baixar_unico_com_arquivo(tema, nome, ano)[1]
+        return self.baixar_unico_com_arquivo(tema, nome, ano, ocorrencia=ocorrencia)[1]
 
     def baixar_unico_com_arquivo(
-        self, tema: int, nome: str, ano: int | None = None
+        self, tema: int, nome: str, ano: int | None = None, *, ocorrencia: int = 0
     ) -> tuple[Arquivo, bytes]:
         """Como :meth:`baixar_unico`, com a linha da grade que valeu para o download."""
-        arquivo, membros = self.baixar_com_arquivo(tema, nome, ano)
+        arquivo, membros = self.baixar_com_arquivo(
+            tema, nome, ano, ocorrencia=ocorrencia
+        )
         if not membros:
             raise ArquivoVazioError(
                 f"o arquivo {nome!r} (tema {tema}) está na grade, mas o portal "
