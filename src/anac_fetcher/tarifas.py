@@ -29,11 +29,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from quantilica.cli.sdk import (
-    LISTING_ERROR_REASON,
-    PENDING_PUBLICATION_REASON,
-    CheckPlanItem,
-)
+from quantilica.cli import sdk as _sdk
+from quantilica.cli.sdk import PENDING_PUBLICATION_REASON, CheckPlanItem
 from quantilica.core.dates import isoformat_utc
 from quantilica.core.http import HttpStatusError
 from quantilica.core.manifests import (
@@ -63,6 +60,9 @@ __all__ = [
     "gravar_csv",
     "validar_csv",
 ]
+
+# Motivo do item de falha de listagem do ``check`` (hosts sem a constante usam o texto).
+LISTING_ERROR_REASON = getattr(_sdk, "LISTING_ERROR_REASON", "listing-error")
 
 #: Conexões simultâneas com o portal (cortesia: duas sessões no máximo).
 CONEXOES_SIMULTANEAS = 2
