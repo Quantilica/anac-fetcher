@@ -1,0 +1,705 @@
+# Contrato de colunas do dataset anac/dados-estatisticos-microdados-basica.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# Os microdados do DataSAS são um ZIP mensal com um `.txt`; o cabeçalho tem os nomes originais do DataSAS (`nr_ano_referencia`, `sg_icao_origem`...), que o contrato renomeia. O `ano` e o `mes` da partição são conferidos contra `nr_ano_referencia` e `nr_mes_referencia`, que ficam como colunas de dados.
+
+[dataset]
+id = "dados-estatisticos-microdados-basica"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_basica"
+nome_na_fonte = ["id_basica"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Identificador único da linha na tabela básica dos microdados."
+
+[[coluna]]
+nome = "codigo_empresa"
+nome_na_fonte = ["id_empresa"]
+tipo = "string"
+descricao = "Identificador da empresa aérea na base da ANAC."
+
+[[coluna]]
+nome = "codigo_icao_empresa"
+nome_na_fonte = ["sg_empresa_icao"]
+tipo = "string"
+descricao = "Sigla ICAO da empresa aérea."
+
+[[coluna]]
+nome = "codigo_iata_empresa"
+nome_na_fonte = ["sg_empresa_iata"]
+tipo = "string"
+descricao = "Sigla IATA da empresa aérea; sem valor quando a empresa não tem."
+
+[[coluna]]
+nome = "nome_empresa"
+nome_na_fonte = ["nm_empresa"]
+tipo = "string"
+descricao = "Nome da empresa aérea."
+
+[[coluna]]
+nome = "nome_pais_empresa"
+nome_na_fonte = ["nm_pais"]
+tipo = "string"
+descricao = "País da empresa aérea."
+
+[[coluna]]
+nome = "descricao_tipo_empresa"
+nome_na_fonte = ["ds_tipo_empresa"]
+tipo = "string"
+descricao = "Tipos de operação em que a empresa está autorizada, em lista separada por vírgulas."
+
+[[coluna]]
+nome = "numero_voo"
+nome_na_fonte = ["nr_voo"]
+tipo = "string"
+descricao = "Número do voo, como texto: os zeros à esquerda são parte do valor."
+
+[[coluna]]
+nome = "numero_singular"
+nome_na_fonte = ["nr_singular"]
+tipo = "string"
+descricao = "Número singular do voo, como texto de três dígitos."
+
+[[coluna]]
+nome = "codigo_interno_di"
+nome_na_fonte = ["id_di"]
+tipo = "string"
+descricao = "Identificador do código de autorização do voo (DI)."
+
+[[coluna]]
+nome = "codigo_di"
+nome_na_fonte = ["cd_di"]
+tipo = "string"
+descricao = "Código de autorização do voo (DI): um dígito ou uma letra; `0` é o regular previsto no HOTRAN."
+
+[[coluna]]
+nome = "descricao_di"
+nome_na_fonte = ["ds_di"]
+tipo = "string"
+descricao = "Descrição do código de autorização do voo (DI)."
+
+[[coluna]]
+nome = "descricao_grupo_di"
+nome_na_fonte = ["ds_grupo_di"]
+tipo = "string"
+descricao = "Grupo do código de autorização: regular, não regular ou improdutivo."
+
+[[coluna]]
+nome = "data_voo"
+nome_na_fonte = ["dt_referencia"]
+tipo = "date"
+formato = "ymd"
+descricao = "Data do voo (data de referência do registro)."
+
+[[coluna]]
+nome = "ano_voo"
+nome_na_fonte = ["nr_ano_referencia"]
+tipo = "int32"
+descricao = "Ano do voo."
+
+[[coluna]]
+nome = "semestre_voo"
+nome_na_fonte = ["nr_semestre_referencia"]
+tipo = "int32"
+descricao = "Semestre do voo (1 ou 2)."
+
+[[coluna]]
+nome = "nome_semestre_voo"
+nome_na_fonte = ["nm_semestre_referencia"]
+tipo = "string"
+descricao = "Semestre do voo, por extenso."
+
+[[coluna]]
+nome = "trimestre_voo"
+nome_na_fonte = ["nr_trimestre_referencia"]
+tipo = "int32"
+descricao = "Trimestre do voo (1 a 4)."
+
+[[coluna]]
+nome = "nome_trimestre_voo"
+nome_na_fonte = ["nm_trimestre_referencia"]
+tipo = "string"
+descricao = "Trimestre do voo, por extenso."
+
+[[coluna]]
+nome = "mes_voo"
+nome_na_fonte = ["nr_mes_referencia"]
+tipo = "int32"
+descricao = "Mês do voo (1 a 12)."
+
+[[coluna]]
+nome = "nome_mes_voo"
+nome_na_fonte = ["nm_mes_referencia"]
+tipo = "string"
+descricao = "Mês do voo, por extenso."
+
+[[coluna]]
+nome = "semana_voo"
+nome_na_fonte = ["nr_semana_referencia"]
+tipo = "int32"
+descricao = "Semana do ano do voo."
+
+[[coluna]]
+nome = "nome_dia_semana_voo"
+nome_na_fonte = ["nm_dia_semana_referencia"]
+tipo = "string"
+descricao = "Dia da semana do voo, por extenso."
+
+[[coluna]]
+nome = "dia_voo"
+nome_na_fonte = ["nr_dia_referencia"]
+tipo = "int32"
+descricao = "Dia do mês do voo (1 a 31)."
+
+[[coluna]]
+nome = "ano_mes_voo"
+nome_na_fonte = ["nr_ano_mes_referencia"]
+tipo = "int32"
+descricao = "Ano e mês do voo, como número `AAAAMM`."
+
+[[coluna]]
+nome = "codigo_interno_tipo_linha"
+nome_na_fonte = ["id_tipo_linha"]
+tipo = "string"
+descricao = "Identificador do tipo de linha aérea."
+
+[[coluna]]
+nome = "codigo_tipo_linha"
+nome_na_fonte = ["cd_tipo_linha"]
+tipo = "string"
+descricao = "Código do tipo de linha aérea."
+
+[[coluna]]
+nome = "descricao_tipo_linha"
+nome_na_fonte = ["ds_tipo_linha"]
+tipo = "string"
+descricao = "Tipo de linha aérea (doméstica, internacional, mista, cargueira...)."
+
+[[coluna]]
+nome = "descricao_natureza_tipo_linha"
+nome_na_fonte = ["ds_natureza_tipo_linha"]
+tipo = "string"
+descricao = "Natureza da linha: doméstica ou internacional."
+
+[[coluna]]
+nome = "descricao_servico_tipo_linha"
+nome_na_fonte = ["ds_servico_tipo_linha"]
+tipo = "string"
+descricao = "Serviço da linha: passageiro, cargueiro ou outro."
+
+[[coluna]]
+nome = "descricao_natureza_etapa"
+nome_na_fonte = ["ds_natureza_etapa"]
+tipo = "string"
+descricao = "Natureza da etapa: doméstica ou internacional."
+
+[[coluna]]
+nome = "hora_partida_real"
+nome_na_fonte = ["hr_partida_real"]
+tipo = "time"
+formato = "hms"
+descricao = "Hora real de partida da etapa; a fonte não informa o fuso."
+
+[[coluna]]
+nome = "data_partida_real"
+nome_na_fonte = ["dt_partida_real"]
+tipo = "date"
+formato = "ymd"
+descricao = "Data real de partida da etapa."
+
+[[coluna]]
+nome = "ano_partida_real"
+nome_na_fonte = ["nr_ano_partida_real"]
+tipo = "int32"
+descricao = "Ano da partida real."
+
+[[coluna]]
+nome = "semestre_partida_real"
+nome_na_fonte = ["nr_semestre_partida_real"]
+tipo = "int32"
+descricao = "Semestre da partida real (1 ou 2)."
+
+[[coluna]]
+nome = "nome_semestre_partida_real"
+nome_na_fonte = ["nm_semestre_partida_real"]
+tipo = "string"
+descricao = "Semestre da partida real, por extenso."
+
+[[coluna]]
+nome = "trimestre_partida_real"
+nome_na_fonte = ["nr_trimestre_partida_real"]
+tipo = "int32"
+descricao = "Trimestre da partida real (1 a 4)."
+
+[[coluna]]
+nome = "nome_trimestre_partida_real"
+nome_na_fonte = ["nm_trimestre_partida_real"]
+tipo = "string"
+descricao = "Trimestre da partida real, por extenso."
+
+[[coluna]]
+nome = "mes_partida_real"
+nome_na_fonte = ["nr_mes_partida_real"]
+tipo = "int32"
+descricao = "Mês da partida real (1 a 12)."
+
+[[coluna]]
+nome = "nome_mes_partida_real"
+nome_na_fonte = ["nm_mes_partida_real"]
+tipo = "string"
+descricao = "Mês da partida real, por extenso."
+
+[[coluna]]
+nome = "semana_partida_real"
+nome_na_fonte = ["nr_semana_partida_real"]
+tipo = "int32"
+descricao = "Semana do ano da partida real."
+
+[[coluna]]
+nome = "nome_dia_semana_partida_real"
+nome_na_fonte = ["nm_dia_semana_partida_real"]
+tipo = "string"
+descricao = "Dia da semana da partida real, por extenso."
+
+[[coluna]]
+nome = "dia_partida_real"
+nome_na_fonte = ["nr_dia_partida_real"]
+tipo = "int32"
+descricao = "Dia do mês da partida real (1 a 31)."
+
+[[coluna]]
+nome = "ano_mes_partida_real"
+nome_na_fonte = ["nr_ano_mes_partida_real"]
+tipo = "int32"
+descricao = "Ano e mês da partida real, como número `AAAAMM`."
+
+[[coluna]]
+nome = "codigo_interno_aerodromo_origem"
+nome_na_fonte = ["id_aerodromo_origem"]
+tipo = "string"
+descricao = "Identificador do aeródromo de origem."
+
+[[coluna]]
+nome = "codigo_icao_origem"
+nome_na_fonte = ["sg_icao_origem"]
+tipo = "string"
+descricao = "Código ICAO do aeródromo de origem."
+
+[[coluna]]
+nome = "codigo_iata_origem"
+nome_na_fonte = ["sg_iata_origem"]
+tipo = "string"
+descricao = "Código IATA do aeródromo de origem; sem valor quando não tem."
+
+[[coluna]]
+nome = "nome_aerodromo_origem"
+nome_na_fonte = ["nm_aerodromo_origem"]
+tipo = "string"
+descricao = "Nome do aeródromo de origem."
+
+[[coluna]]
+nome = "nome_municipio_origem"
+nome_na_fonte = ["nm_municipio_origem"]
+tipo = "string"
+descricao = "Município do aeródromo de origem."
+
+[[coluna]]
+nome = "sigla_uf_origem"
+nome_na_fonte = ["sg_uf_origem"]
+tipo = "string"
+descricao = "Sigla da UF do aeródromo de origem; sem valor no exterior."
+
+[[coluna]]
+nome = "nome_regiao_origem"
+nome_na_fonte = ["nm_regiao_origem"]
+tipo = "string"
+descricao = "Região do aeródromo de origem; sem valor no exterior."
+
+[[coluna]]
+nome = "nome_pais_origem"
+nome_na_fonte = ["nm_pais_origem"]
+tipo = "string"
+descricao = "País do aeródromo de origem."
+
+[[coluna]]
+nome = "nome_continente_origem"
+nome_na_fonte = ["nm_continente_origem"]
+tipo = "string"
+descricao = "Continente do aeródromo de origem."
+
+[[coluna]]
+nome = "numero_etapa"
+nome_na_fonte = ["nr_etapa"]
+tipo = "int32"
+descricao = "Número da etapa dentro do voo."
+
+[[coluna]]
+nome = "hora_chegada_real"
+nome_na_fonte = ["hr_chegada_real"]
+tipo = "time"
+formato = "hms"
+descricao = "Hora real de chegada da etapa; a fonte não informa o fuso."
+
+[[coluna]]
+nome = "data_chegada_real"
+nome_na_fonte = ["dt_chegada_real"]
+tipo = "date"
+formato = "ymd"
+descricao = "Data real de chegada da etapa."
+
+[[coluna]]
+nome = "ano_chegada_real"
+nome_na_fonte = ["nr_ano_chegada_real"]
+tipo = "int32"
+descricao = "Ano da chegada real."
+
+[[coluna]]
+nome = "semestre_chegada_real"
+nome_na_fonte = ["nr_semestre_chegada_real"]
+tipo = "int32"
+descricao = "Semestre da chegada real (1 ou 2)."
+
+[[coluna]]
+nome = "nome_semestre_chegada_real"
+nome_na_fonte = ["nm_semestre_chegada_real"]
+tipo = "string"
+descricao = "Semestre da chegada real, por extenso."
+
+[[coluna]]
+nome = "trimestre_chegada_real"
+nome_na_fonte = ["nr_trimestre_chegada_real"]
+tipo = "int32"
+descricao = "Trimestre da chegada real (1 a 4)."
+
+[[coluna]]
+nome = "nome_trimestre_chegada_real"
+nome_na_fonte = ["nm_trimestre_chegada_real"]
+tipo = "string"
+descricao = "Trimestre da chegada real, por extenso."
+
+[[coluna]]
+nome = "mes_chegada_real"
+nome_na_fonte = ["nr_mes_chegada_real"]
+tipo = "int32"
+descricao = "Mês da chegada real (1 a 12)."
+
+[[coluna]]
+nome = "nome_mes_chegada_real"
+nome_na_fonte = ["nm_mes_chegada_real"]
+tipo = "string"
+descricao = "Mês da chegada real, por extenso."
+
+[[coluna]]
+nome = "semana_chegada_real"
+nome_na_fonte = ["nr_semana_chegada_real"]
+tipo = "int32"
+descricao = "Semana do ano da chegada real."
+
+[[coluna]]
+nome = "nome_dia_semana_chegada_real"
+nome_na_fonte = ["nm_dia_semana_chegada_real"]
+tipo = "string"
+descricao = "Dia da semana da chegada real, por extenso."
+
+[[coluna]]
+nome = "dia_chegada_real"
+nome_na_fonte = ["nr_dia_chegada_real"]
+tipo = "int32"
+descricao = "Dia do mês da chegada real (1 a 31)."
+
+[[coluna]]
+nome = "ano_mes_chegada_real"
+nome_na_fonte = ["nr_ano_mes_chegada_real"]
+tipo = "int32"
+descricao = "Ano e mês da chegada real, como número `AAAAMM`."
+
+[[coluna]]
+nome = "codigo_interno_equipamento"
+nome_na_fonte = ["id_equipamento"]
+tipo = "string"
+descricao = "Identificador do equipamento (modelo de aeronave)."
+
+[[coluna]]
+nome = "codigo_icao_equipamento"
+nome_na_fonte = ["sg_equipamento_icao"]
+tipo = "string"
+descricao = "Designador ICAO do equipamento (modelo de aeronave)."
+
+[[coluna]]
+nome = "descricao_modelo_aeronave"
+nome_na_fonte = ["ds_modelo"]
+tipo = "string"
+descricao = "Modelo da aeronave."
+
+[[coluna]]
+nome = "marca_aeronave"
+nome_na_fonte = ["ds_matricula"]
+tipo = "string"
+descricao = "Matrícula (marca) da aeronave, como a fonte publica."
+
+[[coluna]]
+nome = "codigo_interno_aerodromo_destino"
+nome_na_fonte = ["id_aerodromo_destino"]
+tipo = "string"
+descricao = "Identificador do aeródromo de destino."
+
+[[coluna]]
+nome = "codigo_icao_destino"
+nome_na_fonte = ["sg_icao_destino"]
+tipo = "string"
+descricao = "Código ICAO do aeródromo de destino."
+
+[[coluna]]
+nome = "codigo_iata_destino"
+nome_na_fonte = ["sg_iata_destino"]
+tipo = "string"
+descricao = "Código IATA do aeródromo de destino; sem valor quando não tem."
+
+[[coluna]]
+nome = "nome_aerodromo_destino"
+nome_na_fonte = ["nm_aerodromo_destino"]
+tipo = "string"
+descricao = "Nome do aeródromo de destino."
+
+[[coluna]]
+nome = "nome_municipio_destino"
+nome_na_fonte = ["nm_municipio_destino"]
+tipo = "string"
+descricao = "Município do aeródromo de destino."
+
+[[coluna]]
+nome = "sigla_uf_destino"
+nome_na_fonte = ["sg_uf_destino"]
+tipo = "string"
+descricao = "Sigla da UF do aeródromo de destino; sem valor no exterior."
+
+[[coluna]]
+nome = "nome_regiao_destino"
+nome_na_fonte = ["nm_regiao_destino"]
+tipo = "string"
+descricao = "Região do aeródromo de destino; sem valor no exterior."
+
+[[coluna]]
+nome = "nome_pais_destino"
+nome_na_fonte = ["nm_pais_destino"]
+tipo = "string"
+descricao = "País do aeródromo de destino."
+
+[[coluna]]
+nome = "nome_continente_destino"
+nome_na_fonte = ["nm_continente_destino"]
+tipo = "string"
+descricao = "Continente do aeródromo de destino."
+
+[[coluna]]
+nome = "quantidade_escalas_destino"
+nome_na_fonte = ["nr_escala_destino"]
+tipo = "int32"
+descricao = "Número de escalas até o destino; só na tabela combinada (vazio na básica)."
+
+[[coluna]]
+nome = "combustivel_litros"
+nome_na_fonte = ["lt_combustivel"]
+tipo = "int64"
+descricao = "Combustível consumido na etapa, em litros."
+unidade = "L"
+
+[[coluna]]
+nome = "quantidade_assentos_ofertados"
+nome_na_fonte = ["nr_assentos_ofertados"]
+tipo = "int32"
+descricao = "Assentos oferecidos na etapa."
+
+[[coluna]]
+nome = "payload_kg"
+nome_na_fonte = ["kg_payload"]
+tipo = "int64"
+descricao = "Capacidade de carga paga da aeronave (payload), em quilogramas."
+unidade = "kg"
+
+[[coluna]]
+nome = "distancia_km"
+nome_na_fonte = ["km_distancia"]
+tipo = "int64"
+descricao = "Distância voada na etapa, em quilômetros."
+unidade = "km"
+
+[[coluna]]
+nome = "quantidade_passageiros_pagos"
+nome_na_fonte = ["nr_passag_pagos"]
+tipo = "int32"
+descricao = "Passageiros pagos na etapa."
+
+[[coluna]]
+nome = "quantidade_passageiros_gratis"
+nome_na_fonte = ["nr_passag_gratis"]
+tipo = "int32"
+descricao = "Passageiros grátis na etapa."
+
+[[coluna]]
+nome = "bagagem_livre_kg"
+nome_na_fonte = ["kg_bagagem_livre"]
+tipo = "int64"
+descricao = "Bagagem despachada dentro da franquia, em quilogramas."
+unidade = "kg"
+
+[[coluna]]
+nome = "bagagem_excesso_kg"
+nome_na_fonte = ["kg_bagagem_excesso"]
+tipo = "int64"
+descricao = "Bagagem despachada em excesso, em quilogramas."
+unidade = "kg"
+
+[[coluna]]
+nome = "carga_paga_kg"
+nome_na_fonte = ["kg_carga_paga"]
+tipo = "int64"
+descricao = "Carga paga transportada, em quilogramas."
+unidade = "kg"
+
+[[coluna]]
+nome = "carga_gratis_kg"
+nome_na_fonte = ["kg_carga_gratis"]
+tipo = "int64"
+descricao = "Carga grátis transportada, em quilogramas."
+unidade = "kg"
+
+[[coluna]]
+nome = "correio_kg"
+nome_na_fonte = ["kg_correio"]
+tipo = "int64"
+descricao = "Correio transportado, em quilogramas."
+unidade = "kg"
+
+[[coluna]]
+nome = "quantidade_decolagens"
+nome_na_fonte = ["nr_decolagem"]
+tipo = "int32"
+descricao = "Decolagens da etapa (0 ou 1)."
+
+[[coluna]]
+nome = "horas_voadas"
+nome_na_fonte = ["nr_horas_voadas"]
+tipo = "float64"
+separador_decimal = "ambos"
+descricao = "Horas voadas na etapa."
+unidade = "h"
+
+[[coluna]]
+nome = "peso_kg"
+nome_na_fonte = ["kg_peso"]
+tipo = "int64"
+descricao = "Peso transportado na etapa (carga paga, carga grátis, correio e passageiros), em quilogramas."
+unidade = "kg"
+
+[[coluna]]
+nome = "velocidade_media_kmh"
+nome_na_fonte = ["nr_velocidade_media"]
+tipo = "float64"
+sentinelas = ["Inf"]
+separador_decimal = "ambos"
+descricao = "Velocidade média da etapa, em km/h; a fonte publica `Inf` quando a duração é zero, e o valor fica ausente."
+unidade = "km/h"
+
+[[coluna]]
+nome = "passageiros_gratis_quilometro"
+nome_na_fonte = ["nr_pax_gratis_km"]
+tipo = "float64"
+separador_decimal = "ambos"
+descricao = "Passageiros grátis vezes a distância."
+
+[[coluna]]
+nome = "carga_paga_quilometro"
+nome_na_fonte = ["nr_carga_paga_km"]
+tipo = "float64"
+separador_decimal = "ambos"
+descricao = "Carga paga vezes a distância."
+
+[[coluna]]
+nome = "carga_gratis_quilometro"
+nome_na_fonte = ["nr_carga_gratis_km"]
+tipo = "float64"
+separador_decimal = "ambos"
+descricao = "Carga grátis vezes a distância."
+
+[[coluna]]
+nome = "correio_quilometro"
+nome_na_fonte = ["nr_correio_km"]
+tipo = "float64"
+separador_decimal = "ambos"
+descricao = "Correio vezes a distância."
+
+[[coluna]]
+nome = "bagagem_paga_quilometro"
+nome_na_fonte = ["nr_bagagem_paga_km"]
+tipo = "float64"
+separador_decimal = "ambos"
+descricao = "Bagagem em excesso vezes a distância."
+
+[[coluna]]
+nome = "bagagem_gratis_quilometro"
+nome_na_fonte = ["nr_bagagem_gratis_km"]
+tipo = "float64"
+separador_decimal = "ambos"
+descricao = "Bagagem dentro da franquia vezes a distância."
+
+[[coluna]]
+nome = "assentos_quilometro_oferecidos"
+nome_na_fonte = ["nr_ask"]
+tipo = "float64"
+separador_decimal = "ambos"
+descricao = "Assentos-quilômetro oferecidos (ASK)."
+
+[[coluna]]
+nome = "passageiros_quilometro_transportados"
+nome_na_fonte = ["nr_rpk"]
+tipo = "float64"
+separador_decimal = "ambos"
+descricao = "Passageiros-quilômetro transportados (RPK)."
+
+[[coluna]]
+nome = "toneladas_quilometro_oferecidas"
+nome_na_fonte = ["nr_atk"]
+tipo = "float64"
+separador_decimal = "ambos"
+descricao = "Toneladas-quilômetro oferecidas (ATK)."
+
+[[coluna]]
+nome = "toneladas_quilometro_transportadas"
+nome_na_fonte = ["nr_rtk"]
+tipo = "float64"
+separador_decimal = "ambos"
+descricao = "Toneladas-quilômetro transportadas (RTK)."
+
+[[coluna]]
+nome = "codigo_interno_arquivo"
+nome_na_fonte = ["id_arquivo"]
+tipo = "string"
+descricao = "Identificador do arquivo de origem enviado pela empresa."
+
+[[coluna]]
+nome = "nome_arquivo"
+nome_na_fonte = ["nm_arquivo"]
+tipo = "string"
+descricao = "Nome do arquivo de origem enviado pela empresa."
+
+[[coluna]]
+nome = "numero_linha"
+nome_na_fonte = ["nr_linha"]
+tipo = "int32"
+descricao = "Número da linha no arquivo de origem."
+
+[[coluna]]
+nome = "data_hora_sistema"
+nome_na_fonte = ["dt_sistema"]
+tipo = "timestamp"
+formato = "iso"
+descricao = "Instante em que a linha entrou na base da ANAC, sem fuso informado."
+
+[[coluna]]
+nome = "chave"
+nome_na_fonte = ["nr_chave"]
+tipo = "string"
+descricao = "Chave da linha; vem vazia em todos os arquivos conferidos."

@@ -6,8 +6,8 @@ sintéticos para a validação estrita.
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
-import math
 import shutil
 import zipfile
 from pathlib import Path
@@ -17,11 +17,12 @@ import pytest
 pl = pytest.importorskip("polars")
 pytest.importorskip("quantilica.analytics.lake")
 
+from quantilica.analytics.lake_tipos import TiposError  # noqa: E402
+
 from anac_fetcher import lake, leitura_datasas  # noqa: E402
 from anac_fetcher.catalog_microdados import GRUPO_BASICA, GRUPO_COMBINADA  # noqa: E402
 from anac_fetcher.catalog_resumo_anual import GRUPO_RESUMO_ANUAL  # noqa: E402
 from anac_fetcher.catalog_voos_frequencias import GRUPO_VOOS_FREQUENCIAS  # noqa: E402
-from anac_fetcher.contracts import CONTRACTS  # noqa: E402
 from anac_fetcher.lake import converter  # noqa: E402
 from anac_fetcher.leitura_datasas import (  # noqa: E402
     ler_microdados,
@@ -108,12 +109,11 @@ def _linhas(fixture: str, cabecalhos: int = 1) -> int:
 def test_os_quatro_datasets_sao_declarados_com_contrato_e_revisao() -> None:
     assert set(NOVOS) <= set(converter.datasets())
     for grupo in NOVOS:
-        assert grupo in CONTRACTS
+        assert lake.contrato(grupo).dataset_id == grupo
         assert lake._versoes(grupo) == {
-            "contract_version": 1,
-            "converter_version": "1",
+            "contract_version": lake.contrato(grupo).version,
+            "converter_version": lake.CONVERTER_VERSION,
         }
-    assert set(lake.REVISAO_DATASAS) == set(NOVOS)
 
 
 def test_converte_os_recortes_com_particao_e_proveniencia(tmp_path: Path) -> None:
@@ -133,9 +133,9 @@ def test_converte_os_recortes_com_particao_e_proveniencia(tmp_path: Path) -> Non
     assert resumo.height == _linhas("resumo_anual_2019.csv")
     assert "ano" not in resumo.columns  # a partição está no caminho
     assert resumo.schema["mes"] == pl.Int32
-    assert resumo.schema["passageiros_pagos"] == pl.Int64
+    assert resumo.schema["quantidade_passageiros_pagos"] == pl.Int32
     assert resumo.schema["horas_voadas"] == pl.Float64
-    assert resumo.schema["empresa_sigla"] == pl.String
+    assert resumo.schema["codigo_icao_empresa"] == pl.String
     assert resumo["_origem"].unique().to_list() == [f"{RESUMO}_2019"]
 
 
@@ -146,11 +146,11 @@ def test_resumo_anual_preserva_aspas_acentos_e_a_virgula_decimal(
     lake_dir = tmp_path / "lake"
     converter.convert(entrada, lake_dir, datasets=[RESUMO])
     resumo = _ler(lake_dir, RESUMO, "ano=2019")
-    nomes = resumo["empresa_nome"].unique().to_list()
+    nomes = resumo["nome_empresa"].unique().to_list()
     assert 'LÍNEAS AÉREAS SURAMERICANAS "LAS"' in nomes  # aspas no meio do campo
     primeiro = resumo.row(0, named=True)
-    assert primeiro["aeroporto_origem_nome"] == "ORLY (NEAR PARIS)"
-    assert primeiro["aeroporto_origem_uf"] is None  # campo vazio é nulo
+    assert primeiro["nome_aeroporto_origem"] == "ORLY (NEAR PARIS)"
+    assert primeiro["sigla_uf_origem"] is None  # campo vazio é nulo
     assert primeiro["horas_voadas"] == 144.86  # vírgula decimal
     antigo = _ler(lake_dir, RESUMO, "ano=2000")
     assert dict(antigo.schema) == dict(resumo.schema)  # a era de 2000 tem o mesmo tipo
@@ -164,38 +164,38 @@ def test_microdados_tipos_e_texto_como_a_fonte_publica(tmp_path: Path) -> None:
     assert basica.height == _linhas("microdados_basica_2019-01.txt")
     assert basica.width == 111 + 1  # as 111 colunas e a origem
     esperado = {
-        "id_basica": pl.Int64,
-        "id_empresa": pl.Int64,
-        "nr_voo": pl.String,  # zeros à esquerda ficam
-        "nr_singular": pl.String,
-        "dt_referencia": pl.Date,
-        "hr_partida_real": pl.Time,
-        "dt_sistema": pl.Datetime("us"),
-        "nr_ano_referencia": pl.Int32,
-        "lt_combustivel": pl.Int64,
-        "nr_horas_voadas": pl.Float64,
-        "nr_ask": pl.Float64,
-        "nr_escala_destino": pl.Int32,  # vazio na fonte inteira: tipo do contrato
+        "codigo_basica": pl.String,
+        "codigo_empresa": pl.String,
+        "numero_voo": pl.String,  # zeros à esquerda ficam
+        "numero_singular": pl.String,
+        "data_voo": pl.Date,
+        "hora_partida_real": pl.Time,
+        "data_hora_sistema": pl.Datetime("us"),
+        "ano_voo": pl.Int32,
+        "combustivel_litros": pl.Int64,
+        "horas_voadas": pl.Float64,
+        "assentos_quilometro_oferecidos": pl.Float64,
+        "quantidade_escalas_destino": pl.Int32,  # vazio na fonte: tipo do contrato
     }
     for coluna, tipo in esperado.items():
         assert basica.schema[coluna] == tipo, coluna
-    assert basica["id_basica"].n_unique() == basica.height
-    assert basica["nr_chave"].null_count() == basica.height  # vazio na fonte inteira
-    # texto como a fonte publica: espaço à esquerda e à direita, acento, zero à esquerda
-    assert basica["nm_semestre_referencia"][0] == " 1º SEMESTRE"
-    assert basica["ds_matricula"].drop_nulls().str.ends_with(" ").any()
-    assert "PATROCÍNIO" in basica["nm_municipio_origem"].to_list()
-    assert basica["nr_singular"].str.starts_with("0").any()
-    # ``Inf`` (velocidade média) e códigos de letra ficam como a fonte os publica
-    velocidade = basica["nr_velocidade_media"].drop_nulls()
-    assert any(math.isinf(v) for v in velocidade.to_list())
-    assert "D" in basica["cd_di"].to_list()
+    assert basica["codigo_basica"].n_unique() == basica.height
+    assert basica["chave"].null_count() == basica.height  # vazio na fonte inteira
+    # texto como a fonte publica: acento e zero à esquerda (o motor tira os espaços)
+    assert basica["nome_semestre_voo"][0].strip() == "1º SEMESTRE"
+    assert "PATROCÍNIO" in basica["nome_municipio_origem"].to_list()
+    assert basica["numero_singular"].str.starts_with("0").any()
+    # ``Inf`` (velocidade média) é o marcador de duração zero e vira valor ausente;
+    # os códigos de letra ficam como a fonte os publica
+    assert basica["velocidade_media_kmh"].null_count() > 0
+    assert "D" in basica["codigo_di"].to_list()
 
     # a combinada: 90 colunas, com o COTRAN e sem as medidas de produção
     combinada = _ler(lake_dir, COMBINADA, "ano=2026", "mes=01")
     assert combinada.width == 90 + 1
-    assert "cd_cotran" in combinada.columns and "nr_ask" not in combinada.columns
-    assert combinada.schema["id_combinada"] == pl.Int64
+    assert "codigo_cotran" in combinada.columns
+    assert "assentos_quilometro_oferecidos" not in combinada.columns
+    assert combinada.schema["codigo_combinada"] == pl.String
     # as duas eras da básica têm o mesmo esquema
     velho = _ler(lake_dir, BASICA, "ano=2000", "mes=01")
     assert dict(velho.schema) == dict(basica.schema)
@@ -207,34 +207,34 @@ def test_voos_um_parquet_por_mes_com_um_membro_por_dia(tmp_path: Path) -> None:
     converter.convert(entrada, lake_dir, datasets=[VOOS])
     junho = _ler(lake_dir, VOOS, "ano=2024", "mes=06")
     assert junho.height == 3 * 200
-    assert sorted(junho["dt_arquivo"].unique().to_list()) == [
+    assert sorted(junho["data_arquivo"].unique().to_list()) == [
         dt.date(2024, 6, 15),
         dt.date(2024, 6, 16),
         dt.date(2024, 6, 17),
     ]
     assert junho["_origem"].n_unique() == 3  # a origem diz de que dia veio cada linha
     esperado = {
-        "dt_arquivo": pl.Date,
-        "nr_voo": pl.String,
-        "seg": pl.Int32,
-        "nr_assentos": pl.Int32,
-        "dt_registro": pl.Datetime("us"),
-        "dt_inicio_operacao": pl.Date,
-        "hr_partida": pl.Time,
-        "ds_codeshare": pl.String,
+        "data_arquivo": pl.Date,
+        "numero_voo": pl.String,
+        "opera_segunda_feira": pl.Boolean,
+        "quantidade_assentos": pl.Int32,
+        "data_hora_registro": pl.Datetime("us"),
+        "data_inicio_operacao": pl.Date,
+        "hora_partida": pl.Time,
+        "descricao_codeshare": pl.String,
     }
     for coluna, tipo in esperado.items():
         assert junho.schema[coluna] == tipo, coluna
-    assert junho["nr_voo"][0] == "0906"  # zero à esquerda
-    assert junho["ds_codeshare"].null_count() > 0  # vazio é nulo
-    assert junho["hr_partida"][0] == dt.time(2, 15)
+    assert junho["numero_voo"][0] == "0906"  # zero à esquerda
+    assert junho["descricao_codeshare"].null_count() > 0  # vazio é nulo
+    assert junho["hora_partida"][0] == dt.time(2, 15)
     # o BOM e o aviso de fuso não viram coluna nem linha
     assert not any(
         c.startswith("﻿") or c.startswith("Importante") for c in junho.columns
     )
     # (SIROS, etapa) é a chave dentro de um dia
-    um_dia = junho.filter(pl.col("dt_arquivo") == dt.date(2024, 6, 15))
-    assert um_dia.select(["cd_siros", "nr_etapa"]).n_unique() == um_dia.height
+    um_dia = junho.filter(pl.col("data_arquivo") == dt.date(2024, 6, 15))
+    assert um_dia.select(["codigo_siros", "numero_etapa"]).n_unique() == um_dia.height
 
 
 def test_segunda_rodada_pula_e_a_revisao_reconverte_so_o_dataset(
@@ -245,7 +245,15 @@ def test_segunda_rodada_pula_e_a_revisao_reconverte_so_o_dataset(
     converter.convert(entrada, lake_dir, datasets=NOVOS)
     de_novo = converter.convert(entrada, lake_dir, datasets=NOVOS)
     assert (de_novo.converted, de_novo.skipped) == (0, 10)
-    monkeypatch.setitem(lake.REVISAO_DATASAS, COMBINADA, 2)
+    original = lake.contrato
+
+    def mais_nova(dataset_id: str):
+        contrato = original(dataset_id)
+        if dataset_id == COMBINADA:
+            return dataclasses.replace(contrato, version=contrato.version + 1)
+        return contrato
+
+    monkeypatch.setattr(lake, "contrato", mais_nova)
     revisao = converter.convert(entrada, lake_dir, datasets=NOVOS)
     assert revisao.errors == []
     assert (revisao.converted, revisao.skipped) == (2, 8)
@@ -281,9 +289,9 @@ def test_dia_novo_so_le_o_dia_que_mudou(
         f"{VOOS}_2024-06-18@20240618.csv",
     ]  # os dias que não mudaram não foram relidos
     junho = _ler(lake_dir, VOOS, "ano=2024", "mes=06")
-    assert junho.filter(pl.col("dt_arquivo") == dt.date(2024, 6, 16)).height == 10
-    assert junho.filter(pl.col("dt_arquivo") == dt.date(2024, 6, 15)).height == 200
-    assert junho["dt_arquivo"].n_unique() == 4
+    assert junho.filter(pl.col("data_arquivo") == dt.date(2024, 6, 16)).height == 10
+    assert junho.filter(pl.col("data_arquivo") == dt.date(2024, 6, 15)).height == 200
+    assert junho["data_arquivo"].n_unique() == 4
 
 
 def test_dia_ruim_e_erro_do_mes_com_o_arquivo_na_mensagem(tmp_path: Path) -> None:
@@ -355,36 +363,33 @@ def _trocar(conteudo: bytes, de: bytes, para: bytes) -> bytes:
 
 def test_resumo_sintetico_le_e_confere_o_periodo(tmp_path: Path) -> None:
     frame = _resumo(tmp_path, csv_resumo_anual(2019, 4))
-    assert frame.height == 4 and frame["mes"].to_list() == [1] * 4
-    with pytest.raises(ContractError, match="ano diferente de 2020"):
+    assert frame.height == 4 and frame["MÊS"].to_list() == ["1"] * 4
+    assert "ANO" not in frame.columns  # a partição está no caminho
+    with pytest.raises(ContractError, match="ANO diferente de 2020"):
         _resumo(tmp_path, csv_resumo_anual(2019), ano=2020)
 
 
 @pytest.mark.parametrize(
-    ("de", "para", "trecho"),
+    ("de", "para", "coluna"),
     [
-        (b"1000", b"12,5", "passageiros_pagos fora do formato"),
-        (b"1000", b"abc", "passageiros_pagos fora do formato"),
-        (b"1000", b"99999999999999999999", "passageiros_pagos fora do formato"),
-        (b";1,5;", b";1,5.5;", "horas_voadas mistura vírgula e ponto"),
+        (b"1000", b"12,5", "quantidade_passageiros_pagos"),
+        (b"1000", b"abc", "quantidade_passageiros_pagos"),
+        (b"1000", b"99999999999999999999", "quantidade_passageiros_pagos"),
+        (b";1,5;", b";1,5.5;", "horas_voadas"),
     ],
 )
 def test_resumo_valor_fora_do_formato_recusa_o_arquivo(
-    tmp_path: Path, de: bytes, para: bytes, trecho: str
+    tmp_path: Path, de: bytes, para: bytes, coluna: str
 ) -> None:
-    with pytest.raises(ContractError, match=trecho):
-        _resumo(tmp_path, _trocar(csv_resumo_anual(2019), de, para))
+    frame = _resumo(tmp_path, _trocar(csv_resumo_anual(2019), de, para))
+    with pytest.raises(TiposError, match=coluna):
+        lake.conformar(RESUMO, frame, ["ano"])
 
 
-def test_resumo_mes_fora_do_intervalo_e_decimal_misto(tmp_path: Path) -> None:
+def test_resumo_mes_fora_do_intervalo(tmp_path: Path) -> None:
     base = csv_resumo_anual(2019, 2)
-    with pytest.raises(ContractError, match="mes fora do intervalo"):
+    with pytest.raises(ContractError, match="MÊS fora do intervalo"):
         _resumo(tmp_path, base.replace(b";1;", b";13;"))
-    # vírgula numa linha e ponto na outra
-    linhas = base.split(b"\r\n")
-    linhas[2] = linhas[2].replace(b"1,5", b"2.5")
-    with pytest.raises(ContractError, match="mistura vírgula e ponto"):
-        _resumo(tmp_path, b"\r\n".join(linhas))
 
 
 def test_resumo_cabecalho_novo_e_recusado_com_o_que_mudou(tmp_path: Path) -> None:
@@ -395,7 +400,7 @@ def test_resumo_cabecalho_novo_e_recusado_com_o_que_mudou(tmp_path: Path) -> Non
 
 def test_microdados_sintetico_confere_periodo_e_tipos(tmp_path: Path) -> None:
     ok = _micro(tmp_path, txt_microdados(BASICA, 2019, 1, 3))
-    assert ok.height == 3 and ok["nr_mes_referencia"].to_list() == [1, 1, 1]
+    assert ok.height == 3 and ok["nr_mes_referencia"].to_list() == ["1", "1", "1"]
     with pytest.raises(ContractError, match="nr_mes_referencia diferente de 2"):
         _micro(tmp_path, txt_microdados(BASICA, 2019, 1), mes=2)
     with pytest.raises(ContractError, match="nr_ano_referencia diferente de 2020"):
@@ -406,23 +411,23 @@ def test_microdados_sintetico_confere_periodo_e_tipos(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("campos", "trecho"),
+    ("campos", "coluna"),
     [
-        ({"dt_referencia": "2019-13-45"}, "dt_referencia com valor fora do intervalo"),
-        ({"dt_referencia": "15/01/2019"}, "dt_referencia fora do formato"),
-        ({"hr_partida_real": "25:99:00"}, "hr_partida_real com valor fora do interv"),
-        ({"dt_sistema": "ontem"}, "dt_sistema fora do formato"),
-        ({"id_empresa": "1e5"}, "id_empresa fora do formato"),
-        ({"nr_etapa": "3000000000"}, "nr_etapa com valor fora do intervalo"),
-        ({"nr_horas_voadas": "1,5,2"}, "nr_horas_voadas fora do formato"),
-        ({"nr_horas_voadas": "NaN"}, "nr_horas_voadas fora do formato"),
+        ({"dt_referencia": "2019-13-45"}, "data_voo"),
+        ({"dt_referencia": "15/01/2019"}, "data_voo"),
+        ({"hr_partida_real": "25:99:00"}, "hora_partida_real"),
+        ({"dt_sistema": "ontem"}, "data_hora_sistema"),
+        ({"nr_etapa": "3000000000"}, "numero_etapa"),
+        ({"nr_horas_voadas": "1,5,2"}, "horas_voadas"),
+        ({"nr_horas_voadas": "NaN"}, "horas_voadas"),
     ],
 )
 def test_microdados_valor_fora_do_formato_recusa_o_arquivo(
-    tmp_path: Path, campos: dict[str, str], trecho: str
+    tmp_path: Path, campos: dict[str, str], coluna: str
 ) -> None:
-    with pytest.raises(ContractError, match=trecho):
-        _micro(tmp_path, txt_microdados(BASICA, 2019, 1, 3, **campos))
+    frame = _micro(tmp_path, txt_microdados(BASICA, 2019, 1, 3, **campos))
+    with pytest.raises(TiposError, match=coluna):
+        lake.conformar(BASICA, frame, ["ano", "mes"])
 
 
 def test_microdados_cabecalho_de_outra_tabela_e_recusado(tmp_path: Path) -> None:
@@ -436,8 +441,9 @@ def test_microdados_infinito_e_decimais_dos_dois_tipos(tmp_path: Path) -> None:
         tmp_path,
         txt_microdados(BASICA, 2019, 1, 2, nr_velocidade_media="Inf", nr_ask="3,25"),
     )
-    assert math.isinf(frame["nr_velocidade_media"][0])
-    assert frame["nr_ask"].to_list() == [3.25, 3.25]
+    tipado = lake.conformar(BASICA, frame, ["ano", "mes"]).data
+    assert tipado["velocidade_media_kmh"].to_list() == [None, None]  # `Inf`
+    assert tipado["assentos_quilometro_oferecidos"].to_list() == [3.25, 3.25]
 
 
 def test_microdados_zip_sem_txt_ou_com_dois_e_erro_do_arquivo(tmp_path: Path) -> None:
@@ -497,29 +503,28 @@ def test_voos_aviso_de_fuso_diferente_e_recusado(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("campos", "trecho"),
+    ("campos", "coluna"),
     [
-        ({"seg": "x"}, "seg fora do formato"),
-        ({"dt_registro": "2026-02-12 14:30:10"}, "dt_registro fora do formato"),
-        ({"dt_inicio_operacao": "31/12/2024"}, "dt_inicio_operacao fora do formato"),
-        ({"hr_partida": "24:61"}, "hr_partida com valor fora do intervalo"),
-        ({"nr_assentos": "1,5"}, "nr_assentos fora do formato"),
+        ({"seg": "x"}, "opera_segunda_feira"),
+        ({"dt_registro": "2026-02-12 14:30:10"}, "data_hora_registro"),
+        ({"dt_inicio_operacao": "31/12/2024"}, "data_inicio_operacao"),
+        ({"hr_partida": "24:61"}, "hora_partida"),
+        ({"nr_assentos": "1,5"}, "quantidade_assentos"),
     ],
 )
 def test_voos_valor_fora_do_formato_recusa_o_dia(
-    tmp_path: Path, campos: dict[str, str], trecho: str
+    tmp_path: Path, campos: dict[str, str], coluna: str
 ) -> None:
-    with pytest.raises(ContractError, match=trecho):
-        _voos(tmp_path, csv_voos_frequencias(dt.date(2024, 6, 15), 3, **campos))
+    frame = _voos(tmp_path, csv_voos_frequencias(dt.date(2024, 6, 15), 3, **campos))
+    with pytest.raises(TiposError, match=coluna):
+        lake.conformar(VOOS, frame, ["ano", "mes"])
 
 
-def test_nenhum_dataset_antigo_muda_de_revisao() -> None:
-    """As versões gravadas no rodapé dos datasets antigos seguem as de antes."""
-    for grupo in ("vra", "ocorrencias", "atrasos-cancelamentos", "dados-estatisticos"):
+def test_todos_os_datasets_gravam_a_mesma_versao_do_conversor() -> None:
+    """Os datasets em grupo gravam a versão do contrato e a do conversor no rodapé."""
+    for grupo in ("atrasos-cancelamentos", *NOVOS):
         assert lake._versoes(grupo) == {
-            "contract_version": lake.CONTRACT_VERSION,
+            "contract_version": lake.contrato(grupo).version,
             "converter_version": lake.CONVERTER_VERSION,
         }
-    assert lake.CONTRACT_VERSION == 1 and lake.CONVERTER_VERSION == "1"
-    for grupo in ("tarifas-aereas-domesticas", "tarifas-aereas-internacionais"):
-        assert lake.REVISAO_TARIFAS[grupo] == 1
+    assert lake.CONVERTER_VERSION == "2"

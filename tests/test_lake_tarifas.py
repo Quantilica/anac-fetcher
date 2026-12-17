@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import shutil
 from decimal import Decimal
 from pathlib import Path
@@ -65,16 +66,16 @@ def test_converte_os_quatro_recortes_com_tipos_e_particao(tmp_path: Path) -> Non
     antigo = _ler(lake_dir, DOM, 2019, 1)
     assert antigo.height == 200
     assert antigo.columns[:5] == [
-        "sg_empresa_icao",
-        "sg_icao_origem",
-        "sg_icao_destino",
-        "nr_tarifa",
-        "nr_assentos",
+        "codigo_icao_empresa",
+        "codigo_icao_origem",
+        "codigo_icao_destino",
+        "valor_tarifa",
+        "quantidade_assentos",
     ]
     assert "nr_ano_referencia" not in antigo.columns  # a partição está no caminho
-    assert antigo.schema["nr_tarifa"] == pl.Decimal(12, 2)
-    assert antigo.schema["nr_assentos"] == pl.Int32
-    assert antigo["nr_tarifa"].null_count() == 0
+    assert antigo.schema["valor_tarifa"] == pl.Decimal(12, 2)
+    assert antigo.schema["quantidade_assentos"] == pl.Int32
+    assert antigo["valor_tarifa"].null_count() == 0
 
     # Mesmas colunas e tipos nas duas eras (cabeçalhos diferentes na fonte).
     novo = _ler(lake_dir, DOM, 2026, 10)
@@ -87,9 +88,9 @@ def test_converte_os_quatro_recortes_com_tipos_e_particao(tmp_path: Path) -> Non
     recente = _ler(lake_dir, INTL, 2025, 12)
     for frame in (velho, recente):
         assert frame.height == 200
-        assert frame.schema["nr_tarifa"] == pl.Decimal(12, 2)
-        assert {"sg_icao_retorno", "cd_classe_ida", "cd_classe_volta"} <= set(
-            frame.columns
+        assert frame.schema["valor_tarifa"] == pl.Decimal(12, 2)
+        assert {"codigo_icao_retorno", "codigo_classe_ida", "codigo_classe_volta"} <= (
+            set(frame.columns)
         )
 
 
@@ -107,7 +108,7 @@ def test_o_decimal_e_decidido_por_arquivo_sem_perder_casas(tmp_path: Path) -> No
         lido = _ler(lake_dir, grupo, ano, mes)
         texto = caminho.read_bytes().decode().split("\r\n")[1:201]
         esperado = [Decimal(linha.split(";")[-2].replace(",", ".")) for linha in texto]
-        assert lido["nr_tarifa"].to_list() == esperado
+        assert lido["valor_tarifa"].to_list() == esperado
 
 
 def test_9999_fica_e_sem_volta_vira_nulo(tmp_path: Path) -> None:
@@ -115,15 +116,15 @@ def test_9999_fica_e_sem_volta_vira_nulo(tmp_path: Path) -> None:
     lake_dir = tmp_path / "lake"
     converter.convert(entrada, lake_dir)
     recente = _ler(lake_dir, INTL, 2025, 12)
-    assert "9999" in recente["sg_icao_retorno"].to_list()
-    assert recente["cd_classe_volta"].null_count() > 0
-    assert "" not in recente["cd_classe_volta"].drop_nulls().to_list()
+    assert "9999" in recente["codigo_icao_retorno"].to_list()
+    assert recente["codigo_classe_volta"].null_count() > 0
+    assert "" not in recente["codigo_classe_volta"].drop_nulls().to_list()
     velho = _ler(lake_dir, INTL, 2018, 1)
     # Na fonte antiga o "sem volta" é o texto NA, que o leitor do fetcher (como em todos
     # os conjuntos) lê como nulo; na recente é o campo vazio. Os dois dão nulo.
-    assert velho["cd_classe_volta"].null_count() > 0
-    assert "NA" not in velho["cd_classe_volta"].to_list()
-    assert "9999" in velho["sg_icao_retorno"].to_list()
+    assert velho["codigo_classe_volta"].null_count() > 0
+    assert "NA" not in velho["codigo_classe_volta"].to_list()
+    assert "9999" in velho["codigo_icao_retorno"].to_list()
 
 
 def test_segunda_rodada_pula_e_a_revisao_reconverte_so_o_dataset(
@@ -134,8 +135,16 @@ def test_segunda_rodada_pula_e_a_revisao_reconverte_so_o_dataset(
     converter.convert(entrada, lake_dir)
     de_novo = converter.convert(entrada, lake_dir)
     assert (de_novo.converted, de_novo.skipped) == (0, 4)
-    # Uma mudança de contrato das internacionais sobe só a revisão delas.
-    monkeypatch.setitem(lake.REVISAO_TARIFAS, INTL, 2)
+    # Uma mudança de contrato das internacionais sobe só a versão delas.
+    original = lake.contrato
+
+    def mais_nova(dataset_id: str):
+        contrato = original(dataset_id)
+        if dataset_id == INTL:
+            return dataclasses.replace(contrato, version=contrato.version + 1)
+        return contrato
+
+    monkeypatch.setattr(lake, "contrato", mais_nova)
     revisao = converter.convert(entrada, lake_dir)
     assert revisao.errors == []
     assert (revisao.converted, revisao.skipped) == (2, 2)
@@ -173,14 +182,19 @@ def _ler_dom(caminho: Path, ano: int = 2026, mes: int = 5) -> pl.DataFrame:
     return ler_tarifas(caminho, DOM, ano, mes, spec_for(DOM))
 
 
+def _tipado(frame: pl.DataFrame) -> pl.DataFrame:
+    """O texto lido, tipado pelo contrato das domésticas."""
+    return lake.conformar(DOM, frame, ["ano", "mes"]).data
+
+
 def test_valor_exato_com_uma_e_duas_casas(tmp_path: Path) -> None:
     caminho = _csv(
         tmp_path,
         NOVO + "2026;5;AZU;SBGR;SBSP;1300,0;1\r\n2026;5;AZU;SBGR;SBSP;99,99;12\r\n",
     )
-    frame = _ler_dom(caminho)
-    assert frame["nr_tarifa"].to_list() == [Decimal("1300.00"), Decimal("99.99")]
-    assert frame["nr_assentos"].to_list() == [1, 12]
+    frame = _tipado(_ler_dom(caminho))
+    assert frame["valor_tarifa"].to_list() == [Decimal("1300.00"), Decimal("99.99")]
+    assert frame["quantidade_assentos"].to_list() == [1, 12]
 
 
 @pytest.mark.parametrize(
@@ -189,13 +203,8 @@ def test_valor_exato_com_uma_e_duas_casas(tmp_path: Path) -> None:
         ("A;B;C\r\n1;2;3\r\n", "cabeçalho que a fonte nunca publicou"),
         (NOVO + "2026;4;AZU;SBGR;SBSP;10,00;1\r\n", "diferente de 5"),
         (NOVO + "2025;5;AZU;SBGR;SBSP;10,00;1\r\n", "nr_ano_referencia diferente"),
-        (
-            NOVO + "2026;5;AZU;SBGR;SBSP;10,00;1\r\n2026;5;AZU;SBGR;SBSP;1.5;1\r\n",
-            "mistura vírgula e ponto",
-        ),
-        (NOVO + "2026;5;AZU;SBGR;SBSP;10,123;1\r\n", "nr_tarifa vazia ou fora"),
-        (NOVO + "2026;5;AZU;SBGR;SBSP;;1\r\n", "nr_tarifa vazia ou fora"),
-        (NOVO + "2026;5;AZU;SBGR;SBSP;10,00;1,5\r\n", "nr_assentos vazio, não"),
+        (NOVO + "2026;5;AZU;SBGR;SBSP;;1\r\n", "nr_tarifa vazio"),
+        (NOVO + "2026;5;AZU;SBGR;SBSP;10,00;\r\n", "nr_assentos vazio"),
         # ano e mes nulos (o leitor le NA e vazio como nulo) ou ilegiveis
         (NOVO + "NA;NA;AZU;SBGR;SBSP;10,00;1\r\n", "nr_ano_referencia diferente"),
         (NOVO + ";5;AZU;SBGR;SBSP;10,00;1\r\n", "nr_ano_referencia diferente"),
@@ -204,9 +213,6 @@ def test_valor_exato_com_uma_e_duas_casas(tmp_path: Path) -> None:
             NOVO + "2026;99999999999999999999;AZU;SBGR;SBSP;10,00;1\r\n",
             "diferente de 5",
         ),
-        # estouro numerico: erro do arquivo em portugues, nao do leitor
-        (NOVO + "2026;5;AZU;SBGR;SBSP;12345678901,5;1\r\n", "nr_tarifa vazia ou fora"),
-        (NOVO + "2026;5;AZU;SBGR;SBSP;10,00;99999999999\r\n", "fora do intervalo"),
         (NOVO + "2026;5;;SBGR;SBSP;10,00;1\r\n", "sg_empresa_icao vazio"),
     ],
 )
@@ -251,3 +257,27 @@ def test_versao_do_mesmo_dia_com_hora_no_nome_vale_a_mais_nova(tmp_path: Path) -
     assert len(_parquets(lake_dir, DOM)) == 2
     planejados = {p.path.name: p for p in converter.inventory(entrada) if p.dataset}
     assert f"{DOM}_2019-01@20190120T210000.csv" in planejados
+
+
+@pytest.mark.parametrize(
+    ("linha", "coluna"),
+    [
+        ("2026;5;AZU;SBGR;SBSP;10,123;1", "valor_tarifa"),
+        ("2026;5;AZU;SBGR;SBSP;1,234.5;1", "valor_tarifa"),
+        ("2026;5;AZU;SBGR;SBSP;12345678901,5;1", "valor_tarifa"),
+        ("2026;5;AZU;SBGR;SBSP;10,00;1,5", "quantidade_assentos"),
+        ("2026;5;AZU;SBGR;SBSP;10,00;99999999999", "quantidade_assentos"),
+    ],
+)
+def test_valor_que_nao_cabe_no_tipo_recusa_o_mes_e_cita_a_coluna(
+    tmp_path: Path, linha: str, coluna: str
+) -> None:
+    entrada = tmp_path / "bruto" / DOM
+    entrada.mkdir(parents=True)
+    (entrada / f"{DOM}_2026-05@20260601.csv").write_bytes(
+        (NOVO + linha + "\r\n").encode()
+    )
+    resultado = converter.convert(entrada.parent, tmp_path / "lake", datasets=[DOM])
+    assert resultado.converted == 0
+    assert len(resultado.errors) == 1
+    assert coluna in resultado.errors[0]

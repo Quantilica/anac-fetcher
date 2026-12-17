@@ -19,7 +19,7 @@ import duckdb  # noqa: E402
 import polars as pl  # noqa: E402
 from quantilica.analytics.lake import check_dataset  # noqa: E402
 
-from anac_fetcher.lake import converter, route_group  # noqa: E402
+from anac_fetcher.lake import contrato, converter, route_group  # noqa: E402
 from anac_fetcher.reader import _preamble_rows, read_csv  # noqa: E402
 from anac_fetcher.storage import _GROUP_DIRS  # noqa: E402
 
@@ -123,12 +123,13 @@ def test_convert_lake_is_readable_with_hive_partitions(tmp_path: Path) -> None:
     # ANO/MES vivem na partição; repeti-los no Parquet sombreia a partição no DuckDB.
     for parquet in dataset_dir.rglob("*.parquet"):
         columns = pl.read_parquet_schema(parquet).keys()
-        assert not {"ANO", "MES"} & set(columns)
-        assert COLUMNS - {"ANO", "MES"} == set(columns)
+        assert not {"ANO", "MES", "ano", "mes"} & set(columns)
+        # as 24 colunas de dados do contrato (o ANO e o MES são a partição)
+        assert {f.name for f in contrato(GROUP).fields} == set(columns)
     assert check_dataset(dataset_dir) == []
 
     rows = duckdb.sql(
-        f"SELECT ano, mes, NR_AEROPORTO_REFERENCIA, count(*) "
+        f"SELECT ano, mes, codigo_icao_aeroporto, count(*) "
         f"FROM read_parquet('{dataset_dir}/**/*.parquet', hive_partitioning=true, "
         f"union_by_name=true, hive_types={{'ano': 'VARCHAR', 'mes': 'VARCHAR'}}) "
         f"GROUP BY ALL ORDER BY mes"

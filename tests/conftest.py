@@ -47,13 +47,38 @@ def guarda_extracao_sem_residuo(
 
 @pytest.fixture
 def sem_contratos(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Roda o teste sem os DataContracts.
+    """Roda o teste com um contrato permissivo no lugar dos contratos reais.
 
-    O contrato é erro do arquivo. Os testes de mecânica (convert, lake, extração)
-    usam CSVs sintéticos de poucas colunas, fora dos contratos; em vez de montar as
-    dezenas de colunas reais, eles pedem esta fixture (``@pytest.mark.usefixtures``).
-    Os testes do contrato em si ficam em ``test_contrato_erro.py``, com os reais.
+    Os testes de mecânica (convert, lake, extração) usam CSVs sintéticos de poucas
+    colunas, fora dos contratos. Em vez de montar as dezenas de colunas reais, eles
+    pedem esta fixture (``@pytest.mark.usefixtures``): o contrato de cada dataset
+    passa a ter uma coluna de texto opcional e ``colunas_extras =
+    "manter_normalizada"``, de modo que as colunas do arquivo sintético entram como
+    texto. Os testes dos contratos reais ficam em ``test_lake_tipado.py`` e
+    ``test_contrato_erro.py``.
     """
-    from anac_fetcher import wrangling
+    from functools import cache
 
+    from quantilica.analytics.schema import DataContract
+
+    from anac_fetcher import lake, wrangling
+
+    @cache
+    def permissivo(dataset_id: str) -> DataContract:
+        return DataContract.from_toml(
+            f"""
+[dataset]
+id = "{dataset_id}"
+contract_version = 2
+colunas_extras = "manter_normalizada"
+
+[[coluna]]
+nome = "coluna_de_teste"
+nome_na_fonte = ["coluna_de_teste"]
+tipo = "string"
+descricao = "Coluna só para o contrato permissivo dos testes."
+"""
+        )
+
+    monkeypatch.setattr(lake, "contrato", permissivo)
     monkeypatch.setattr(wrangling, "CONTRACTS", {})

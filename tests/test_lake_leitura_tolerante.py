@@ -34,7 +34,11 @@ def test_linhas_largas_convertem_com_colunas_a_mais_e_aviso(
     assert (result.converted, result.errors) == (1, [])
     assert any("1 de 300 linhas" in r.getMessage() for r in caplog.records)
     df = pl.read_parquet(next(lake.rglob("*.parquet")))
-    assert df.columns[:3] == ["a", "b", "coluna_3"]
+    assert [c for c in df.columns if c != "coluna_de_teste"][:3] == [
+        "a",
+        "b",
+        "coluna_3",
+    ]
     assert df.height == 300
     assert df["coluna_3"].drop_nulls().to_list() == ["3"]
 

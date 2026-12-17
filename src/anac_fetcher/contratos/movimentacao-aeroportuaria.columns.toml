@@ -1,0 +1,184 @@
+# Contrato de colunas do dataset anac/movimentacao-aeroportuaria.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# Os arquivos mensais têm as 26 colunas em ordens diferentes; ANO e MES são as partições (`ano=`/`mes=`) e não entram no Parquet.
+
+[dataset]
+id = "movimentacao-aeroportuaria"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_icao_aeroporto"
+nome_na_fonte = ["NR_AEROPORTO_REFERENCIA"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código ICAO do aeroporto de referência dos dados (`SBAR`)."
+
+[[coluna]]
+nome = "tipo_movimento"
+nome_na_fonte = ["NR_MOVIMENTO_TIPO"]
+tipo = "string"
+obrigatoria = true
+descricao = "Tipo do movimento: `P` (pouso) ou `D` (decolagem)."
+
+[[coluna]]
+nome = "marca_aeronave"
+nome_na_fonte = ["NR_AERONAVE_MARCAS"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Marcas de nacionalidade e matrícula da aeronave, sem o hífen (`PSADD`). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_tipo_aeronave"
+nome_na_fonte = ["NR_AERONAVE_TIPO"]
+tipo = "string"
+sentinelas = ["null", "NULL"]
+descricao = "Código ICAO do modelo da aeronave (`E295`). Os textos `null` e `NULL` da fonte viram valor ausente."
+
+[[coluna]]
+nome = "codigo_operador_aeronave"
+nome_na_fonte = ["NR_AERONAVE_OPERADOR"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Código ICAO do operador da aeronave (`AZU`), ou `GERAL` quando o movimento não é de aviação comercial. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_icao_outro_aeroporto"
+nome_na_fonte = ["NR_VOO_OUTRO_AEROPORTO"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Código ICAO do aeroporto de destino (na decolagem) ou de origem (no pouso). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "numero_voo"
+nome_na_fonte = ["NR_VOO_NUMERO"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Número do voo (registro de voo) do movimento. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_tipo_servico"
+nome_na_fonte = ["NR_SERVICE_TYPE"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Código do tipo de serviço, como definido pela IATA (regular, fretamento, táxi aéreo, aviação geral, militar...). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_natureza_operacao"
+nome_na_fonte = ["NR_NATUREZA"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Natureza da operação: `D` (doméstica) ou `I` (internacional); a fonte traz também outras letras. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "data_prevista"
+nome_na_fonte = ["DT_PREVISTO"]
+tipo = "date"
+formato = "ymd"
+sentinelas = ["null"]
+descricao = "Data prevista do movimento (registro de voo). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "hora_prevista"
+nome_na_fonte = ["HH_PREVISTO"]
+tipo = "time"
+formato = "hms"
+sentinelas = ["null"]
+descricao = "Hora prevista do movimento (registro de voo). A ANAC não informa o fuso do horário."
+
+[[coluna]]
+nome = "data_calco"
+nome_na_fonte = ["DT_CALCO"]
+tipo = "date"
+formato = "ymd"
+sentinelas = ["null"]
+descricao = "Data efetiva do calço (pouso) ou do descalço (decolagem) da aeronave."
+
+[[coluna]]
+nome = "hora_calco"
+nome_na_fonte = ["HH_CALCO"]
+tipo = "time"
+formato = "hms"
+sentinelas = ["null"]
+descricao = "Hora efetiva do calço (pouso) ou do descalço (decolagem). A ANAC não informa o fuso do horário."
+
+[[coluna]]
+nome = "data_toque"
+nome_na_fonte = ["DT_TOQUE"]
+tipo = "date"
+formato = "ymd"
+sentinelas = ["null"]
+descricao = "Data efetiva do pouso ou da decolagem, pelo critério de toque de rodas na pista. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "hora_toque"
+nome_na_fonte = ["HH_TOQUE"]
+tipo = "time"
+formato = "hms"
+sentinelas = ["null"]
+descricao = "Hora efetiva do pouso ou da decolagem, pelo critério de toque de rodas na pista. A ANAC não informa o fuso do horário."
+
+[[coluna]]
+nome = "identificacao_cabeceira"
+nome_na_fonte = ["NR_CABECEIRA"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Identificador da cabeceira de pista usada no movimento (`12`, `06`); os zeros à esquerda são parte do valor. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "identificacao_box"
+nome_na_fonte = ["NR_BOX"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Identificador da posição de pátio do calço ou do descalço. `N/A` (não se aplica) fica como a fonte publica; o texto `null` vira valor ausente."
+
+[[coluna]]
+nome = "codigo_ponte_conector_remoto"
+nome_na_fonte = ["NR_PONTE_CONECTOR_REMOTO"]
+tipo = "string"
+descricao = "Tipo de instrumento de embarque e desembarque: 1 a 4 (ponte, conector, remoto...) ou 0, como a ANAC publica."
+
+[[coluna]]
+nome = "identificacao_terminal"
+nome_na_fonte = ["NR_TERMINAL"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Identificador do terminal de passageiros usado (`1`, `T1`, `A`, `TPS`). `N/A` (não se aplica) fica como a fonte publica; o texto `null` vira valor ausente."
+
+[[coluna]]
+nome = "quantidade_passageiros_locais"
+nome_na_fonte = ["QT_PAX_LOCAL"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Passageiros embarcados com origem no aeroporto (decolagem) ou desembarcados com destino nele (pouso)."
+
+[[coluna]]
+nome = "quantidade_passageiros_conexao_domestica"
+nome_na_fonte = ["QT_PAX_CONEXAO_DOMESTICO"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Passageiros embarcados vindos de conexão doméstica (decolagem) ou desembarcados para conexão doméstica (pouso)."
+
+[[coluna]]
+nome = "quantidade_passageiros_conexao_internacional"
+nome_na_fonte = ["QT_PAX_CONEXAO_INTERNACIONAL"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Passageiros embarcados vindos de conexão internacional (decolagem) ou desembarcados para conexão internacional (pouso)."
+
+[[coluna]]
+nome = "quantidade_correio_kg"
+nome_na_fonte = ["QT_CORREIO"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Correspondências e objetos postais embarcados (decolagem) ou desembarcados (pouso), em quilogramas."
+unidade = "kg"
+
+[[coluna]]
+nome = "quantidade_carga_kg"
+nome_na_fonte = ["QT_CARGA"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Carga embarcada (decolagem) ou desembarcada (pouso), em quilogramas, sem correio, provisões de bordo nem bagagem."
+unidade = "kg"

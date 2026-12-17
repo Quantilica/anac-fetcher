@@ -59,7 +59,9 @@ def _csv(anexo: str, mes: str, n: int, colunas: list[str]) -> bytes:
     for i in range(n):
         campos = []
         for j, nome in enumerate(colunas):
-            if "Percentuais" in nome:
+            if nome == "Etapas_Previstas":
+                campos.append(str(i + 1))
+            elif "Percentuais" in nome:
                 campos.append(f"{(i * 7 + j) % 100},{(i * 13 + j) % 10000:04d}")
             elif (i + j) % 4 == 0:
                 campos.append(_ESPECIAIS[(i + j) % len(_ESPECIAIS)])
@@ -110,12 +112,19 @@ def build_raw(root: Path) -> dict[str, Path]:
     vra = root / _GROUP_DIRS["vra"]
     vra.mkdir(parents=True)
     (vra / "vra_2026-10@20261101.csv").write_text(
-        "Empresa;Numero do Voo\nLATAM;1234\nAZUL;99\n", encoding="utf-8"
+        "ICAO Empresa Aérea;Número Voo;Código Autorização (DI);Código Tipo Linha;"
+        "ICAO Aeródromo Origem;ICAO Aeródromo Destino;Partida Prevista;Partida Real;"
+        "Chegada Prevista;Chegada Real;Situação Voo;Código Justificativa\n"
+        "TAM;1234;0;N;SBGR;SBSP;2026-10-05 10:00:00;2026-10-05 10:05:00;"
+        "2026-10-05 11:00:00;2026-10-05 11:02:00;REALIZADO;N/A\n"
+        "AZU;0099;0;N;SBKP;SBRJ;2026-10-06 08:00:00;null;"
+        "2026-10-06 09:00:00;null;CANCELADO;N/A\n",
+        encoding="utf-8",
     )
     rab = root / _GROUP_DIRS["rab"]
     rab.mkdir(parents=True)
     (rab / "rab_dados@20261101.csv").write_text(
-        "Marca;Modelo\nPT-ABC;PA-28\n", encoding="utf-8"
+        "MARCA;DS_MODELO\nPTABC;PA-28\n", encoding="utf-8"
     )
     return feitos
 

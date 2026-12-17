@@ -31,7 +31,13 @@ from anac_fetcher.reader import parse_filename  # noqa: E402
 from anac_fetcher.storage import _GROUP_DIRS  # noqa: E402
 from anac_fetcher.wrangling import spec_for  # noqa: E402
 
-from .lake_fixtures import BASE, arquivos_por_mes, build_raw, snapshot  # noqa: E402
+from .lake_fixtures import (  # noqa: E402
+    BASE,
+    COLUNAS,
+    arquivos_por_mes,
+    build_raw,
+    snapshot,
+)
 
 DATASET = "atrasos-cancelamentos"
 
@@ -71,7 +77,6 @@ def raw(tmp_path: Path) -> Path:
     return tmp_path / "raw"
 
 
-@pytest.mark.usefixtures("sem_contratos")
 def test_um_parquet_por_anexo_e_mes_e_o_sem_sufixo_nao_vira_tabela(
     raw: Path, tmp_path: Path
 ) -> None:
@@ -104,7 +109,7 @@ def test_um_parquet_por_anexo_e_mes_e_o_sem_sufixo_nao_vira_tabela(
     meta = pq.ParquetFile(arquivo).metadata.metadata
     membros = json.loads(meta[META_MEMBERS.encode()])
     assert list(membros) == ["atrasos-cancelamentos_2026-09_anexo-i"]
-    assert membros[list(membros)[0]]["converter_version"] == "1"
+    assert membros[list(membros)[0]]["converter_version"] == "2"
 
 
 def test_anexos_de_esquemas_diferentes_nao_sao_juntados(
@@ -118,13 +123,13 @@ def test_anexos_de_esquemas_diferentes_nao_sao_juntados(
         for p in pasta.glob("*.parquet")
     }  # -1: _origem
     assert colunas == {
+        # o contrato é um só: a coluna que o anexo não traz fica nula, com o tipo
         "anexo-i.parquet": 10,
-        "anexo-ii.parquet": 9,
-        "anexo-iii.parquet": 8,
+        "anexo-ii.parquet": 10,
+        "anexo-iii.parquet": 10,
     }
 
 
-@pytest.mark.usefixtures("sem_contratos")
 def test_segunda_execucao_pula_tudo_sem_reescrever_nem_ler(
     raw: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -146,7 +151,6 @@ def test_segunda_execucao_pula_tudo_sem_reescrever_nem_ler(
     } == antes
 
 
-@pytest.mark.usefixtures("sem_contratos")
 def test_anexo_alterado_reescreve_so_o_seu_mes(raw: Path, tmp_path: Path) -> None:
     lake = tmp_path / "lake"
     converter.convert(raw, lake)
@@ -170,7 +174,6 @@ def test_anexo_alterado_reescreve_so_o_seu_mes(raw: Path, tmp_path: Path) -> Non
     assert por_origem["atrasos-cancelamentos_2026-10_anexo-ii"] == 1
 
 
-@pytest.mark.usefixtures("sem_contratos")
 def test_migracao_remove_os_parquets_antigos_inclusive_a_copia_sem_sufixo(
     raw: Path, tmp_path: Path
 ) -> None:
@@ -187,11 +190,12 @@ def test_migracao_remove_os_parquets_antigos_inclusive_a_copia_sem_sufixo(
     nomes = [p.name for p in _parquets(lake) if DATASET in p.parts]
     assert len(nomes) == 7 and all("_2026-" not in n for n in nomes)
     depois = snapshot(lake)
-    # Nenhuma linha duplicada: cada anexo tem as linhas de antes, e as cópias
-    # sem sufixo (idênticas a um anexo) deixaram de existir.
+    # Nenhuma linha duplicada: cada anexo tem as linhas de antes (os tipos e os nomes
+    # das colunas mudam com o contrato), e as cópias sem sufixo (idênticas a um
+    # anexo) deixaram de existir.
     for chave, dados in depois.items():
         if chave.startswith(DATASET):
-            assert dados == antes[chave], chave
+            assert dados["linhas"] == antes[chave]["linhas"], chave
     sobrou = sorted(set(antes) - set(depois))
     assert sobrou == [
         f"{DATASET}/2026/09/{BASE}_2026-09",
@@ -207,11 +211,14 @@ def _sem_sufixo_diferente(raw: Path) -> Path:
     """Arquivo sem sufixo em 2026-08 (que tem o Anexo III) que não copia o anexo."""
     pasta = raw / _GROUP_DIRS[DATASET]
     antigo = pasta / "atrasos-cancelamentos_2026-08@20261001.csv"
-    antigo.write_text("A;B\n1;2\n", encoding="utf-8")
+    antigo.write_text(
+        ";".join(COLUNAS["iii"])
+        + "\nSBGR;GUARULHOS(SP, BRASIL);SBSP;CONGONHAS(SP, BRASIL);1;0;0;0\n",
+        encoding="utf-8",
+    )
     return antigo
 
 
-@pytest.mark.usefixtures("sem_contratos")
 def test_sem_sufixo_que_nao_copia_anexo_num_mes_com_anexos_e_superado(
     raw: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -235,7 +242,6 @@ def test_sem_sufixo_que_nao_copia_anexo_num_mes_com_anexos_e_superado(
     assert itens[antigo.name].dataset is None
 
 
-@pytest.mark.usefixtures("sem_contratos")
 def test_auditoria_nao_acusa_o_sem_sufixo_superado(raw: Path, tmp_path: Path) -> None:
     entrada = tmp_path / "entrada"
     shutil.copytree(raw, entrada / SOURCE_ID)
@@ -251,13 +257,14 @@ def test_auditoria_nao_acusa_o_sem_sufixo_superado(raw: Path, tmp_path: Path) ->
     assert not [f for f in report.findings if f.category == "sem_parquet"]
 
 
-@pytest.mark.usefixtures("sem_contratos")
 def test_sem_sufixo_num_mes_sem_anexos_e_tabela_propria(
     raw: Path, tmp_path: Path
 ) -> None:
     pasta = raw / _GROUP_DIRS[DATASET]
     (pasta / "atrasos-cancelamentos_2026-07@20261001.csv").write_text(
-        "A;B\n1;2\n", encoding="utf-8"
+        ";".join(COLUNAS["iii"])
+        + "\nSBGR;GUARULHOS(SP, BRASIL);SBSP;CONGONHAS(SP, BRASIL);1;0;0;0\n",
+        encoding="utf-8",
     )
 
     res = converter.convert(raw, tmp_path / "lake")
@@ -374,7 +381,6 @@ def test_fold_twins_so_dobra_copia_exata_de_anexo_da_mesma_particao(
     assert fold_twins(routed)[1] == []
 
 
-@pytest.mark.usefixtures("sem_contratos")
 def test_auditoria_do_lake_agrupado_e_do_migrado(raw: Path, tmp_path: Path) -> None:
     for migrado in (False, True):
         base = tmp_path / ("m" if migrado else "n")
@@ -392,7 +398,6 @@ def test_auditoria_do_lake_agrupado_e_do_migrado(raw: Path, tmp_path: Path) -> N
         assert report.ok, report.to_text()
 
 
-@pytest.mark.usefixtures("sem_contratos")
 def test_anexos_da_conversao_dividem_uma_conexao_duckdb_por_dataset(
     raw: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

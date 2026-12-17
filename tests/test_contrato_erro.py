@@ -21,6 +21,12 @@ from anac_fetcher.wrangling import (  # noqa: E402
 
 COLUNAS_VRA = [f.name for f in CONTRACTS["vra"].fields]
 BOM = ";".join(COLUNAS_VRA) + "\n" + ";".join(["1"] * len(COLUNAS_VRA)) + "\n"
+# Um mês válido pelo contrato tipado do lake (datas em UTC-3, voo realizado).
+BOM_TIPADO = (
+    ";".join(COLUNAS_VRA)
+    + "\nTAM;1234;0;N;SBGR;SBSP;2024-06-05 10:00:00;2024-06-05 10:05:00;"
+    "2024-06-05 11:00:00;2024-06-05 11:02:00;REALIZADO;N/A\n"
+)
 RUIM = "Empresa;Numero do Voo\nLATAM;1234\n"
 
 
@@ -70,7 +76,7 @@ def test_convert_group_converte_os_bons_e_levanta_no_fim(tmp_path: Path) -> None
 def test_lake_contrato_que_falha_e_erro_no_convert_result(tmp_path: Path) -> None:
     raw = _bruto(
         tmp_path,
-        {"vra_2024-05@20240601.csv": RUIM, "vra_2024-06@20240701.csv": BOM},
+        {"vra_2024-05@20240601.csv": RUIM, "vra_2024-06@20240701.csv": BOM_TIPADO},
     )
     lake = tmp_path / "lake"
     result = converter.convert(raw, lake, datasets=["vra"])
@@ -78,5 +84,5 @@ def test_lake_contrato_que_falha_e_erro_no_convert_result(tmp_path: Path) -> Non
     assert len(result.errors) == 1
     erro = result.errors[0]
     assert "vra_2024-05@20240601.csv" in erro
-    assert "colunas esperadas" in erro and "colunas encontradas" in erro
+    assert "colunas da fonte que o contrato 'vra' não declara" in erro
     assert "Numero do Voo" in erro

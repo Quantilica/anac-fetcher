@@ -1,0 +1,84 @@
+# Contrato de colunas do dataset anac/atrasos-cancelamentos.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# Um arquivo por mês e por anexo: o anexo I traz as 10 colunas (voo a voo), o II omite `N_Voo` e o III também `Empresa_Aerea`; as colunas que o anexo não traz ficam ausentes. Os anexos nunca se misturam em um Parquet.
+
+[dataset]
+id = "atrasos-cancelamentos"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "descricao_empresa"
+nome_na_fonte = ["Empresa_Aerea"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Empresa aérea: sigla OACI seguida do nome (`AZU - AZUL LINHAS AÉREAS BRASILEIRAS S/A`); só os anexos I e II a trazem. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "numero_voo"
+nome_na_fonte = ["N_Voo"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Número do voo, como texto: os zeros à esquerda são parte do valor; só o anexo I o traz."
+
+[[coluna]]
+nome = "codigo_icao_origem"
+nome_na_fonte = ["Aeroporto_Origem_Designador_OACI"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Sigla OACI (código ICAO) do aeroporto de origem (`SBGR`)."
+
+[[coluna]]
+nome = "descricao_aeroporto_origem"
+nome_na_fonte = ["Aeroporto_Origem_Nome_UF_Pais"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Nome do aeroporto de origem com a UF e o país (`CONGONHAS(SP, BRASIL)`), em um só texto. Sem valor quando vem vazio."
+
+[[coluna]]
+nome = "codigo_icao_destino"
+nome_na_fonte = ["Aeroporto_Destino_Designador_OACI"]
+tipo = "string"
+sentinelas = [""]
+chave_cruzamento = true
+descricao = "Sigla OACI (código ICAO) do aeroporto de destino (`SBGR`). Sem valor quando vem vazio."
+
+[[coluna]]
+nome = "descricao_aeroporto_destino"
+nome_na_fonte = ["Aeroporto_Destino_Nome_UF_Pais"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Nome do aeroporto de destino com a UF e o país, em um só texto. Sem valor quando vem vazio."
+
+[[coluna]]
+nome = "quantidade_etapas_previstas"
+nome_na_fonte = ["Etapas_Previstas"]
+tipo = "int32"
+descricao = "Etapas previstas no mês."
+unidade = "etapas"
+
+[[coluna]]
+nome = "percentual_cancelamentos"
+nome_na_fonte = ["Percentuais_de_Cancelamentos"]
+tipo = "float64"
+separador_decimal = "ambos"
+descricao = "Percentual de etapas canceladas em relação às etapas previstas. O separador decimal (vírgula ou ponto) varia entre linhas e arquivos."
+unidade = "%"
+
+[[coluna]]
+nome = "percentual_atrasos_acima_30_minutos"
+nome_na_fonte = ["Percentuais_de_Atrasos_superiores_a_30_minutos"]
+tipo = "float64"
+sentinelas = ["#DIV/0"]
+separador_decimal = "ambos"
+descricao = "Percentual de atrasos superiores a 30 minutos em relação às etapas realizadas. Sem valor quando a fonte deixa o campo vazio ou grava o erro de planilha `#DIV/0` (divisão por zero)."
+unidade = "%"
+
+[[coluna]]
+nome = "percentual_atrasos_acima_60_minutos"
+nome_na_fonte = ["Percentuais_de_Atrasos_superiores_a_60_minutos"]
+tipo = "float64"
+sentinelas = ["#DIV/0"]
+separador_decimal = "ambos"
+descricao = "Percentual de atrasos superiores a 60 minutos em relação às etapas realizadas. Sem valor quando a fonte deixa o campo vazio ou grava o erro de planilha `#DIV/0` (divisão por zero)."
+unidade = "%"

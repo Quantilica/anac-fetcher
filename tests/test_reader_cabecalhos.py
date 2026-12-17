@@ -92,5 +92,7 @@ def test_lake_converte_o_json_dos_aerodromos_sem_cabecalho(tmp_path: Path) -> No
     parquets = list((lake / "anac" / "aero-pistas-pouso").rglob("*.parquet"))
     assert len(parquets) == 1
     names = pl.read_parquet(parquets[0]).columns
-    assert set(names) == {"MCDA", "id_aerodromo", "id_pista"}
+    # o contrato dá o nome e o tipo de cada coluna; as que o JSON não traz ficam nulas
+    assert {"mcda", "codigo_aerodromo", "codigo_pista"} <= set(names)
+    assert pl.read_parquet(parquets[0])["codigo_aerodromo"].to_list() == ["700", "2982"]
     assert _valid(names)

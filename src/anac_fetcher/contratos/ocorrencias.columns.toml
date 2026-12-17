@@ -1,0 +1,332 @@
+# Contrato de colunas do dataset anac/ocorrencias.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# O CENIPA/ANAC publica o texto `null` no lugar do campo vazio; ele é declarado como valor ausente em cada coluna em que aparece.
+
+[dataset]
+id = "ocorrencias"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "numero_ocorrencia"
+nome_na_fonte = ["Numero_da_Ocorrencia"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Número da ocorrência aeronáutica no CENIPA."
+
+[[coluna]]
+nome = "numero_ficha"
+nome_na_fonte = ["Numero_da_Ficha"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Número da ficha cadastrada pelo CENIPA para a ocorrência (`A-100/CENIPA/2019`). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "nome_operador_padronizado"
+nome_na_fonte = ["Operador_Padronizado"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Nome do operador (empresa) responsável pela aeronave na época da ocorrência, padronizado pelo CENIPA. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "classificacao_ocorrencia"
+nome_na_fonte = ["Classificacao_da_Ocorrencia"]
+tipo = "string"
+descricao = "Classificação da ocorrência aeronáutica: `Acidente` ou `Incidente Grave`."
+
+[[coluna]]
+nome = "data_ocorrencia"
+nome_na_fonte = ["Data_da_Ocorrencia"]
+tipo = "date"
+formato = "ymd"
+obrigatoria = true
+descricao = "Data da ocorrência, em UTC."
+
+[[coluna]]
+nome = "hora_ocorrencia"
+nome_na_fonte = ["Hora_da_Ocorrencia"]
+tipo = "time"
+formato = "hms_ou_hm"
+sentinelas = ["null"]
+descricao = "Hora da ocorrência, em UTC; parte das horas vem sem os segundos (`14:30`)."
+
+[[coluna]]
+nome = "nome_municipio"
+nome_na_fonte = ["Municipio"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Município do local da ocorrência, quando se aplica. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "sigla_uf"
+nome_na_fonte = ["UF"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Sigla da UF do local da ocorrência, quando se aplica; também traz `Indeterminado` em 655 registros. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "nome_regiao"
+nome_na_fonte = ["Regiao"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Região do país da UF do local da ocorrência (`Sudeste`, `Centro-Oeste`...). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "descricao_tipo_ocorrencia"
+nome_na_fonte = ["Descricao_do_Tipo"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Descrição do tipo da ocorrência. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_icao_aerodromo"
+nome_na_fonte = ["ICAO"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Código ICAO do aeródromo onde houve a ocorrência; também traz `Fora de Aeródromo`, `Aeródromo não cadastrado` e `APUA` (área de pouso utilizada em operação aeroagrícola). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "latitude"
+nome_na_fonte = ["Latitude"]
+tipo = "float64"
+sentinelas = ["null"]
+separador_decimal = ","
+descricao = "Latitude do local da ocorrência, em graus decimais; alguns valores vêm fora do intervalo de -90 a 90 (por exemplo `-121202`), como a fonte os publica."
+unidade = "graus"
+
+[[coluna]]
+nome = "longitude"
+nome_na_fonte = ["Longitude"]
+tipo = "float64"
+sentinelas = ["null"]
+separador_decimal = ","
+descricao = "Longitude do local da ocorrência, em graus decimais; alguns valores vêm fora do intervalo de -180 a 180, como a fonte os publica."
+unidade = "graus"
+
+[[coluna]]
+nome = "tipo_aerodromo"
+nome_na_fonte = ["Tipo_de_Aerodromo"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Tipo do aeródromo da ocorrência, quando se aplica (`Público`, `Privado`, `APUA`, `Aeródromo Militar`). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "descricao_historico"
+nome_na_fonte = ["Historico"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Texto livre que descreve a ocorrência. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "marca_aeronave"
+nome_na_fonte = ["Matricula"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Matrícula (marca) da aeronave da ocorrência, sem o hífen (`PPGOB`); `*****` quando a fonte omite."
+
+[[coluna]]
+nome = "categoria_aeronave"
+nome_na_fonte = ["Categoria_da_Aeronave"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Categoria da aeronave da ocorrência. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "nome_operador"
+nome_na_fonte = ["Operador"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Operador da aeronave da ocorrência, como o CENIPA publica. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "tipo_ocorrencia_adrep"
+nome_na_fonte = ["Tipo_de_Ocorrencia"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Tipo da ocorrência pela taxonomia ADREP (sigla de três a sete letras). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "fase_operacao"
+nome_na_fonte = ["Fase_da_Operacao"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Fase da operação da aeronave no momento da ocorrência (`Pouso`, `Decolagem`, `Em rota`...). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "tipo_operacao"
+nome_na_fonte = ["Operacao"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Tipo de operação da aeronave no momento da ocorrência (`Voo Privado`, `Operação Agrícola`...). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "descricao_danos_aeronave"
+nome_na_fonte = ["Danos_a_Aeronave"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Danos à aeronave (`Substancial`, `Leve`, `Destruída`, `Nenhum`, `Desconhecida`). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_icao_aerodromo_destino"
+nome_na_fonte = ["Aerodromo_de_Destino"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Indicador de localidade ICAO do aeródromo de destino da aeronave; `XXXX`, `ZZZZ`, `****` e `NI` são marcadores da fonte e ficam como vieram. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_icao_aerodromo_origem"
+nome_na_fonte = ["Aerodromo_de_Origem"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Indicador de localidade ICAO do aeródromo de origem da aeronave; `XXXX`, `ZZZZ`, `****` e `NI` são marcadores da fonte e ficam como vieram. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "quantidade_tripulantes_fatais"
+nome_na_fonte = ["Lesoes_Fatais_Tripulantes"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Número de tripulantes com lesões fatais."
+
+[[coluna]]
+nome = "quantidade_passageiros_fatais"
+nome_na_fonte = ["Lesoes_Fatais_Passageiros"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Número de passageiros com lesões fatais."
+
+[[coluna]]
+nome = "quantidade_terceiros_fatais"
+nome_na_fonte = ["Lesoes_Fatais_Terceiros"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Número de terceiros com lesões fatais causadas pela aeronave."
+
+[[coluna]]
+nome = "quantidade_tripulantes_graves"
+nome_na_fonte = ["Lesoes_Graves_Tripulantes"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Número de tripulantes com lesões graves."
+
+[[coluna]]
+nome = "quantidade_passageiros_graves"
+nome_na_fonte = ["Lesoes_Graves_Passageiros"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Número de passageiros com lesões graves."
+
+[[coluna]]
+nome = "quantidade_terceiros_graves"
+nome_na_fonte = ["Lesoes_Graves_Terceiros"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Número de terceiros com lesões graves causadas pela aeronave."
+
+[[coluna]]
+nome = "quantidade_tripulantes_leves"
+nome_na_fonte = ["Lesoes_Leves_Tripulantes"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Número de tripulantes com lesões leves."
+
+[[coluna]]
+nome = "quantidade_passageiros_leves"
+nome_na_fonte = ["Lesoes_Leves_Passageiros"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Número de passageiros com lesões leves."
+
+[[coluna]]
+nome = "quantidade_terceiros_leves"
+nome_na_fonte = ["Lesoes_Leves_Terceiros"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Número de terceiros com lesões leves causadas pela aeronave."
+
+[[coluna]]
+nome = "quantidade_tripulantes_ilesos"
+nome_na_fonte = ["Ilesos_Tripulantes"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Número de tripulantes ilesos."
+
+[[coluna]]
+nome = "quantidade_passageiros_ilesos"
+nome_na_fonte = ["Ilesos_Passageiros"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Número de passageiros ilesos."
+
+[[coluna]]
+nome = "quantidade_tripulantes_lesao_desconhecida"
+nome_na_fonte = ["Lesoes_Desconhecidas_Tripulantes"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Número de tripulantes com lesão de gravidade desconhecida."
+
+[[coluna]]
+nome = "quantidade_passageiros_lesao_desconhecida"
+nome_na_fonte = ["Lesoes_Desconhecidas_Passageiros"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Número de passageiros com lesão de gravidade desconhecida."
+
+[[coluna]]
+nome = "quantidade_terceiros_lesao_desconhecida"
+nome_na_fonte = ["Lesoes_Desconhecidas_Terceiros"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Número de terceiros com lesão de gravidade desconhecida."
+
+[[coluna]]
+nome = "modelo_aeronave"
+nome_na_fonte = ["Modelo"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Modelo da aeronave (`EMB-202`). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_cls"
+nome_na_fonte = ["CLS"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Código que identifica o tipo da aeronave (`L1P`: avião monomotor a pistão...). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_tipo_icao"
+nome_na_fonte = ["Tipo_ICAO"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Código ICAO do tipo da aeronave (`PA34`); `ZZZZ` quando não há código. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "peso_maximo_decolagem_kg"
+nome_na_fonte = ["PMD"]
+tipo = "float64"
+sentinelas = ["null"]
+separador_decimal = "."
+descricao = "Peso máximo de decolagem da aeronave, em quilogramas; valores inteiros na fonte."
+unidade = "kg"
+
+[[coluna]]
+nome = "quantidade_assentos"
+nome_na_fonte = ["Numero_de_Assentos"]
+tipo = "int32"
+sentinelas = ["null"]
+descricao = "Quantidade de assentos da aeronave."
+
+[[coluna]]
+nome = "nome_fabricante"
+nome_na_fonte = ["Nome_do_Fabricante"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Nome do fabricante da aeronave. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "considerada_no_psso"
+nome_na_fonte = ["PSSO"]
+tipo = "bool"
+verdadeiro = ["verdadeiro"]
+falso = ["falso"]
+descricao = "Indica se a ocorrência entra nos indicadores do Programa de Supervisão da Segurança Operacional (PSSO) da ANAC."

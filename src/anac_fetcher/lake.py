@@ -705,34 +705,37 @@ def _membro(
     *,
     key: str | None = None,
 ) -> GroupMember:
-    """O membro de um grupo com os dados já tipados pelo contrato do dataset.
+    """O membro de um grupo, cujos dados saem tipados pelo contrato do dataset.
 
     ``leitura`` devolve o arquivo como texto (:func:`_read_table`); o contrato casa os
-    cabeçalhos, converte os tipos e conta o que virou nulo por falha de cast.
+    cabeçalhos, converte os tipos e conta o que virou nulo por falha de cast. A
+    leitura só roda para o membro que o ``write_group`` precisa regravar (um membro
+    em dia no Parquet do mês não é lido). Como a contagem das falhas só existe depois
+    da leitura, o membro leva os dicionários que a função de dados preenche; o
+    ``write_group`` os lê ao montar a entrada do membro, depois de chamá-la.
     """
-    conformado = conformar(dataset_id, leitura(), part_keys)
+    cast_nulls: dict[str, int] = {}
+    cast_report: dict[str, Any] = {}
+    missing: list[str] = []
+
+    def dados() -> pl.DataFrame:
+        conformado = conformar(dataset_id, leitura(), part_keys)
+        cast_nulls.update(conformado.cast_nulls)
+        cast_report.update(conformado.cast_report)
+        missing.extend(conformado.missing)
+        data = conformado.data
+        assert isinstance(data, pl.DataFrame)
+        return data
+
     return GroupMember(
         raw_file,
-        conformado.data,
+        dados,
         key=key,
         sha256=digest,
         contract=contrato(dataset_id),
-        cast_nulls=conformado.cast_nulls,
-        cast_report=conformado.cast_report,
-        missing_columns=conformado.missing,
-    )
-
-
-def _membro_leve(
-    dataset_id: str, raw_file: Path, digest: str, *, key: str | None = None
-) -> GroupMember:
-    """Um membro sem dados, só para conferir se o grupo está em dia (sem ler nada)."""
-    return GroupMember(
-        raw_file,
-        pl.DataFrame(),
-        key=key,
-        sha256=digest,
-        contract=contrato(dataset_id),
+        cast_nulls=cast_nulls,
+        cast_report=cast_report,
+        missing_columns=missing,
     )
 
 
@@ -973,44 +976,33 @@ class LakeConverter:
                 writer = writers[writer_key]
                 periodo = "".join(primeiro.partition_values.values())
                 group_key = f"{primeiro.dataset_id}_{periodo}"
-                leves: list[tuple[Routed, str]] = []
+                membros: list[GroupMember] = []
                 for item in sorted(itens, key=lambda i: i.path):
                     try:
                         digest = item.sha256 or sha256_file(item.path)
                     except OSError as exc:
                         result.errors.append(f"{item.path.name}: {exc}")
                         continue
-                    leves.append((item, digest))
-                if not leves:
-                    continue
-                options = {"partitions": primeiro.partition_values, **_versoes(group)}
-                try:
-                    # Antes de ler qualquer CSV: o mês que já está no lake com os mesmos
-                    # brutos e o mesmo contrato é pulado sem tipar nada.
-                    current = writer.is_current_group(
-                        group_key,
-                        [_membro_leve(group, i.path, d) for i, d in leves],
-                        **options,
-                    )
-                    if current:
-                        result.skipped += len(leves)
-                        continue
-                    membros = [
+                    membros.append(
                         _membro(
                             group,
-                            i.path,
-                            d,
-                            lambda i=i: _read_table(
+                            item.path,
+                            digest,
+                            lambda i=item: _read_table(
                                 group,
                                 spec,
                                 i.path,
                                 i.partition_keys,
                                 i.partition_values,
                             ),
-                            i.partition_keys,
+                            item.partition_keys,
                         )
-                        for i, d in leves
-                    ]
+                    )
+                if not membros:
+                    continue
+                options = {"partitions": primeiro.partition_values, **_versoes(group)}
+                try:
+                    current = writer.is_current_group(group_key, membros, **options)
                     written = writer.write_group(
                         group_key,
                         membros,
@@ -1020,8 +1012,8 @@ class LakeConverter:
                 except Exception as exc:
                     result.errors.append(f"{group_key}: {_uma_linha(exc)}")
                     continue
-                if written.status == "skipped":
-                    result.skipped += len(leves)
+                if current or written.status == "skipped":
+                    result.skipped += len(membros)
                 else:
                     result.converted += len(written.written)
                     result.skipped += len(written.kept)
@@ -1097,30 +1089,23 @@ class LakeConverter:
                         (folder, meta, set()),
                     )[2].add(digest)
 
+                member = _membro(
+                    group,
+                    raw_file,
+                    digest,
+                    lambda raw_file=raw_file, item=item: _read_table(
+                        group,
+                        spec,
+                        raw_file,
+                        item.partition_keys,
+                        item.partition_values,
+                    ),
+                    item.partition_keys,
+                )
                 options = {"partitions": item.partition_values, **_versoes(group)}
                 try:
                     # Sem decodificar nada quando o mês já está no lake.
-                    current = writer.is_current_group(
-                        group_key,
-                        [_membro_leve(group, raw_file, digest)],
-                        **options,
-                    )
-                    if current:
-                        member = _membro_leve(group, raw_file, digest)
-                    else:
-                        member = _membro(
-                            group,
-                            raw_file,
-                            digest,
-                            lambda raw_file=raw_file, item=item: _read_table(
-                                group,
-                                spec,
-                                raw_file,
-                                item.partition_keys,
-                                item.partition_values,
-                            ),
-                            item.partition_keys,
-                        )
+                    current = writer.is_current_group(group_key, [member], **options)
                     written = writer.write_group(
                         group_key,
                         [member],

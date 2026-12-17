@@ -1,0 +1,93 @@
+# Contrato de colunas do dataset anac/vra.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# A fonte grava as datas como `dd/mm/aaaa hh:mm` nos meses antigos e como `aaaa-mm-dd hh:mm:ss` nos recentes; o contrato aceita as duas.
+
+[dataset]
+id = "vra"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_icao_empresa"
+nome_na_fonte = ["ICAO Empresa Aérea"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Designador ICAO de três letras da empresa aérea do voo (`AZU`)."
+
+[[coluna]]
+nome = "numero_voo"
+nome_na_fonte = ["Número Voo"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Número do voo, como texto: os zeros à esquerda são parte do valor (`0962`)."
+
+[[coluna]]
+nome = "codigo_digito_identificador"
+nome_na_fonte = ["Código Autorização (DI)"]
+tipo = "string"
+descricao = "Dígito identificador (DI) da autorização da etapa do voo: um caractere de `0` a `9`."
+
+[[coluna]]
+nome = "codigo_tipo_linha"
+nome_na_fonte = ["Código Tipo Linha"]
+tipo = "string"
+descricao = "Código do tipo de linha da etapa do voo (`N`, `I`, `R`, `E`, `G`, `C`, `L`...); a ANAC não publica a legenda. `X` fica como a fonte publica."
+
+[[coluna]]
+nome = "codigo_icao_origem"
+nome_na_fonte = ["ICAO Aeródromo Origem"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código ICAO do aeródromo de origem da etapa (`SBGR`)."
+
+[[coluna]]
+nome = "codigo_icao_destino"
+nome_na_fonte = ["ICAO Aeródromo Destino"]
+tipo = "string"
+sentinelas = [""]
+chave_cruzamento = true
+descricao = "Código ICAO do aeródromo de destino da etapa (`KDFW`); sem valor quando vem vazio."
+
+[[coluna]]
+nome = "data_hora_partida_prevista"
+nome_na_fonte = ["Partida Prevista"]
+tipo = "timestamp"
+formato = ["dmy_opt_hms", "iso"]
+sentinelas = ["null", "Microsoft.SqlServer.Dts.Pipeline.BlobColumn"]
+descricao = "Instante da partida prevista pela empresa aérea. O texto `null` da fonte (e o resíduo `Microsoft.SqlServer.Dts.Pipeline.BlobColumn` de dois arquivos, 2020-02 e 2020-03) vira valor ausente. Horário de Brasília (UTC-3) da fonte, sem fuso e sem conversão."
+
+[[coluna]]
+nome = "data_hora_partida_real"
+nome_na_fonte = ["Partida Real"]
+tipo = "timestamp"
+formato = ["dmy_opt_hms", "iso"]
+sentinelas = ["null", "Microsoft.SqlServer.Dts.Pipeline.BlobColumn"]
+descricao = "Instante da partida realizada, informado pela empresa aérea; ausente nos voos cancelados. O texto `null` da fonte (e o resíduo `Microsoft.SqlServer.Dts.Pipeline.BlobColumn` de dois arquivos, 2020-02 e 2020-03) vira valor ausente. Horário de Brasília (UTC-3) da fonte, sem fuso e sem conversão."
+
+[[coluna]]
+nome = "data_hora_chegada_prevista"
+nome_na_fonte = ["Chegada Prevista"]
+tipo = "timestamp"
+formato = ["dmy_opt_hms", "iso"]
+sentinelas = ["null", "Microsoft.SqlServer.Dts.Pipeline.BlobColumn"]
+descricao = "Instante da chegada prevista pela empresa aérea. O texto `null` da fonte (e o resíduo `Microsoft.SqlServer.Dts.Pipeline.BlobColumn` de dois arquivos, 2020-02 e 2020-03) vira valor ausente. Horário de Brasília (UTC-3) da fonte, sem fuso e sem conversão."
+
+[[coluna]]
+nome = "data_hora_chegada_real"
+nome_na_fonte = ["Chegada Real"]
+tipo = "timestamp"
+formato = ["dmy_opt_hms", "iso"]
+sentinelas = ["null", "Microsoft.SqlServer.Dts.Pipeline.BlobColumn"]
+descricao = "Instante da chegada realizada, informado pela empresa aérea; ausente nos voos cancelados. O texto `null` da fonte (e o resíduo `Microsoft.SqlServer.Dts.Pipeline.BlobColumn` de dois arquivos, 2020-02 e 2020-03) vira valor ausente. Horário de Brasília (UTC-3) da fonte, sem fuso e sem conversão."
+
+[[coluna]]
+nome = "situacao_voo"
+nome_na_fonte = ["Situação Voo"]
+tipo = "string"
+descricao = "Situação do voo: `REALIZADO`, `CANCELADO` ou `NÃO INFORMADO`; em parte dos meses a fonte grava no lugar o texto `Microsoft.SqlServer.Dts.Pipeline.BlobColumn` (resíduo do processo de carga), que fica como veio."
+
+[[coluna]]
+nome = "codigo_justificativa"
+nome_na_fonte = ["Código Justificativa"]
+tipo = "string"
+descricao = "Código da justificativa do voo; `N/A` (não se aplica) na maior parte das etapas e `X` em algumas, como a fonte publica."

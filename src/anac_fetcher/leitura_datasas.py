@@ -1,11 +1,11 @@
 """Leitura dos CSV do DataSAS (resumo anual, microdados, voos em frequências).
 
 Como nas tarifas (:mod:`anac_fetcher.tarifas_leitura`), cada arquivo é lido como
-texto pelo leitor do fetcher (codificação decidida antes, aspas, BOM), o cabeçalho é
-conferido contra o único que a fonte publicou e os valores são convertidos com
-validação estrita: um valor que não cabe no tipo recusa o arquivo (``ContractError``
-com a coluna, a contagem e um exemplo), nunca vira nulo nem é arredondado. O campo
-vazio é nulo em todas as colunas; nenhuma regra de dados é inventada.
+texto pelo leitor do fetcher (codificação decidida antes, aspas, BOM) e o cabeçalho é
+conferido contra o único que a fonte publicou. Os nomes das colunas e os tipos
+(inteiros, decimais, datas e horas) são do contrato de colunas do dataset
+(``contratos/``), que recusa o arquivo com um valor que não cabe no tipo (mensagem com
+a coluna, a contagem e exemplos). Aqui ficam só as conferências de estrutura.
 
 O ano e o mês do dado são conferidos contra a partição (o nome do arquivo): dado de
 outro período não entra no Parquet do mês.
@@ -58,116 +58,9 @@ _ESQUEMAS = {
     GRUPO_VOOS_FREQUENCIAS: COLUNAS_VOOS_FREQUENCIAS,
 }
 
-# Formato aceito por tipo (a conversão só roda em valor que casa; o resto é erro).
-_FORMATOS = {
-    "int32": r"^-?\d{1,10}$",
-    "int64": r"^-?\d{1,18}$",
-    "float64": r"^(-?\d+([.,]\d+)?|-?Inf)$",
-    "data": r"^\d{4}-\d{2}-\d{2}$",
-    "hora": r"^\d{2}:\d{2}:\d{2}$",
-    "hora_curta": r"^\d{2}:\d{2}$",
-    "instante": r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d{1,6})?$",
-    "instante_br": r"^\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2}$",
-}
-_PADRAO_LEGIVEL = {
-    "int32": "inteiro de 32 bits",
-    "int64": "inteiro de 64 bits",
-    "float64": "número (vírgula ou ponto decimal)",
-    "data": "data AAAA-MM-DD",
-    "hora": "hora HH:MM:SS",
-    "hora_curta": "hora HH:MM",
-    "instante": "data e hora AAAA-MM-DD HH:MM:SS.ffffff",
-    "instante_br": "data e hora DD/MM/AAAA HH:MM:SS",
-}
-
-
-def _converter(tipo: str, valores: pl.Expr) -> pl.Expr:
-    if tipo == "int32":
-        return valores.cast(pl.Int32, strict=False)
-    if tipo == "int64":
-        return valores.cast(pl.Int64, strict=False)
-    if tipo == "float64":
-        return valores.str.replace(",", ".", literal=True).cast(
-            pl.Float64, strict=False
-        )
-    if tipo == "data":
-        return valores.str.to_date("%Y-%m-%d", strict=False)
-    if tipo == "hora":
-        return valores.str.to_time("%H:%M:%S", strict=False)
-    if tipo == "hora_curta":
-        return valores.str.to_time("%H:%M", strict=False)
-    if tipo == "instante":
-        return valores.str.to_datetime("%Y-%m-%d %H:%M:%S%.f", strict=False)
-    if tipo == "instante_br":
-        return valores.str.to_datetime("%d/%m/%Y %H:%M:%S", strict=False)
-    raise ValueError(tipo)  # pragma: no cover
-
 
 def _erro(nome: str, mensagem: str) -> ContractError:
     return ContractError(f"{nome}: {mensagem}")
-
-
-def _tipar(frame: pl.DataFrame, colunas: tuple[Coluna, ...], nome: str) -> pl.DataFrame:
-    """Renomeia para os nomes do lake e converte cada coluna, de forma estrita.
-
-    ``frame`` tem as colunas na ordem e com os nomes da fonte, todas como texto.
-    """
-    frame = frame.rename({c.origem: c.nome for c in colunas})
-    vazio_para_nulo = [
-        pl.when(pl.col(c.nome) == "").then(None).otherwise(pl.col(c.nome)).alias(c.nome)
-        for c in colunas
-    ]
-    frame = frame.with_columns(vazio_para_nulo)
-
-    tipadas = [c for c in colunas if c.tipo != "texto"]
-    if tipadas:
-        # Decimal misto (vírgula e ponto na mesma coluna do mesmo arquivo) é erro.
-        for c in tipadas:
-            if c.tipo != "float64":
-                continue
-            valores = frame[c.nome]
-            if (
-                valores.str.contains(",", literal=True).any()
-                and valores.str.contains(".", literal=True).any()
-            ):
-                raise _erro(
-                    nome, f"{c.nome} mistura vírgula e ponto como separador decimal"
-                )
-        fora_do_formato = frame.select(
-            [
-                (
-                    pl.col(c.nome).is_not_null()
-                    & ~pl.col(c.nome).str.contains(_FORMATOS[c.tipo])
-                )
-                .sum()
-                .alias(c.nome)
-                for c in tipadas
-            ]
-        ).row(0)
-        for c, quantas in zip(tipadas, fora_do_formato, strict=True):
-            if quantas:
-                exemplo = frame.filter(
-                    pl.col(c.nome).is_not_null()
-                    & ~pl.col(c.nome).str.contains(_FORMATOS[c.tipo])
-                )[c.nome][0]
-                raise _erro(
-                    nome,
-                    f"{c.nome} fora do formato ({_PADRAO_LEGIVEL[c.tipo]}) em "
-                    f"{quantas} linha(s), por exemplo {exemplo!r}",
-                )
-        antes = {c.nome: frame[c.nome].null_count() for c in tipadas}
-        frame = frame.with_columns(
-            [_converter(c.tipo, pl.col(c.nome)).alias(c.nome) for c in tipadas]
-        )
-        for c in tipadas:
-            perdidos = frame[c.nome].null_count() - antes[c.nome]
-            if perdidos:
-                raise _erro(
-                    nome,
-                    f"{c.nome} com valor fora do intervalo do tipo "
-                    f"({_PADRAO_LEGIVEL[c.tipo]}) em {perdidos} linha(s)",
-                )
-    return frame
 
 
 def _conferir_cabecalho(
@@ -187,11 +80,28 @@ def _conferir_cabecalho(
     frame.columns = list(esperadas)
 
 
+def _vazio_para_nulo(frame: pl.DataFrame) -> pl.DataFrame:
+    """O campo vazio é nulo em todas as colunas (a leitura é toda em texto)."""
+    return frame.with_columns(
+        pl.when(pl.col(c) == "").then(None).otherwise(pl.col(c)).alias(c)
+        for c in frame.columns
+    )
+
+
 def _conferir_periodo(frame: pl.DataFrame, nome: str, **esperado: int) -> None:
-    """Cada coluna (nome no lake) tem de valer o inteiro esperado em todas as linhas."""
+    """Cada coluna (cabeçalho da fonte) tem de valer o inteiro esperado nas linhas.
+
+    Os nomes entram com ``_`` no lugar de espaço, ponto e parênteses (``ANO``,
+    ``nr_ano_referencia``); a conferência é em texto: só algarismos ASCII valem.
+    """
     for coluna, valor in esperado.items():
-        serie = frame[coluna]
-        if serie.null_count() or (serie != valor).any():
+        serie = frame[coluna].str.strip_chars()
+        numero = serie.cast(pl.Int64, strict=False)
+        if (
+            serie.null_count()
+            or not serie.str.contains(r"^[0-9]{1,10}$").all()
+            or (numero != valor).any()
+        ):
             raise _erro(
                 nome,
                 f"{coluna} diferente de {valor} (o arquivo é desse período); dado "
@@ -212,7 +122,7 @@ def _conferir_chave(frame: pl.DataFrame, chave: tuple[str, ...], nome: str) -> N
 
 
 def ler_resumo_anual(path: Path, ano: int, spec: dict[str, Any]) -> pl.DataFrame:
-    """Lê ``RESUMO_ANUAL_AAAA.CSV`` e devolve as colunas do lake, sem ``ano``.
+    """Lê ``RESUMO_ANUAL_AAAA.CSV`` e devolve as colunas como texto, sem ``ANO``.
 
     Args:
         path: O CSV bruto (latin-1, sem aspas).
@@ -220,20 +130,19 @@ def ler_resumo_anual(path: Path, ano: int, spec: dict[str, Any]) -> pl.DataFrame
         spec: Especificação de leitura do grupo (``wrangling.spec_for``).
 
     Raises:
-        ContractError: Cabeçalho novo, ano diferente do arquivo, mês fora de 1 a 12,
-            ou valor fora do formato do tipo.
+        ContractError: Cabeçalho novo, ano diferente do arquivo ou mês fora de 1 a 12.
     """
     nome = path.name
     # A fonte tem aspas soltas no meio de um nome (``SURAMERICANAS "LAS"``): o leitor
     # do fetcher repara a leitura (ver ``reader._read_csv``) sem alterar o campo.
     frame = read_csv(path, spec)
     _conferir_cabecalho(frame, COLUNAS_RESUMO_ANUAL, GRUPO_RESUMO_ANUAL, nome)
-    frame = _tipar(frame, COLUNAS_RESUMO_ANUAL, nome)
-    _conferir_periodo(frame, nome, ano=ano)
-    meses = frame["mes"]
+    frame = _vazio_para_nulo(frame)
+    _conferir_periodo(frame, nome, ANO=ano)
+    meses = frame["MÊS"].str.strip_chars().cast(pl.Int64, strict=False)
     if meses.null_count() or (meses < 1).any() or (meses > 12).any():
-        raise _erro(nome, "mes fora do intervalo de 1 a 12")
-    return frame.drop("ano")
+        raise _erro(nome, "MÊS fora do intervalo de 1 a 12")
+    return frame.drop("ANO")
 
 
 @contextmanager
@@ -280,17 +189,17 @@ def ler_microdados(
         nome: Nome do arquivo bruto, para as mensagens (o ``.txt`` é temporário).
 
     Returns:
-        Todas as colunas da fonte, tipadas (``nr_ano_referencia`` e
+        Todas as colunas da fonte, como texto (``nr_ano_referencia`` e
         ``nr_mes_referencia`` ficam: são atributos do dado).
 
     Raises:
-        ContractError: Cabeçalho novo, ano ou mês de referência diferentes do
-            arquivo, ou valor fora do formato do tipo.
+        ContractError: Cabeçalho novo, ou ano ou mês de referência diferentes do
+            arquivo.
     """
     colunas = _ESQUEMAS[grupo]
     frame = read_csv(path, spec)
     _conferir_cabecalho(frame, colunas, grupo, nome)
-    frame = _tipar(frame, colunas, nome)
+    frame = _vazio_para_nulo(frame)
     _conferir_periodo(frame, nome, nr_ano_referencia=ano, nr_mes_referencia=mes)
     return frame
 
@@ -306,12 +215,11 @@ def ler_voos_frequencias(
         spec: Especificação de leitura do grupo.
 
     Returns:
-        ``dt_arquivo`` e as 28 colunas da fonte, tipadas.
+        ``dt_arquivo`` (tipo data) e as 28 colunas da fonte, como texto.
 
     Raises:
         ContractError: Aviso de fuso ausente ou diferente do de horários em UTC,
-            cabeçalho novo, valor fora do formato do tipo ou chave
-            ``(cd_siros, nr_etapa)`` repetida no dia.
+            cabeçalho novo ou chave ``(Nº SIROS, Nº Etapa)`` repetida no dia.
     """
     nome = path.name
     with open(path, "rb") as fh:
@@ -328,6 +236,6 @@ def ler_voos_frequencias(
     pular = 1
     frame = read_csv(path, {**spec, "skip_rows": spec.get("skip_rows", 0) + pular})
     _conferir_cabecalho(frame, COLUNAS_VOOS_FREQUENCIAS, GRUPO_VOOS_FREQUENCIAS, nome)
-    frame = _tipar(frame, COLUNAS_VOOS_FREQUENCIAS, nome)
-    _conferir_chave(frame, ("cd_siros", "nr_etapa"), nome)
+    frame = _vazio_para_nulo(frame)
+    _conferir_chave(frame, ("Nº SIROS", "Nº Etapa"), nome)
     return frame.select(pl.lit(dia).alias("dt_arquivo"), pl.all())

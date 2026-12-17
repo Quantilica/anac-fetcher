@@ -97,7 +97,7 @@ def test_convert_end_to_end(tmp_path: Path) -> None:
     assert check_dataset(rab_lake) == []
     df_rab = scan_dataset(rab_lake).collect()
     assert df_rab.height == 1
-    assert "Marca" in df_rab.columns
+    assert "marca" in df_rab.columns
 
     # Second pass skips
     res2 = converter.convert(raw_dir, lake_dir)

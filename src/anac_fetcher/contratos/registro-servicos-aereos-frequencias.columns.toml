@@ -1,0 +1,209 @@
+# Contrato de colunas do dataset anac/registro-servicos-aereos-frequencias.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# Um CSV por dia (`REGISTROS_AAAA-MM-DD.CSV`), UTF-8 com BOM, cuja primeira linha é o aviso `Importante: Horários em UTC`; o conversor confere o aviso e a coluna `dt_arquivo` vem do nome do arquivo.
+
+[dataset]
+id = "registro-servicos-aereos-frequencias"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "data_arquivo"
+nome_na_fonte = ["dt_arquivo"]
+tipo = "date"
+formato = "ymd"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Dia do arquivo de origem (`REGISTROS_AAAA-MM-DD.CSV`): o retrato do registro nesse dia. Coluna do conversor, tirada do nome do arquivo (a fonte não a traz)."
+
+[[coluna]]
+nome = "codigo_icao_empresa"
+nome_na_fonte = ["Cód. Empresa"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Sigla ICAO da empresa aérea."
+
+[[coluna]]
+nome = "nome_empresa"
+nome_na_fonte = ["Empresa"]
+tipo = "string"
+descricao = "Nome da empresa aérea."
+
+[[coluna]]
+nome = "numero_voo"
+nome_na_fonte = ["Nº Voo"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Número do voo, como texto: os zeros à esquerda são parte do valor."
+
+[[coluna]]
+nome = "codigo_icao_equipamento"
+nome_na_fonte = ["Equip."]
+tipo = "string"
+descricao = "Designador ICAO do equipamento (modelo de aeronave)."
+
+[[coluna]]
+nome = "opera_segunda_feira"
+nome_na_fonte = ["Seg"]
+tipo = "bool"
+verdadeiro = ["1"]
+falso = ["0"]
+descricao = "Indica se o voo opera na segunda-feira: a fonte grava `1` quando opera e `0` quando não."
+
+[[coluna]]
+nome = "opera_terca_feira"
+nome_na_fonte = ["Ter"]
+tipo = "bool"
+verdadeiro = ["2"]
+falso = ["0"]
+descricao = "Indica se o voo opera na terça-feira: a fonte grava `2` quando opera e `0` quando não."
+
+[[coluna]]
+nome = "opera_quarta_feira"
+nome_na_fonte = ["Qua"]
+tipo = "bool"
+verdadeiro = ["3"]
+falso = ["0"]
+descricao = "Indica se o voo opera na quarta-feira: a fonte grava `3` quando opera e `0` quando não."
+
+[[coluna]]
+nome = "opera_quinta_feira"
+nome_na_fonte = ["Qui"]
+tipo = "bool"
+verdadeiro = ["4"]
+falso = ["0"]
+descricao = "Indica se o voo opera na quinta-feira: a fonte grava `4` quando opera e `0` quando não."
+
+[[coluna]]
+nome = "opera_sexta_feira"
+nome_na_fonte = ["Sex"]
+tipo = "bool"
+verdadeiro = ["5"]
+falso = ["0"]
+descricao = "Indica se o voo opera na sexta-feira: a fonte grava `5` quando opera e `0` quando não."
+
+[[coluna]]
+nome = "opera_sabado"
+nome_na_fonte = ["Sáb"]
+tipo = "bool"
+verdadeiro = ["6"]
+falso = ["0"]
+descricao = "Indica se o voo opera no sábado: a fonte grava `6` quando opera e `0` quando não."
+
+[[coluna]]
+nome = "opera_domingo"
+nome_na_fonte = ["Dom"]
+tipo = "bool"
+verdadeiro = ["7"]
+falso = ["0"]
+descricao = "Indica se o voo opera no domingo: a fonte grava `7` quando opera e `0` quando não."
+
+[[coluna]]
+nome = "quantidade_assentos"
+nome_na_fonte = ["Quant. Assentos"]
+tipo = "int32"
+descricao = "Assentos da aeronave na frequência."
+unidade = "assentos"
+
+[[coluna]]
+nome = "codigo_siros"
+nome_na_fonte = ["Nº SIROS"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Número do registro no SIROS (sistema de registro de serviços aéreos)."
+
+[[coluna]]
+nome = "descricao_situacao_siros"
+nome_na_fonte = ["Situação SIROS"]
+tipo = "string"
+descricao = "Situação do registro: `Em Operação` ou `A Operar`."
+
+[[coluna]]
+nome = "data_hora_registro"
+nome_na_fonte = ["Data Registro"]
+tipo = "timestamp"
+formato = "dmy_hms"
+descricao = "Instante em que a frequência foi registrada, como `DD/MM/AAAA HH:MM:SS`; a fonte não informa o fuso."
+
+[[coluna]]
+nome = "data_inicio_operacao"
+nome_na_fonte = ["Início Operação"]
+tipo = "date"
+formato = "ymd"
+descricao = "Primeiro dia do período de operação."
+
+[[coluna]]
+nome = "data_fim_operacao"
+nome_na_fonte = ["Fim Operação"]
+tipo = "date"
+formato = "ymd"
+descricao = "Último dia do período de operação."
+
+[[coluna]]
+nome = "descricao_natureza_operacao"
+nome_na_fonte = ["Natureza Operação"]
+tipo = "string"
+descricao = "Natureza da operação: `DOMÉSTICA` ou `INTERNACIONAL`."
+
+[[coluna]]
+nome = "numero_etapa"
+nome_na_fonte = ["Nº Etapa"]
+tipo = "int32"
+chave_cruzamento = true
+descricao = "Número da etapa dentro do voo."
+
+[[coluna]]
+nome = "codigo_icao_origem"
+nome_na_fonte = ["Cód. Origem"]
+tipo = "string"
+descricao = "Código ICAO do aeródromo de origem da etapa."
+
+[[coluna]]
+nome = "nome_aeroporto_origem"
+nome_na_fonte = ["Arpt Origem"]
+tipo = "string"
+descricao = "Nome, município, UF e país do aeródromo de origem, em um só texto."
+
+[[coluna]]
+nome = "codigo_icao_destino"
+nome_na_fonte = ["Cód Destino"]
+tipo = "string"
+descricao = "Código ICAO do aeródromo de destino da etapa."
+
+[[coluna]]
+nome = "nome_aeroporto_destino"
+nome_na_fonte = ["Arpt Destino"]
+tipo = "string"
+descricao = "Nome, município, UF e país do aeródromo de destino, em um só texto."
+
+[[coluna]]
+nome = "hora_partida"
+nome_na_fonte = ["Horário Partida"]
+tipo = "time"
+formato = "hm"
+descricao = "Horário previsto de partida da etapa. Horário em UTC, como o aviso na primeira linha de cada arquivo."
+
+[[coluna]]
+nome = "hora_chegada"
+nome_na_fonte = ["Horário Chegada"]
+tipo = "time"
+formato = "hm"
+descricao = "Horário previsto de chegada da etapa. Horário em UTC, como o aviso na primeira linha de cada arquivo."
+
+[[coluna]]
+nome = "descricao_tipo_servico"
+nome_na_fonte = ["Tipo Serviço"]
+tipo = "string"
+descricao = "Tipo de serviço: regular de passageiros, de carga, não regular, sobrevoos..."
+
+[[coluna]]
+nome = "descricao_objeto_transporte"
+nome_na_fonte = ["Objeto Transporte"]
+tipo = "string"
+descricao = "O que o voo transporta: `PASSAGEIROS`, `CARGA` ou `NÃO APLICADO`."
+
+[[coluna]]
+nome = "descricao_codeshare"
+nome_na_fonte = ["Codeshare"]
+tipo = "string"
+descricao = "Voos em codeshare (empresa e número, com o período de cada um); sem valor quando não há."

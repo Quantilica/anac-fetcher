@@ -1,0 +1,51 @@
+# Contrato de colunas do dataset anac/tarifas-aereas-domesticas.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# O arquivo mensal traz o ano e o mês (`ANO`/`MES` ou `nr_ano_referencia`/`nr_mes_referencia`), que são as partições (`ano=`/`mes=`) e não entram no Parquet; a ANAC trocou os nomes das colunas ao longo do tempo e o contrato aceita os dois cabeçalhos.
+
+[dataset]
+id = "tarifas-aereas-domesticas"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_icao_empresa"
+nome_na_fonte = ["sg_empresa_icao", "EMPRESA"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código ICAO da empresa aérea que vendeu a tarifa (`AZU`)."
+
+[[coluna]]
+nome = "codigo_icao_origem"
+nome_na_fonte = ["sg_icao_origem", "ORIGEM"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código ICAO do aeródromo de origem do trecho (`SBGR`)."
+
+[[coluna]]
+nome = "codigo_icao_destino"
+nome_na_fonte = ["sg_icao_destino", "DESTINO"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código ICAO do aeródromo de destino do trecho (`SBSP`)."
+
+[[coluna]]
+nome = "valor_tarifa"
+nome_na_fonte = ["nr_tarifa", "TARIFA"]
+tipo = "decimal(12,2)"
+separador_decimal = "ambos"
+max_invalid_frac = 0
+obrigatoria = true
+descricao = "Tarifa média das passagens vendidas no trecho no mês, em reais, com duas casas. O separador decimal (vírgula ou ponto) varia entre arquivos."
+unidade = "R$"
+
+[[coluna]]
+nome = "quantidade_assentos"
+nome_na_fonte = ["nr_assentos", "ASSENTOS"]
+tipo = "int32"
+max_invalid_frac = 0
+obrigatoria = true
+descricao = "Assentos vendidos no trecho no mês com essa tarifa."
+unidade = "assentos"

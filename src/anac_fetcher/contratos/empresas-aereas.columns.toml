@@ -1,0 +1,161 @@
+# Contrato de colunas do dataset anac/empresas-aereas.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+
+[dataset]
+id = "empresas-aereas"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "id_empresa_aerea"
+nome_na_fonte = ["id_empresa_aerea"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Identificador numérico da empresa aérea no cadastro da ANAC."
+
+[[coluna]]
+nome = "codigo_icao_empresa"
+nome_na_fonte = ["icao"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Designador ICAO de três letras da empresa aérea (`MWM`); sem valor na maior parte das empresas."
+
+[[coluna]]
+nome = "codigo_iata_empresa"
+nome_na_fonte = ["iata"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Designador IATA da empresa aérea (`2S`); `.` e `..` são marcadores da fonte e ficam como vieram. Sem valor quando vem vazio."
+
+[[coluna]]
+nome = "cnpj"
+nome_na_fonte = ["cnpj"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "CNPJ da empresa, com a máscara que a ANAC publica (`11.478.447/0001-97`)."
+
+[[coluna]]
+nome = "razao_social"
+nome_na_fonte = ["razao_social"]
+tipo = "string"
+descricao = "Razão social da empresa."
+
+[[coluna]]
+nome = "descricao_atividades_aereas"
+nome_na_fonte = ["atividades_aereas"]
+tipo = "string"
+descricao = "Atividades aéreas que a empresa está autorizada a exercer, como a ANAC publica (`AEROAGRÍCOLA`, `TÁXI AÉREO`...)."
+
+[[coluna]]
+nome = "descricao_situacao"
+nome_na_fonte = ["situacao"]
+tipo = "string"
+descricao = "Situação da empresa no cadastro; vale `ATIVA` em todos os registros."
+
+[[coluna]]
+nome = "nome_municipio"
+nome_na_fonte = ["cidade"]
+tipo = "string"
+descricao = "Município da sede da empresa."
+
+[[coluna]]
+nome = "sigla_uf"
+nome_na_fonte = ["uf"]
+tipo = "string"
+descricao = "Sigla da UF da sede da empresa."
+
+[[coluna]]
+nome = "codigo_uf_iso"
+nome_na_fonte = ["uf_iso"]
+tipo = "string"
+descricao = "Código ISO 3166-2 da UF da sede da empresa (`BR-SP`)."
+
+[[coluna]]
+nome = "endereco_sede"
+nome_na_fonte = ["endereco_sede"]
+tipo = "string"
+descricao = "Endereço da sede da empresa."
+
+[[coluna]]
+nome = "cep"
+nome_na_fonte = ["cep"]
+tipo = "string"
+descricao = "CEP da sede, com a máscara que a ANAC publica (`79.904-620`); parte dos valores vem sem o zero à esquerda e sem máscara."
+
+[[coluna]]
+nome = "telefone"
+nome_na_fonte = ["telefone"]
+tipo = "string"
+descricao = "Telefone da empresa, como a ANAC publica; `N/I` e `.` quando não informado."
+
+[[coluna]]
+nome = "email"
+nome_na_fonte = ["email"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Endereço de e-mail da empresa; `N/I` quando não informado. Sem valor quando vem vazio."
+
+[[coluna]]
+nome = "descricao_decisao_operacional"
+nome_na_fonte = ["decisao_operacional"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Ato (portaria ou decisão) da ANAC que autorizou a operação da empresa (`PORTARIA Nº 13.068, DE 6 DE NOVEMBRO DE 2023`). Sem valor quando vem vazio."
+
+[[coluna]]
+nome = "data_hora_decisao_operacional"
+nome_na_fonte = ["data_decisao_operacional"]
+tipo = "timestamp_utc"
+formato = "iso"
+descricao = "Data da decisão operacional, como instante em UTC; a fonte grava meia-noite de Brasília (`03:00:00Z`)."
+
+[[coluna]]
+nome = "data_hora_validade_operacional"
+nome_na_fonte = ["validade_operacional"]
+tipo = "timestamp_utc"
+formato = "iso"
+descricao = "Data de validade da autorização operacional, como instante em UTC; a fonte grava meia-noite de Brasília (`03:00:00Z`)."
+
+[[coluna]]
+nome = "data_hora_referencia"
+nome_na_fonte = ["Data"]
+tipo = "timestamp_utc"
+formato = "iso"
+descricao = "Data de referência do registro, como instante em UTC; o campo `ReferenciaData` diz a que data ela se refere (`data_decisao_operacional`)."
+
+[[coluna]]
+nome = "nome_data_referencia"
+nome_na_fonte = ["ReferenciaData"]
+tipo = "string"
+descricao = "Nome do campo a que `data_hora_referencia` se refere; vale `data_decisao_operacional` em todos os registros."
+
+[[coluna]]
+nome = "data_hora_ultima_ingestao"
+nome_na_fonte = ["Data da última Ingestão"]
+tipo = "timestamp_utc"
+formato = "iso"
+descricao = "Instante, em UTC, da última carga do registro na base de dados abertos da ANAC."
+
+[[coluna]]
+nome = "descricao_titulo"
+nome_na_fonte = ["Título"]
+tipo = "string"
+descricao = "Título do registro: resumo em texto (`ICAO: , CNPJ: ..., RAZAO_SOCIAL: ..., ATIVIDADES_AEREAS: ..., UF: MS`)."
+
+[[coluna]]
+nome = "mcda"
+nome_na_fonte = ["MCDA"]
+tipo = "string"
+descricao = "Campo `MCDA` do cadastro da ANAC; vale `Operador Aéreo` em todos os registros."
+
+[[coluna]]
+nome = "nome_conjunto_dado"
+nome_na_fonte = ["ConjuntoDado"]
+tipo = "string"
+descricao = "Nome do conjunto de dados de origem na ANAC; vale `Empresas Aéreas nacionais`."
+
+[[coluna]]
+nome = "descricao_fonte"
+nome_na_fonte = ["Fonte"]
+tipo = "string"
+descricao = "Fonte do registro; vale `Base de dados` em todos os registros."

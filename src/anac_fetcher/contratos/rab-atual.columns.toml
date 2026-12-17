@@ -1,0 +1,341 @@
+# Contrato de colunas do dataset anac/rab-atual.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# Mesmo contrato do dataset rab (o cadastro vigente tem as mesmas colunas das eras recentes).
+
+[dataset]
+id = "rab-atual"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "marca_aeronave"
+nome_na_fonte = ["MARCA", "MARCAS"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Marca (matrícula) da aeronave: cinco letras sem hífen (`PPCRZ`)."
+
+[[coluna]]
+nome = "nome_proprietario"
+nome_na_fonte = ["PROPRIETARIO"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Nome do proprietário da aeronave nos arquivos até 2026-02; `Indisponível` e `*` ficam como a ANAC publica. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "outros_proprietarios"
+nome_na_fonte = ["OUTROS_PROPRIETARIOS"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Outros proprietários da aeronave, em texto livre, nos arquivos até 2026-02. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "proprietarios"
+nome_na_fonte = ["PROPRIETARIOS"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Proprietários da aeronave. Nos arquivos de 2026-03 em diante é uma lista em texto JSON (`[{\"NOME\":...,\"DOCUMENTO\":...,\"PERCENTUAL\":...,\"UF\":...}]`), com `Indisponível` nos campos que a ANAC não divulga. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "sigla_uf_proprietario"
+nome_na_fonte = ["SG_UF"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "UF do proprietário (sigla de duas letras) nos arquivos até 2026-02; alguns arquivos trazem outro texto, como a fonte publica. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "cpf_cnpj_proprietario"
+nome_na_fonte = ["CPF_CNPJ"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "CPF ou CNPJ do proprietário, como a ANAC publica (parte vem mascarada). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "nome_operador"
+nome_na_fonte = ["NM_OPERADOR"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Nome do operador da aeronave nos arquivos até 2026-02. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "outros_operadores"
+nome_na_fonte = ["OUTROS_OPERADORES"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Outros operadores da aeronave, em texto livre, nos arquivos até 2026-02. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "operadores"
+nome_na_fonte = ["OPERADORES"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Operadores da aeronave, em texto JSON (`[{\"NOME\":...,\"DOCUMENTO\":...,\"UF\":...}]`), nos arquivos de 2026-03 em diante. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "sigla_uf_operador"
+nome_na_fonte = ["UF_OPERADOR"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "UF do operador (sigla de duas letras) nos arquivos até 2026-02; alguns arquivos trazem outro texto, como a fonte publica. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "cpf_cnpj_operador"
+nome_na_fonte = ["CPF_CGC"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "CPF ou CNPJ do operador, como a ANAC publica (parte vem mascarada), nos arquivos até 2026-02. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "numero_certificado_matricula"
+nome_na_fonte = ["NR_CERT_MATRICULA"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Número do certificado de matrícula da aeronave. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "numero_serie"
+nome_na_fonte = ["NR_SERIE"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Número de série da aeronave, como o fabricante o registra; os textos `N/A`, `X`, `--` e outros ficam como a ANAC publica. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_categoria"
+nome_na_fonte = ["CD_CATEGORIA"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Código da categoria da aeronave, nos arquivos até 2026-02. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_tipo"
+nome_na_fonte = ["CD_TIPO"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Código do tipo da aeronave (tipo de uso e de homologação). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "modelo_aeronave"
+nome_na_fonte = ["DS_MODELO"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Modelo da aeronave. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "nome_fabricante"
+nome_na_fonte = ["NM_FABRICANTE"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Fabricante da aeronave. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_cls"
+nome_na_fonte = ["CD_CLS"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Código CLS que identifica o tipo da aeronave (`L1P`: avião monomotor a pistão...). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "peso_maximo_decolagem_kg"
+nome_na_fonte = ["NR_PMD"]
+tipo = "float64"
+sentinelas = ["null"]
+separador_decimal = "ambos"
+max_invalid_frac = 0.05
+descricao = "Peso máximo de decolagem da aeronave, em quilogramas. A fonte usa ponto ou vírgula como separador decimal. Cerca de 0,08% dos valores (2.751 em 3,6 milhões) vêm com a unidade (`200kg`, `318 KG`) ou, em alguns arquivos históricos, com o valor de outra coluna (`CESSNA AIRCRAFT`, `L2J`): não convertem, ficam sem valor e a contagem vai para `quantilica.cast_nulls` (tolerância de 5% por arquivo nesta coluna). O texto `null` da fonte vira valor ausente."
+unidade = "kg"
+
+[[coluna]]
+nome = "codigo_tipo_icao"
+nome_na_fonte = ["CD_TIPO_ICAO"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Código ICAO do tipo da aeronave (`C172`). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "tripulacao_minima"
+nome_na_fonte = ["NR_TRIPULACAO_MIN"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Tripulação mínima da aeronave. Em alguns arquivos históricos (2017 a 2022) as colunas vêm deslocadas e a coluna traz o valor de outra (`C750`, `CESSNA AIRCRAFT`); por isso fica como texto. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "passageiros_maximo"
+nome_na_fonte = ["NR_PASSAGEIROS_MAX"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Número máximo de passageiros da aeronave. Em alguns arquivos históricos (2017 a 2022) as colunas vêm deslocadas e a coluna traz o valor de outra (`C750`, `CESSNA AIRCRAFT`); por isso fica como texto. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "assentos"
+nome_na_fonte = ["NR_ASSENTOS"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Número de assentos da aeronave. Em alguns arquivos históricos (2017 a 2022) as colunas vêm deslocadas e a coluna traz o valor de outra (`C750`, `CESSNA AIRCRAFT`); por isso fica como texto. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "ano_fabricacao"
+nome_na_fonte = ["NR_ANO_FABRICACAO"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Ano de fabricação da aeronave. Em alguns arquivos históricos (2017 a 2022) as colunas vêm deslocadas e a coluna traz o valor de outra (`C750`, `CESSNA AIRCRAFT`); por isso fica como texto. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "validade_cva"
+nome_na_fonte = ["DT_VALIDADE_CVA", "DT_VALIDADE_IAM"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Validade do Certificado de Verificação de Aeronavegabilidade (CVA; `DT_VALIDADE_IAM` nos arquivos antigos). A fonte mistura datas em vários formatos (`ddmmaaaa`, `ddmmaa`, `aaaa-mm-dd hh:mm:ss`, `dd/mm/aaaa`) com os textos `ABORDO`, `ISENTA` e `ISENTO`; o campo fica como texto. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "validade_ca"
+nome_na_fonte = ["DT_VALIDADE_CA"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Validade do Certificado de Aeronavegabilidade (CA). A fonte mistura datas em vários formatos com os textos `RESRAB` e `ABORDO`; o campo fica como texto. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "texto_data_cancelamento"
+nome_na_fonte = ["DT_CANC"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Data do cancelamento da matrícula. A fonte mistura `dd/mm/aaaa`, `dd/mm/aaaa hh:mm`, `aaaa-mm-dd`, `aaaa-mm-dd hh:mm:ss(.fff)` e `ddmmaaaa`; o campo fica como texto. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "descricao_motivo_cancelamento"
+nome_na_fonte = ["DS_MOTIVO_CANC"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Motivo do cancelamento da matrícula. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_interdicao"
+nome_na_fonte = ["CD_INTERDICAO"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Código da interdição da aeronave (`R`: marcas reservadas...). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_marca_nacional_1"
+nome_na_fonte = ["CD_MARCA_NAC1"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Primeira marca nacional anterior da aeronave, nos arquivos até 2026-02. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_marca_nacional_2"
+nome_na_fonte = ["CD_MARCA_NAC2"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Segunda marca nacional anterior da aeronave, nos arquivos até 2026-02. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_marca_nacional_3"
+nome_na_fonte = ["CD_MARCA_NAC3"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Terceira marca nacional anterior da aeronave, nos arquivos até 2026-02. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_marca_estrangeira"
+nome_na_fonte = ["CD_MARCA_ESTRANGEIRA"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Marca estrangeira da aeronave, nos arquivos até 2026-02; `N/A`, `NA`, `X` e `-` ficam como a ANAC publica. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "descricao_gravame"
+nome_na_fonte = ["DS_GRAVAME"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Gravame (ônus) registrado sobre a aeronave. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "texto_data_matricula"
+nome_na_fonte = ["DT_MATRICULA"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Data da matrícula da aeronave, em geral `aaaa-mm-dd hh:mm:ss`; alguns registros trazem texto de outro campo (`RESERVADAS AS MARCAS`), como a fonte publica. O campo fica como texto. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "tipo_pouso"
+nome_na_fonte = ["TP_POUSO"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Tipo de pouso da aeronave (`POUSO CONVENCIONAL`, `HELICOPTERO`, `ANFIBIO`...). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "numero_motores"
+nome_na_fonte = ["QT_MOTOR"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Número de motores da aeronave. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "tipo_motor"
+nome_na_fonte = ["TP_MOTOR"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Tipo de motor da aeronave (`MOTOR CONVENCIONAL`, `MOTOR JATO/TURBOFAN`...). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "tipo_certificado_aeronavegabilidade"
+nome_na_fonte = ["TP_CA"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Tipo do certificado de aeronavegabilidade (`CA PADRAO`, `CAVE`, `AEV`...). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "codigo_proposito_cave"
+nome_na_fonte = ["CD_PROPOSITO_CAVE"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Código do propósito do certificado CAVE; pode listar mais de um (`1,2,3,6`). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "nome_proposito_cave"
+nome_na_fonte = ["NM_PROPOSITO_CAVE"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Nome do propósito do certificado CAVE. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "classificacao_operacional"
+nome_na_fonte = ["CF_OPERACIONAL"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Regulamento que rege a operação da aeronave (`RBAC 91`, `RBAC 135`, `RBAC 121`...). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "descricao_categoria_homologacao"
+nome_na_fonte = ["DS_CATEGORIA_HOMOLOGACAO"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Categoria de homologação da aeronave (`NORMAL`, `TRANSPORTE`, `UTILIDADE`...). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "tipo_operacao"
+nome_na_fonte = ["TP_OPERACAO"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Tipo de operação da aeronave (`PRIVADO`, `PRIVADA`, `PUBLICO ESTADUAL`...); a fonte grafa o mesmo tipo de duas formas. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "texto_data_venda"
+nome_na_fonte = ["DT_VENDA"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Data da venda da aeronave, como `ddmmaaaa`; o campo fica como texto. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "descricao_moeda"
+nome_na_fonte = ["DS_MOEDA"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Moeda do preço de venda (`BRL`, `USD`...). O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "preco_venda"
+nome_na_fonte = ["NR_PRECO_VENDA"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Preço de venda da aeronave, como a ANAC publica (texto; os valores usam vírgula e ponto de forma inconsistente). O texto `null` da fonte vira valor ausente."

@@ -1,0 +1,99 @@
+# Contrato de colunas do dataset anac/recomendacoes-seguranca.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+
+[dataset]
+id = "recomendacoes-seguranca"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "numero_ocorrencia"
+nome_na_fonte = ["NUMERO_OCORRENCIA"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Número da ocorrência associada à recomendação, no padrão do CENIPA (`PR-BRU 01FEV2019 12H28 SERIPA7` ou `A-100/CENIPA/2019`); vazio em parte das recomendações."
+
+[[coluna]]
+nome = "numero_processo"
+nome_na_fonte = ["NUMERO_PROCESSO"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Número do processo SEI com as informações da recomendação (`00058.044001/2019-19`); `Sem informação` em parte dos registros, como a fonte publica."
+
+[[coluna]]
+nome = "categoria_ocorrencia"
+nome_na_fonte = ["CATEGORIA_OCORRENCIA"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Categoria da ocorrência aeronáutica: `Acidente`, `Incidente` ou `Incidente Grave`."
+
+[[coluna]]
+nome = "marca_aeronave"
+nome_na_fonte = ["MATRICULA"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Matrícula (marca) da aeronave da ocorrência, sem o hífen (`PRBRU`)."
+
+[[coluna]]
+nome = "texto_data_ocorrencia"
+nome_na_fonte = ["DATA_OCORRENCIA"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Data da ocorrência, como texto `AAAA-MM-DD 00:00:00.` (a fonte termina o horário com um ponto); fica como texto porque o motor ainda não lê esse formato."
+
+[[coluna]]
+nome = "numero_recomendacao_seguranca"
+nome_na_fonte = ["NRO_RECOM_SEGURANCA"]
+tipo = "string"
+descricao = "Número da recomendação de segurança (`IG-025/CENIPA/2019 - 03`, `RSV 098/2012`); `null` em dois registros, como a fonte publica."
+
+[[coluna]]
+nome = "descricao_recomendacao_seguranca"
+nome_na_fonte = ["TXT_RECOM_SEGURANCA"]
+tipo = "string"
+descricao = "Texto da recomendação de segurança."
+
+[[coluna]]
+nome = "classificacao_recomendacao"
+nome_na_fonte = ["CLASS_RECOM_SEGURANCA"]
+tipo = "string"
+descricao = "Classificação dada pela ANAC à recomendação (`Fiscalização`, `Promoção`, `Regulamentação`, `Certificação`, `Outros`)."
+
+[[coluna]]
+nome = "texto_data_recebimento_recomendacao"
+nome_na_fonte = ["DATA_RECEBIMENTO_RECOM"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Data em que a ANAC recebeu a recomendação, como texto `AAAA-MM-DD 00:00:00.`; fica como texto pelo mesmo motivo de `texto_data_ocorrencia`."
+
+[[coluna]]
+nome = "sigla_area_competente"
+nome_na_fonte = ["AREA_COMPETENTE"]
+tipo = "string"
+descricao = "Sigla da área da ANAC que analisa a recomendação e responde ao CENIPA (`SPO`, `SAR`, `SIA`, `ASSOP`, `SPL`, `SFI` ou `OUTRA`)."
+
+[[coluna]]
+nome = "descricao_status_recomendacao"
+nome_na_fonte = ["STATUS_ANAC_RECOMENDACAO"]
+tipo = "string"
+descricao = "Situação da recomendação na ANAC (`Cumprida`, `Aberta`, `Não Aplicável`...)."
+
+[[coluna]]
+nome = "texto_data_prazo_resposta"
+nome_na_fonte = ["PRAZO_RESPOSTA_RECOM_SEGURANCA"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Prazo de resposta da ANAC ao CENIPA (120 dias após o recebimento), como texto `AAAA-MM-DD 00:00:00.`; fica como texto pelo mesmo motivo de `texto_data_ocorrencia`."
+
+[[coluna]]
+nome = "descricao_resposta"
+nome_na_fonte = ["TEXTO_RESPOSTA"]
+tipo = "string"
+descricao = "Texto da resposta da ANAC à recomendação; `N/A` em um registro, como a fonte publica."
+
+[[coluna]]
+nome = "texto_data_resposta"
+nome_na_fonte = ["DATA_RESPOSTA"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Data da resposta da ANAC, como texto `AAAA-MM-DD 00:00:00.`; fica como texto pelo mesmo motivo de `texto_data_ocorrencia`."

@@ -1,0 +1,272 @@
+# Contrato de colunas do dataset anac/dados-estatisticos-resumo-anual.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# O ANO é a partição (`ano=`) e não entra no Parquet; o arquivo traz uma coluna por campo do `Dados_Estatisticos.csv` com os cabeçalhos do DataSAS (`AEROPORTO DE ORIGEM (SIGLA)`).
+
+[dataset]
+id = "dados-estatisticos-resumo-anual"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_icao_empresa"
+nome_na_fonte = ["EMPRESA_SIGLA"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Sigla (designador ICAO) da empresa aérea que opera as etapas (`AZU`). Vazia na maior parte das linhas dos arquivos antigos."
+
+[[coluna]]
+nome = "nome_empresa"
+nome_na_fonte = ["EMPRESA_NOME"]
+tipo = "string"
+descricao = "Nome da empresa aérea que opera as etapas."
+
+[[coluna]]
+nome = "nacionalidade_empresa"
+nome_na_fonte = ["EMPRESA_NACIONALIDADE"]
+tipo = "string"
+descricao = "Nacionalidade da empresa aérea: `BRASILEIRA` ou `ESTRANGEIRA`."
+
+[[coluna]]
+nome = "ano"
+nome_na_fonte = ["ANO"]
+tipo = "int32"
+obrigatoria = true
+descricao = "Ano da data prevista para o início da primeira etapa de cada voo."
+
+[[coluna]]
+nome = "mes"
+nome_na_fonte = ["MES"]
+tipo = "int32"
+obrigatoria = true
+descricao = "Mês (1 a 12) da data prevista para o início da primeira etapa de cada voo."
+
+[[coluna]]
+nome = "codigo_icao_aeroporto_origem"
+nome_na_fonte = ["AEROPORTO_DE_ORIGEM_SIGLA"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Sigla do aeroporto de origem, em geral o código ICAO (`SBGR`); parte dos aeroportos estrangeiros tem três caracteres. Sem valor quando vem vazia."
+
+[[coluna]]
+nome = "nome_aeroporto_origem"
+nome_na_fonte = ["AEROPORTO_DE_ORIGEM_NOME"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Nome do aeroporto de origem."
+
+[[coluna]]
+nome = "sigla_uf_origem"
+nome_na_fonte = ["AEROPORTO_DE_ORIGEM_UF"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Sigla da UF do aeroporto de origem; sem valor nos aeroportos do exterior."
+
+[[coluna]]
+nome = "nome_regiao_origem"
+nome_na_fonte = ["AEROPORTO_DE_ORIGEM_REGIAO"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Região do país do aeroporto de origem (`SUDESTE`, `NORDESTE`...); sem valor nos aeroportos do exterior."
+
+[[coluna]]
+nome = "nome_pais_origem"
+nome_na_fonte = ["AEROPORTO_DE_ORIGEM_PAIS"]
+tipo = "string"
+sentinelas = [""]
+descricao = "País do aeroporto de origem."
+
+[[coluna]]
+nome = "nome_continente_origem"
+nome_na_fonte = ["AEROPORTO_DE_ORIGEM_CONTINENTE"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Continente do aeroporto de origem (`AMÉRICA DO SUL`, `EUROPA`, `NÃO IDENTIFICADO`...)."
+
+[[coluna]]
+nome = "codigo_icao_aeroporto_destino"
+nome_na_fonte = ["AEROPORTO_DE_DESTINO_SIGLA"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Sigla do aeroporto de destino, em geral o código ICAO (`SBGR`); parte dos aeroportos estrangeiros tem três caracteres."
+
+[[coluna]]
+nome = "nome_aeroporto_destino"
+nome_na_fonte = ["AEROPORTO_DE_DESTINO_NOME"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Nome do aeroporto de destino."
+
+[[coluna]]
+nome = "sigla_uf_destino"
+nome_na_fonte = ["AEROPORTO_DE_DESTINO_UF"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Sigla da UF do aeroporto de destino; sem valor nos aeroportos do exterior."
+
+[[coluna]]
+nome = "nome_regiao_destino"
+nome_na_fonte = ["AEROPORTO_DE_DESTINO_REGIAO"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Região do país do aeroporto de destino (`SUDESTE`, `NORDESTE`...); sem valor nos aeroportos do exterior."
+
+[[coluna]]
+nome = "nome_pais_destino"
+nome_na_fonte = ["AEROPORTO_DE_DESTINO_PAIS"]
+tipo = "string"
+sentinelas = [""]
+descricao = "País do aeroporto de destino."
+
+[[coluna]]
+nome = "nome_continente_destino"
+nome_na_fonte = ["AEROPORTO_DE_DESTINO_CONTINENTE"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Continente do aeroporto de destino."
+
+[[coluna]]
+nome = "natureza_voo"
+nome_na_fonte = ["NATUREZA"]
+tipo = "string"
+descricao = "Natureza das etapas: `DOMÉSTICA` (pouso e decolagem no Brasil, com empresa brasileira) ou `INTERNACIONAL`."
+
+[[coluna]]
+nome = "grupo_voo"
+nome_na_fonte = ["GRUPO_DE_VOO"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Tipo de operação das etapas: `REGULAR`, `NÃO REGULAR`, `IMPRODUTIVO` ou `NÃO IDENTIFICADO`."
+
+[[coluna]]
+nome = "quantidade_passageiros_pagos"
+nome_na_fonte = ["PASSAGEIROS_PAGOS"]
+tipo = "int32"
+descricao = "Passageiros que ocupam assentos comercializados ao público e geram receita à empresa aérea."
+unidade = "passageiros"
+
+[[coluna]]
+nome = "quantidade_passageiros_gratis"
+nome_na_fonte = ["PASSAGEIROS_GRATIS"]
+tipo = "int32"
+descricao = "Passageiros que ocupam assentos comercializados ao público e não geram receita à empresa aérea."
+unidade = "passageiros"
+
+[[coluna]]
+nome = "carga_paga_kg"
+nome_na_fonte = ["CARGA_PAGA_KG"]
+tipo = "int32"
+descricao = "Carga paga transportada, em quilogramas: bens, exceto correio e bagagem, que geraram receita direta ou indireta."
+unidade = "kg"
+
+[[coluna]]
+nome = "carga_gratis_kg"
+nome_na_fonte = ["CARGA_GRATIS_KG"]
+tipo = "int32"
+descricao = "Carga grátis transportada, em quilogramas: bens, exceto correio e bagagem, que não geraram receita."
+unidade = "kg"
+
+[[coluna]]
+nome = "correio_kg"
+nome_na_fonte = ["CORREIO_KG"]
+tipo = "int32"
+descricao = "Correio (objetos da rede postal) transportado, em quilogramas."
+unidade = "kg"
+
+[[coluna]]
+nome = "assentos_quilometro_oferecidos"
+nome_na_fonte = ["ASK"]
+tipo = "int64"
+descricao = "Oferta: assentos-quilômetro oferecidos (ASK)."
+unidade = "assento-km"
+
+[[coluna]]
+nome = "passageiros_quilometro_transportados"
+nome_na_fonte = ["RPK"]
+tipo = "int64"
+descricao = "Demanda: passageiros-quilômetro transportados (RPK)."
+unidade = "passageiro-km"
+
+[[coluna]]
+nome = "toneladas_quilometro_oferecidas"
+nome_na_fonte = ["ATK"]
+tipo = "int64"
+descricao = "Toneladas-quilômetro oferecidas (ATK): soma do produto do payload (kg) pela distância das etapas, dividida por 1.000."
+unidade = "t-km"
+
+[[coluna]]
+nome = "toneladas_quilometro_transportadas"
+nome_na_fonte = ["RTK"]
+tipo = "int64"
+descricao = "Toneladas-quilômetro transportadas (RTK): soma do produto da carga paga transportada (kg; 75 kg por passageiro) pela distância das etapas, dividida por 1.000."
+unidade = "t-km"
+
+[[coluna]]
+nome = "combustivel_litros"
+nome_na_fonte = ["COMBUSTIVEL_LITROS"]
+tipo = "int32"
+descricao = "Combustível consumido nas etapas, em litros; só existe para empresas brasileiras. A fonte traz alguns valores negativos."
+unidade = "L"
+
+[[coluna]]
+nome = "distancia_voada_km"
+nome_na_fonte = ["DISTANCIA_VOADA_KM"]
+tipo = "int32"
+descricao = "Distância entre os aeródromos de origem e destino da etapa, em quilômetros, considerando a curvatura da Terra."
+unidade = "km"
+
+[[coluna]]
+nome = "quantidade_decolagens"
+nome_na_fonte = ["DECOLAGENS"]
+tipo = "int32"
+descricao = "Número de decolagens entre os aeródromos de origem e destino da etapa."
+unidade = "decolagens"
+
+[[coluna]]
+nome = "carga_paga_km"
+nome_na_fonte = ["CARGA_PAGA_KM"]
+tipo = "int64"
+descricao = "Volume de carga paga por quilômetro: soma do produto da carga paga (kg) pela distância das etapas."
+unidade = "kg-km"
+
+[[coluna]]
+nome = "carga_gratis_km"
+nome_na_fonte = ["CARGA_GRATIS_KM"]
+tipo = "int64"
+descricao = "Volume de carga grátis por quilômetro: soma do produto da carga grátis (kg) pela distância das etapas."
+unidade = "kg-km"
+
+[[coluna]]
+nome = "correio_km"
+nome_na_fonte = ["CORREIO_KM"]
+tipo = "int64"
+descricao = "Volume de correio por quilômetro: soma do produto do correio (kg) pela distância das etapas."
+unidade = "kg-km"
+
+[[coluna]]
+nome = "quantidade_assentos"
+nome_na_fonte = ["ASSENTOS"]
+tipo = "int32"
+descricao = "Número de assentos disponíveis em cada etapa, pela configuração da aeronave."
+unidade = "assentos"
+
+[[coluna]]
+nome = "payload_kg"
+nome_na_fonte = ["PAYLOAD"]
+tipo = "int64"
+descricao = "Capacidade de peso da aeronave disponível para passageiros, carga e correio (payload), em quilogramas."
+unidade = "kg"
+
+[[coluna]]
+nome = "horas_voadas"
+nome_na_fonte = ["HORAS_VOADAS"]
+tipo = "float64"
+separador_decimal = "ambos"
+descricao = "Horas de voo entre os aeródromos de origem e destino da etapa."
+unidade = "h"
+
+[[coluna]]
+nome = "bagagem_kg"
+nome_na_fonte = ["BAGAGEM_KG"]
+tipo = "int32"
+descricao = "Bagagem despachada, em quilogramas."
+unidade = "kg"
