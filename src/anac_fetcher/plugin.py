@@ -119,6 +119,7 @@ class AnacFetcherApp(FetcherApp):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self._recem_baixados: set[Path] = set()
+        self._pulados: dict[Path, str] = {}
         self._fonte = FonteDataSAS()
 
     def _head_date_with(self, client: Any, url: str, policy: Any) -> dt.date | None:
@@ -151,9 +152,10 @@ class AnacFetcherApp(FetcherApp):
             not manifest_sidecar_path(output).exists()
             or is_discarded_regeneration(output)
         )
+        gravado_agora = False
         if self._fonte.endereco(url) is not None:
             progress = args[0] if args else kwargs.get("progress")
-            saved = self._fonte.baixar(
+            resultado = self._fonte.baixar(
                 url,
                 output,
                 force=bool(kwargs.get("force")),
@@ -162,6 +164,12 @@ class AnacFetcherApp(FetcherApp):
                 producer=self.name,
                 progress=progress,
             )
+            saved = resultado.path
+            if resultado.pulado is not None:
+                self._pulados[saved] = resultado.pulado
+            # O que o DataSAS grava é sempre um nome novo (nunca sobrescreve): o do
+            # dia, ou o do mesmo dia com a hora da grade.
+            gravado_agora = novo = resultado.gravado
         else:
             parent = super()._download_file
             params = inspect.signature(parent).parameters
@@ -170,7 +178,7 @@ class AnacFetcherApp(FetcherApp):
             ):
                 kwargs = {k: v for k, v in kwargs.items() if k in params}
             saved = parent(url, output, *args, **kwargs)
-        if novo and saved == output and saved.exists():
+        if novo and saved.exists() and (saved == output or gravado_agora):
             self._recem_baixados.add(saved)
         return saved
 
@@ -181,6 +189,8 @@ class AnacFetcherApp(FetcherApp):
         achou em dia nunca é descartada aqui. Um dado já descartado antes (só o
         sidecar ficou) conta como pulado pelo mesmo motivo.
         """
+        if path in self._pulados:
+            return self._pulados.pop(path)
         if path in self._recem_baixados:
             self._recem_baixados.discard(path)
             if discard_identical(path) is not None:

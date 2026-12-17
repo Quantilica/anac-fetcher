@@ -379,3 +379,51 @@ def test_zip_corrompido(portal: PortalFalso, cliente: DataSAS) -> None:
     # Um ZIP com a assinatura mas truncado: o cliente recusa com mensagem propria.
     with pytest.raises(ZipInesperadoError, match="corrompido"):
         datasas.DataSAS._abrir_zip(corpo[: len(corpo) // 2], "201901.CSV")
+
+
+def test_sessao_perdida_com_html_200_na_listagem_e_refeita_uma_vez(
+    portal: PortalFalso, cliente: DataSAS
+) -> None:
+    # O portal devolve a pagina inicial (outro tema) com HTTP 200 no lugar da grade.
+    portal.perder_sessao_nas_listagens = 1
+    arquivos = cliente.listar(14, 2019)
+    assert [a.nome for a in arquivos] == ["201901.CSV", "201902.CSV", "201903.CSV"]
+    assert portal.contar("GET") == 2  # a sessao foi reaberta
+
+
+def test_sessao_perdida_com_html_200_duas_vezes_e_erro(
+    portal: PortalFalso, cliente: DataSAS
+) -> None:
+    portal.perder_sessao_nas_listagens = 5
+    with pytest.raises(PortalIndisponivelError, match="duas vezes"):
+        cliente.listar(14, 2019)
+
+
+def test_sessao_perdida_na_listagem_de_tema_sem_filtro_de_ano(
+    portal: PortalFalso, cliente: DataSAS
+) -> None:
+    # O tema 2 e o padrao do portal: a pagina inicial e o tema certo, sem erro.
+    portal.perder_sessao_nas_listagens = 1
+    assert [a.nome for a in cliente.listar(2)][0] == "BASE_10_ANOS.ZIP"
+    # Ja num tema com outro codigo, a volta a pagina inicial e detectada.
+    portal.perder_sessao_nas_listagens = 1
+    assert len(cliente.listar(35, 2026)) == 350
+
+
+def test_baixar_com_arquivo_devolve_a_linha_da_listagem_usada(
+    portal: PortalFalso, cliente: DataSAS
+) -> None:
+    arquivo, dados = cliente.baixar_unico_com_arquivo(14, "201901.CSV", 2019)
+    assert dados == CSV_2019
+    assert (arquivo.nome, arquivo.ano, arquivo.mes) == ("201901.CSV", 2019, 1)
+    assert arquivo.data_utc == dt.datetime(2019, 1, 20, 13, 30, 5, tzinfo=dt.UTC)
+    arquivo2, membros = cliente.baixar_com_arquivo(14, "201902.CSV", 2019)
+    assert arquivo2.nome == "201902.CSV" and len(membros) == 1
+
+
+def test_membro_acima_do_limite_e_recusado(
+    portal: PortalFalso, cliente: DataSAS, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(datasas, "LIMITE_MEMBRO", 10)
+    with pytest.raises(ZipInesperadoError, match="acima do limite"):
+        cliente.baixar(14, "201901.CSV", 2019)

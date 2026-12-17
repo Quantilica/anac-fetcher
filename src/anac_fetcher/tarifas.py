@@ -12,8 +12,15 @@ entradas de endereço sintético para esta fonte:
   (``sha256``, tamanho, data da grade como ``last_modified`` de procedência
   ``catalogo``, nome do arquivo no portal em ``metadata``).
 
-Cada thread de download tem a sua sessão do portal; o ritmo (uma requisição por
-segundo) vale para o processo todo.
+O bruto é acervo: nada que já existe é sobrescrito. O carimbo do nome é o dia (UTC)
+da data da grade. Uma reescrita no mesmo dia, com conteúdo diferente, vira uma
+versão ao lado, ``@AAAAMMDDTHHMMSS`` (a hora da grade), que o descarte de regeração
+idêntica trata como qualquer outra. Um plano de coleta com o dia desatualizado (a
+grade já tem outra data) não grava nada: a próxima execução refaz.
+
+As sessões do portal ficam num conjunto de no máximo duas, usadas por quem precisar
+(o conjunto, não a thread, define o limite de conexões); o ritmo (uma requisição
+por segundo) vale para o processo todo.
 """
 
 from __future__ import annotations
@@ -22,12 +29,16 @@ import dataclasses
 import datetime as dt
 import email.utils
 import hashlib
+import logging
 import os
+import queue
+import re
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from quantilica.cli import sdk as _sdk
 from quantilica.cli.sdk import PENDING_PUBLICATION_REASON, CheckPlanItem
@@ -57,6 +68,10 @@ from .datasas import (
 __all__ = [
     "ArquivoNaoPublicadoError",
     "FonteDataSAS",
+    "PLANO_DESATUALIZADO",
+    "ResultadoBaixa",
+    "caminho_com_hora",
+    "carimbo_do_nome",
     "gravar_csv",
     "validar_csv",
 ]
@@ -69,6 +84,15 @@ CONEXOES_SIMULTANEAS = 2
 
 #: Validade da grade guardada na execução (segundos).
 VALIDADE_GRADE = 900.0
+
+#: Motivo (``skipped_items`` do ``sync``) de uma entrada cujo caminho vem de um plano
+#: com a data da grade já ultrapassada: nada é gravado e a próxima execução refaz.
+PLANO_DESATUALIZADO = "plan-outdated"
+
+logger = logging.getLogger(__name__)
+
+_CARIMBO = re.compile(r"@(\d{8})(?:T(\d{6}))?(?=\.[^.]+$)")
+_SUFIXO_SIDECAR = ".manifest.json"
 
 # Diferença tolerada entre a data da grade e a gravada no sidecar (segundos): a
 # gravação passa por ISO 8601 com precisão de segundo.
@@ -107,6 +131,66 @@ def validar_csv(dados: bytes, grupo: str, nome: str) -> None:
         raise RespostaInesperadaError(f"o CSV {nome!r} tem só o cabeçalho, sem linhas")
 
 
+def carimbo_do_nome(path: Path) -> tuple[dt.date, str | None] | None:
+    """O dia e a hora (``HHMMSS``, se houver) do carimbo do nome de um arquivo bruto."""
+    achado = _CARIMBO.search(path.name)
+    if achado is None:
+        return None
+    dia = dt.datetime.strptime(achado.group(1), "%Y%m%d").date()
+    return dia, achado.group(2)
+
+
+def caminho_com_hora(output: Path, data_utc: dt.datetime) -> Path:
+    """O nome de ``output`` com o carimbo ``@AAAAMMDDTHHMMSS`` da hora da grade."""
+    return output.with_name(
+        _CARIMBO.sub(f"@{data_utc:%Y%m%dT%H%M%S}", output.name, count=1)
+    )
+
+
+def _versoes_do_dia(output: Path) -> list[Path]:
+    """As versões do mesmo recurso e dia de ``output``, da mais nova à mais velha.
+
+    Contam o dado e o sidecar sozinho (cópia descartada ou sem dado), com o carimbo
+    ``@AAAAMMDD`` ou ``@AAAAMMDDTHHMMSS`` do mesmo dia.
+    """
+    alvo = carimbo_do_nome(output)
+    if alvo is None or not output.parent.is_dir():
+        return []
+    sem_carimbo = _CARIMBO.sub("@", output.name, count=1)
+    achadas: dict[str, Path] = {}
+    for filho in output.parent.iterdir():
+        nome = filho.name
+        if nome.endswith(_SUFIXO_SIDECAR):
+            nome = nome[: -len(_SUFIXO_SIDECAR)]
+        elif nome.endswith(".tmp") or not filho.is_file():
+            continue
+        if _CARIMBO.sub("@", nome, count=1) != sem_carimbo:
+            continue
+        carimbo = carimbo_do_nome(Path(nome))
+        if carimbo is None or carimbo[0] != alvo[0]:
+            continue
+        achadas[f"{carimbo[0]:%Y%m%d}T{carimbo[1] or '000000'}"] = output.with_name(
+            nome
+        )
+    return [achadas[k] for k in sorted(achadas, reverse=True)]
+
+
+def _sha256_do_arquivo(path: Path) -> str:
+    resumo = hashlib.sha256()
+    with open(path, "rb") as fh:
+        while bloco := fh.read(1 << 20):
+            resumo.update(bloco)
+    return resumo.hexdigest()
+
+
+def _sha256_da_versao(path: Path) -> str | None:
+    """O ``sha256`` da versão: o do sidecar, ou calculado se só há o dado."""
+    manifest = read_manifest_sidecar(path)
+    if manifest is not None and manifest.sha256:
+        return manifest.sha256
+    return _sha256_do_arquivo(path) if path.is_file() else None
+
+
 def gravar_csv(
     output: Path,
     dados: bytes,
@@ -117,24 +201,23 @@ def gravar_csv(
     producer: str,
     arquivo: Arquivo,
 ) -> Path:
-    """Grava ``dados`` em ``output`` (atômico) e o sidecar com a procedência.
+    """Grava ``dados`` em ``output`` e o sidecar com a procedência, sem sobrescrever.
 
     A data e hora da grade vão para ``source_meta.last_modified`` (procedência
     ``catalogo``) e para o mtime do arquivo; o nome que o portal deu ao arquivo vai
-    em ``metadata``.
+    em ``metadata``. O dado entra por arquivo temporário e o sidecar logo depois; se o
+    sidecar falha, o dado é removido (nenhum nome fica com dado sem sidecar nem com o
+    sidecar de outra versão).
+
+    Raises:
+        FileExistsError: Já existe dado ou sidecar em ``output``.
     """
+    sidecar = manifest_sidecar_path(output)
+    if output.exists() or sidecar.exists():
+        raise FileExistsError(f"{output.name}: já existe; o bruto não é sobrescrito")
     output.parent.mkdir(parents=True, exist_ok=True)
     temporario = output.with_name(f".{output.name}.{os.getpid()}.tmp")
-    try:
-        with open(temporario, "wb") as fh:
-            fh.write(dados)
-            fh.flush()
-            os.fsync(fh.fileno())
-        data = arquivo.data_utc
-        os.utime(temporario, (time.time(), data.timestamp()))
-        os.replace(temporario, output)
-    finally:
-        temporario.unlink(missing_ok=True)
+    data = arquivo.data_utc
     manifest = DownloadManifest.from_digest(
         source_id=source_id,
         dataset_id=dataset_id,
@@ -155,8 +238,38 @@ def gravar_csv(
             requested_url=url,
         ),
     )
-    write_manifest_sidecar(output, manifest)
+    try:
+        with open(temporario, "wb") as fh:
+            fh.write(dados)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.utime(temporario, (time.time(), data.timestamp()))
+        os.replace(temporario, output)
+        try:
+            write_manifest_sidecar(output, manifest)
+        except BaseException:
+            output.unlink(missing_ok=True)
+            sidecar.unlink(missing_ok=True)
+            raise
+    finally:
+        temporario.unlink(missing_ok=True)
     return output
+
+
+class ResultadoBaixa(NamedTuple):
+    """O que :meth:`FonteDataSAS.baixar` fez.
+
+    Attributes:
+        path: O arquivo (dado ou sidecar) que vale para a entrada; pode não existir
+            quando ``pulado`` está preenchido.
+        gravado: Se uma versão nova foi gravada agora.
+        pulado: Motivo de não ter gravado por causa de um plano desatualizado
+            (:data:`PLANO_DESATUALIZADO`); ``None`` nos demais casos.
+    """
+
+    path: Path
+    gravado: bool
+    pulado: str | None = None
 
 
 class FonteDataSAS:
@@ -178,10 +291,9 @@ class FonteDataSAS:
         self.base_url = base_url
         self._ritmo = ritmo
         self._fabrica = sessao or DataSAS
-        self._local = threading.local()
+        self._livres: queue.LifoQueue[DataSAS] = queue.LifoQueue()
         self._sessoes: list[DataSAS] = []
         self._trava = threading.Lock()
-        self._conexoes = threading.BoundedSemaphore(CONEXOES_SIMULTANEAS)
         self._grades: dict[tuple[int, int | None], tuple[float, list[Arquivo]]] = {}
         self._travas_grade: dict[tuple[int, int | None], threading.Lock] = {}
 
@@ -191,27 +303,36 @@ class FonteDataSAS:
         """O endereço sintético de ``url``, ou ``None`` se não é do DataSAS."""
         return ler_endereco(url, base_url=self.base_url)
 
-    def _sessao(self) -> DataSAS:
-        sessao = getattr(self._local, "sessao", None)
-        if sessao is None:
-            kwargs: dict[str, Any] = {}
-            if self._ritmo is not None:
-                kwargs["ritmo"] = self._ritmo
-            sessao = self._fabrica(self.base_url, **kwargs)
-            sessao.__enter__()
-            self._local.sessao = sessao
+    @contextmanager
+    def _sessao(self) -> Iterator[DataSAS]:
+        """Uma das (no máximo duas) sessões, de uso exclusivo enquanto o bloco dura."""
+        try:
+            sessao = self._livres.get_nowait()
+        except queue.Empty:
+            sessao = None
             with self._trava:
-                self._sessoes.append(sessao)
-        return sessao
+                if len(self._sessoes) < CONEXOES_SIMULTANEAS:
+                    kwargs: dict[str, Any] = {}
+                    if self._ritmo is not None:
+                        kwargs["ritmo"] = self._ritmo
+                    sessao = self._fabrica(self.base_url, **kwargs)
+                    sessao.__enter__()
+                    self._sessoes.append(sessao)
+            if sessao is None:
+                sessao = self._livres.get()
+        try:
+            yield sessao
+        finally:
+            self._livres.put(sessao)
 
     def fechar(self) -> None:
         """Fecha as sessões abertas e esquece as grades (fim de uma execução)."""
         with self._trava:
             sessoes, self._sessoes = self._sessoes, []
             self._grades.clear()
+            self._livres = queue.LifoQueue()
         for sessao in sessoes:
             sessao.fechar()
-        self._local = threading.local()
 
     def _grade(self, url: str, e: Endereco) -> list[Arquivo]:
         chave = (e.tema, e.ano)
@@ -222,8 +343,8 @@ class FonteDataSAS:
             if guardada is not None and time.monotonic() - guardada[0] < VALIDADE_GRADE:
                 return guardada[1]
             try:
-                with self._conexoes:
-                    arquivos = self._sessao().listar(e.tema, e.ano)
+                with self._sessao() as sessao:
+                    arquivos = sessao.listar(e.tema, e.ano)
             except AnoNaoOferecidoError as exc:
                 raise ArquivoNaoPublicadoError(url, str(exc)) from exc
             if not arquivos:
@@ -269,24 +390,34 @@ class FonteDataSAS:
     # -- frescor --
 
     @staticmethod
-    def em_dia(local: Path, arquivo: Arquivo) -> bool:
-        """A cópia local (ou só o sidecar) já reflete a data da grade?
+    def versao_em_dia(output: Path, arquivo: Arquivo) -> Path | None:
+        """A versão do dia de ``output`` que já reflete a data da grade, se houver.
 
-        O caminho ``local`` leva o carimbo do dia da grade; existir não basta se o
-        arquivo foi reescrito no mesmo dia depois da cópia: compara-se a data e hora
-        gravadas no sidecar.
+        Vale a mais nova do dia (``@AAAAMMDD`` ou ``@AAAAMMDDTHHMMSS``), com o dado ou
+        só com o sidecar: está em dia se a data e hora gravadas no sidecar alcançam a
+        da grade (uma reescrita no mesmo dia, mais tarde, não alcança). Sem data
+        gravada, vale o carimbo do nome (o dia).
         """
-        if not local.exists() and not manifest_sidecar_path(local).exists():
-            return False
-        manifest = read_manifest_sidecar(local)
+        versoes = _versoes_do_dia(output)
+        if not versoes:
+            return None
+        vigente = versoes[0]
+        manifest = read_manifest_sidecar(vigente)
         gravada = (
             manifest.source_meta.last_modified_at
             if manifest is not None and manifest.source_meta is not None
             else None
         )
         if gravada is None:
-            return True  # sem data gravada, vale o carimbo do nome (o dia)
-        return (arquivo.data_utc - gravada).total_seconds() <= _TOLERANCIA
+            return vigente
+        if (arquivo.data_utc - gravada).total_seconds() <= _TOLERANCIA:
+            return vigente
+        return None
+
+    @classmethod
+    def em_dia(cls, local: Path, arquivo: Arquivo) -> bool:
+        """A cópia local (ou só o sidecar) já reflete a data da grade?"""
+        return cls.versao_em_dia(local, arquivo) is not None
 
     def checar(
         self,
@@ -333,18 +464,19 @@ class FonteDataSAS:
         except DataSASError as exc:
             return self._erro(base, exc, output_dir, path_builder, entry)
         local = path_builder(output_dir, entry, arquivo.data_utc.date())
-        existe = local.exists() or manifest_sidecar_path(local).exists()
-        fresco = self.em_dia(local, arquivo)
+        existe = bool(_versoes_do_dia(local))
+        vigente = self.versao_em_dia(local, arquivo)
         tamanho: int | None = None
-        if fresco:
-            manifest = read_manifest_sidecar(local)
+        if vigente is not None:
+            local = vigente
+            manifest = read_manifest_sidecar(vigente)
             if manifest is not None and manifest.size_bytes:
                 tamanho = manifest.size_bytes
-            elif local.exists():
-                tamanho = local.stat().st_size
+            elif vigente.exists():
+                tamanho = vigente.stat().st_size
             acao, motivo = (
                 "skip-up-to-date",
-                ("local-fresh" if local.exists() else "manifest-fresh"),
+                ("local-fresh" if vigente.exists() else "manifest-fresh"),
             )
         else:
             acao, motivo = "download", "remote-newer" if existe else "not-present"
@@ -396,32 +528,92 @@ class FonteDataSAS:
         dataset_id: str,
         producer: str,
         progress: Callable[[int, int], None] | None = None,
-    ) -> Path:
-        """Baixa o CSV da entrada ``url`` para ``output`` (já com o carimbo da grade).
+    ) -> ResultadoBaixa:
+        """Baixa o CSV da entrada ``url``; ``output`` leva o carimbo do dia esperado.
 
-        Sem ``force``, uma cópia (ou sidecar) em dia não é baixada de novo.
+        Nunca sobrescreve: se o dia da grade (o da listagem que valeu para o download)
+        não é o do carimbo de ``output`` (plano desatualizado), nada é gravado e o
+        resultado traz :data:`PLANO_DESATUALIZADO`; se já existe uma versão do dia em
+        ``output``, a nova entra em ``@AAAAMMDDTHHMMSS`` (ou nem entra, se é idêntica
+        à que já está em dia). Sem ``force``, uma versão em dia não é baixada de novo.
         """
         e = self.endereco(url)
         assert e is not None
+        carimbo = carimbo_do_nome(output)
+        assert carimbo is not None, output.name
         arquivo = self.arquivo(url)
+        if not force:
+            vigente = self.versao_em_dia(output, arquivo)
+            if vigente is not None:
+                return ResultadoBaixa(vigente, False)
+        if arquivo.data_utc.date() != carimbo[0]:
+            return self._desatualizado(output, arquivo, carimbo[0])
         grupo = next(g for g, t in TEMAS_POR_GRUPO.items() if t == e.tema)
-        if not force and self.em_dia(output, arquivo):
-            return output
-        with self._conexoes:
-            dados = self._sessao().baixar_unico(e.tema, arquivo.nome, e.ano)
-        validar_csv(dados, grupo, arquivo.nome)
+        with self._sessao() as sessao:
+            usado, dados = sessao.baixar_unico_com_arquivo(e.tema, arquivo.nome, e.ano)
+        if usado.data_utc.date() != carimbo[0]:
+            return self._desatualizado(output, usado, carimbo[0])
+        validar_csv(dados, grupo, usado.nome)
+        destino = self._destino(output, usado, dados)
+        if destino is None:  # já existe a mesma versão, em dia
+            return ResultadoBaixa(output, False)
         gravar_csv(
-            output,
+            destino,
             dados,
             url=url,
             source_id=source_id,
             dataset_id=dataset_id,
             producer=producer,
-            arquivo=arquivo,
+            arquivo=usado,
         )
         if progress is not None:
             progress(len(dados), len(dados))
-        return output
+        return ResultadoBaixa(destino, True)
+
+    @staticmethod
+    def _desatualizado(
+        output: Path, arquivo: Arquivo, esperado: dt.date
+    ) -> ResultadoBaixa:
+        logger.warning(
+            "[tarifas] %s: plano desatualizado (o carimbo do nome é %s e a grade do "
+            "portal já está em %s); nada foi gravado, a próxima execução refaz",
+            output.name,
+            esperado,
+            arquivo.data_utc.date(),
+        )
+        return ResultadoBaixa(output, False, PLANO_DESATUALIZADO)
+
+    @staticmethod
+    def _destino(output: Path, arquivo: Arquivo, dados: bytes) -> Path | None:
+        """Onde gravar ``dados`` sem sobrescrever; ``None`` se não há nada a gravar.
+
+        ``output`` livre (nem dado nem sidecar): é ele. Já existe versão do dia: a nova
+        vai para o nome com a hora da grade, e se o conteúdo é igual ao de uma versão
+        do dia já gravada com essa data e hora (ou mais nova), não há o que gravar.
+        """
+        if not _versoes_do_dia(output):
+            return output
+        sha = hashlib.sha256(dados).hexdigest()
+        com_hora = caminho_com_hora(output, arquivo.data_utc)
+        for versao in _versoes_do_dia(output):
+            if _sha256_da_versao(versao) != sha:
+                continue
+            manifest = read_manifest_sidecar(versao)
+            gravada = (
+                manifest.source_meta.last_modified_at
+                if manifest is not None and manifest.source_meta is not None
+                else None
+            )
+            if gravada is not None and (
+                (arquivo.data_utc - gravada).total_seconds() <= _TOLERANCIA
+            ):
+                return None
+        if com_hora.exists() or manifest_sidecar_path(com_hora).exists():
+            raise DataSASError(
+                f"já existe {com_hora.name} com conteúdo diferente do que o portal "
+                "entregou agora para a mesma data e hora; nada foi sobrescrito"
+            )
+        return com_hora
 
 
 def data_do_carimbo(arquivo: Arquivo) -> dt.date:

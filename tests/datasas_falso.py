@@ -87,6 +87,9 @@ class PortalFalso:
         self.estado_expirado = False
         self.soft_200_na_abertura = False
         self.falhar_baixar_com_500 = False
+        # Quantas listagens seguintes voltam como a pagina inicial, com HTTP 200
+        # (sessao perdida sem erro HTTP).
+        self.perder_sessao_nas_listagens = 0
         self._sessoes: set[str] = set()
         self._contador = 0
         self._trava = threading.Lock()
@@ -281,6 +284,13 @@ class PortalFalso:
             self._responder(h, self._pagina(sessao or "", tema, ano, grade=True))
         elif BOTAO_LISTAR in campos:
             self.pedidos.append(("lista", f"{tema.codigo}/{ano}"))
+            if self.perder_sessao_nas_listagens > 0:
+                self.perder_sessao_nas_listagens -= 1
+                inicial, ano_inicial = self._tema_e_ano(self.padrao, None)
+                self._responder(
+                    h, self._pagina(sessao or "", inicial, ano_inicial, grade=True)
+                )
+                return
             self._responder(h, self._pagina(sessao or "", tema, ano, grade=True))
         elif BOTAO_BAIXAR in campos:
             self.pedidos.append(("baixa", f"{tema.codigo}/{ano}"))

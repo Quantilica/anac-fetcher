@@ -52,10 +52,12 @@ logger = logging.getLogger(__name__)
 #   {base_id}_{year}[@{YYYYMMDD}].{ext}            (anual)
 #   {base_id}_{year}-{part:02d}[@{YYYYMMDD}].{ext} (mensal/semestral)
 #   {base_id}_{year}-{part:02d}_{slug}[@{YYYYMMDD}].{ext} (mensal com slug)
+# O carimbo pode levar a hora (``@YYYYMMDDTHHMMSS``): é uma segunda versão do mesmo
+# dia (ver ``anac_fetcher.tarifas``).
 _FILENAME_RE = re.compile(
     r"^(?P<base_id>.+?)"
     r"(?:_(?P<year>\d{4})(?:-(?P<part>\d{2}))?(?:_(?P<slug>[a-z0-9-]+))?)?"
-    r"(?:@(?P<mod>\d{8}))?"
+    r"(?:@(?P<mod>\d{8})(?:T\d{6})?)?"
     r"\.(?P<ext>[a-z0-9]+)$"
 )
 

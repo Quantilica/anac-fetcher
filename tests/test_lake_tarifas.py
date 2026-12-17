@@ -233,3 +233,21 @@ def test_inventario_roteia_os_dois_grupos(tmp_path: Path) -> None:
     por_dataset = {p.dataset for p in planejados if p.dataset}
     assert por_dataset == {DOM, INTL}
     assert len(planejados) == 4
+
+
+def test_versao_do_mesmo_dia_com_hora_no_nome_vale_a_mais_nova(tmp_path: Path) -> None:
+    entrada = _bruto(tmp_path)
+    pasta = entrada / DOM
+    antigo = pasta / f"{DOM}_2019-01@20190120.csv"
+    linhas = antigo.read_bytes().split(b"\r\n")
+    (pasta / f"{DOM}_2019-01@20190120T210000.csv").write_bytes(
+        b"\r\n".join(linhas[:31]) + b"\r\n"
+    )
+    lake_dir = tmp_path / "lake"
+    resultado = converter.convert(entrada, lake_dir, datasets=[DOM])
+    assert resultado.errors == []
+    # Uma tabela por mes: a versao com hora (30 linhas) venceu a do mesmo dia sem hora.
+    assert _ler(lake_dir, DOM, 2019, 1).height == 30
+    assert len(_parquets(lake_dir, DOM)) == 2
+    planejados = {p.path.name: p for p in converter.inventory(entrada) if p.dataset}
+    assert f"{DOM}_2019-01@20190120T210000.csv" in planejados

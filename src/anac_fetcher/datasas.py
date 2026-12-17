@@ -81,11 +81,15 @@ __all__ = [
 
 BASE_URL = "https://sas.anac.gov.br/sas/downloads/view/frmDownload"
 
-#: Idade máxima de uma grade guardada na sessão antes de listar de novo (segundos).
-VALIDADE_GRADE = 600.0
+#: Idade máxima de uma grade guardada na sessão antes de listar de novo (segundos):
+#: a data da grade é a data de origem do arquivo baixado, então não pode envelhecer.
+VALIDADE_GRADE = 120.0
 
 #: Soma máxima dos tamanhos declarados dos membros de um ZIP (bytes).
-LIMITE_DESCOMPACTADO = 2 * 1024**3
+LIMITE_DESCOMPACTADO = 1024**3
+
+#: Tamanho máximo declarado de um membro do ZIP (bytes); um mês de tarifas tem 30 MB.
+LIMITE_MEMBRO = 300 * 1024**2
 
 # Hora de Brasília como fixa (UTC-3): o portal não diz o fuso; só o dia importa para
 # o carimbo do arquivo e uma hora de diferença não muda a decisão de frescor.
@@ -613,6 +617,12 @@ class DataSAS:
             campos[_CAMPO_ANO] = str(ano)
         onde = f"listagem do tema {tema}" + (f", ano {ano}" if ano is not None else "")
         pagina = self._ler_pagina(self._requisitar("POST", campos), onde)
+        temas = pagina.listas.get(_CAMPO_TEMA, [])
+        if next((v for v, _t, sel in temas if sel), None) != str(tema):
+            # Sessão perdida: o portal volta à página inicial (HTTP 200, outro tema).
+            raise _SessaoInvalidaError(
+                f"{onde}: o portal devolveu outro tema (sessão perdida?)"
+            )
         if ano is not None:
             anos = pagina.listas.get(_CAMPO_ANO, [])
             devolvido = next((_inteiro(v) for v, _t, sel in anos if sel), None)
@@ -734,6 +744,17 @@ class DataSAS:
                 arquivo pedido.
             ZipInesperadoError: ZIP corrompido ou grande demais.
         """
+        return self.baixar_com_arquivo(tema, nome, ano)[1]
+
+    def baixar_com_arquivo(
+        self, tema: int, nome: str, ano: int | None = None
+    ) -> tuple[Arquivo, list[Membro]]:
+        """Como :meth:`baixar`, com a linha da grade que valeu para o download.
+
+        O :class:`Arquivo` devolvido é o da listagem cujo estado de formulário
+        mandou o download (a data dele é a data de origem do que veio no ZIP), não o
+        de uma listagem anterior de outra sessão.
+        """
         for tentativa in (1, 2):
             try:
                 return self._baixar_agora(tema, nome, ano, refazer=tentativa == 2)
@@ -747,7 +768,7 @@ class DataSAS:
 
     def _baixar_agora(
         self, tema: int, nome: str, ano: int | None, *, refazer: bool
-    ) -> list[Membro]:
+    ) -> tuple[Arquivo, list[Membro]]:
         # O estado vale para a última listagem; outro ano é listado de novo.
         refazer = refazer or self._ultima != (tema, ano)
         grade = self._grade(tema, ano, refazer=refazer)
@@ -758,6 +779,7 @@ class DataSAS:
                 + (f", ano {ano}" if ano is not None else "")
                 + f" não tem o arquivo {nome!r}"
             )
+        arquivo = next(a for a in grade.arquivos if a.nome == nome)
         campos = {**grade.estado, _CAMPO_TEMA: str(tema), campo: "on"}
         if ano is not None:
             campos[_CAMPO_ANO] = str(ano)
@@ -775,7 +797,7 @@ class DataSAS:
                 f"o ZIP de {nome!r} (tema {tema}) traz "
                 f"{[m.nome for m in membros]}: a grade pode ter mudado de posição"
             )
-        return membros
+        return arquivo, membros
 
     @staticmethod
     def _descrever_html(resposta: Any) -> str:
@@ -794,6 +816,13 @@ class DataSAS:
         try:
             with zipfile.ZipFile(io.BytesIO(conteudo)) as zf:
                 itens = [i for i in zf.infolist() if not i.is_dir()]
+                grande = next((i for i in itens if i.file_size > LIMITE_MEMBRO), None)
+                if grande is not None:
+                    raise ZipInesperadoError(
+                        f"o ZIP de {nome!r} tem o membro {grande.filename!r} com "
+                        f"{grande.file_size} bytes, acima do limite de "
+                        f"{LIMITE_MEMBRO} bytes"
+                    )
                 if sum(i.file_size for i in itens) > LIMITE_DESCOMPACTADO:
                     raise ZipInesperadoError(
                         f"o ZIP de {nome!r} descompacta além do limite de "
@@ -821,7 +850,13 @@ class DataSAS:
             ArquivoVazioError: O ZIP não tem membro nenhum (arquivo vazio na fonte).
             ZipInesperadoError: O ZIP tem mais de um membro.
         """
-        membros = self.baixar(tema, nome, ano)
+        return self.baixar_unico_com_arquivo(tema, nome, ano)[1]
+
+    def baixar_unico_com_arquivo(
+        self, tema: int, nome: str, ano: int | None = None
+    ) -> tuple[Arquivo, bytes]:
+        """Como :meth:`baixar_unico`, com a linha da grade que valeu para o download."""
+        arquivo, membros = self.baixar_com_arquivo(tema, nome, ano)
         if not membros:
             raise ArquivoVazioError(
                 f"o arquivo {nome!r} (tema {tema}) está na grade, mas o portal "
@@ -832,7 +867,7 @@ class DataSAS:
                 f"o ZIP de {nome!r} (tema {tema}) tem {len(membros)} membros "
                 f"({[m.nome for m in membros]}); esperado: 1"
             )
-        return membros[0].conteudo
+        return arquivo, membros[0].conteudo
 
     def listar_anos(
         self, tema: int, anos: list[int]
