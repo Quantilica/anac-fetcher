@@ -24,7 +24,11 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "quantilica-core>=0.26.0",
+    # 0.29.0: SourceMetadata com modified_source, content_type, content_length e
+    # requested_url, e last_modified_at (sidecar das tarifas do DataSAS).
+    "quantilica-core>=0.29.0",
+    # Importado direto por anac_fetcher.datasas (erros de rede); o piso é o do core.
+    "httpx2>=2.12.0",
 ]
 
 [project.optional-dependencies]
