@@ -32,6 +32,8 @@ from anac_fetcher.storage import _GROUP_DIRS  # noqa: E402
 
 DATASETS = converter.datasets()
 NOME = re.compile(r"^[a-z][a-z0-9_]*$")
+# Contratos que subiram de versão; os demais seguem em 2.
+VERSAO_DO_CONTRATO = {"empresas-aereas": 3}
 
 
 def _pasta_de_contratos() -> list[str]:
@@ -52,7 +54,7 @@ def test_contrato_empacotado_valido_e_com_descricao(dataset_id: str) -> None:
     c = contrato(dataset_id)
     assert isinstance(c, DataContract)
     assert c.dataset_id == dataset_id
-    assert c.conformado and c.version == 2
+    assert c.conformado and c.version == VERSAO_DO_CONTRATO.get(dataset_id, 2)
     assert c.colunas_extras == "erro"
     c.check_definition()
     for f in c.fields:
@@ -184,9 +186,13 @@ def test_converte_um_arquivo_sintetico_com_os_tipos_do_contrato(
     assert meta["quantilica.contract.id"] == dataset_id
     if dataset_id == "atrasos-cancelamentos":  # grupo: a versão fica em cada membro
         membros = json.loads(meta["quantilica.members"])
-        assert {m["contract_version"] for m in membros.values()} == {2}
+        assert {m["contract_version"] for m in membros.values()} == {
+            VERSAO_DO_CONTRATO.get(dataset_id, 2)
+        }
     else:
-        assert meta["quantilica.contract.version"] == "2"
+        assert meta["quantilica.contract.version"] == str(
+            VERSAO_DO_CONTRATO.get(dataset_id, 2)
+        )
     # segunda rodada: em dia, sem reconverter
     assert (
         converter.convert(tmp_path / "raw", lake, datasets=[dataset_id]).converted == 0
@@ -267,3 +273,72 @@ def test_json_de_empresas_com_instantes_em_utc(tmp_path: Path) -> None:
     frame = pl.read_parquet(arquivo)
     assert frame["id_empresa_aerea"].to_list() == ["1001014"]
     assert frame["codigo_icao_empresa"].null_count() == 1  # o vazio vira nulo
+
+
+def _empresas_json(tmp_path: Path, registros: list[str]) -> Path:
+    pasta = tmp_path / "raw" / _GROUP_DIRS["empresas-aereas"]
+    pasta.mkdir(parents=True)
+    (pasta / "empresas-aereas-nacionais-json@20261201.json").write_text(
+        "\n".join(registros) + "\n"
+    )
+    return tmp_path / "raw"
+
+
+def _empresa(id_: int, cnpj: str, cep: str) -> str:
+    return json.dumps(
+        {"id_empresa_aerea": id_, "cnpj": cnpj, "cep": cep, "razao_social": "X"}
+    )
+
+
+def test_cnpj_e_cep_de_empresas_ficam_so_com_digitos(tmp_path: Path) -> None:
+    raw = _empresas_json(
+        tmp_path,
+        [
+            _empresa(1, "11.478.447/0001-97", "79.904-620"),
+            _empresa(2, "00.476.720/0800-01", "7845010"),
+            _empresa(3, "47298916000133", "01001000"),
+        ],
+    )
+
+    resultado = converter.convert(raw, tmp_path / "lake")
+
+    assert resultado.errors == []
+    (arquivo,) = (tmp_path / "lake" / SOURCE_ID / "empresas-aereas").rglob("*.parquet")
+    linhas = {r["id_empresa_aerea"]: r for r in pl.read_parquet(arquivo).to_dicts()}
+    assert linhas["1"]["cnpj"] == "11478447000197"
+    assert linhas["1"]["cep"] == "79904620"
+    assert linhas["2"]["cnpj"] == "00476720080001"  # zero à esquerda preservado
+    assert linhas["2"]["cep"] == "07845010"  # 7 dígitos: zero à esquerda
+    assert linhas["3"]["cnpj"] == "47298916000133"
+    assert linhas["3"]["cep"] == "01001000"
+
+
+def test_cnpj_com_mais_de_14_digitos_vira_nulo_e_e_contado(tmp_path: Path) -> None:
+    registros = [_empresa(i, "11.478.447/0001-97", "79.904-620") for i in range(2000)]
+    registros.append(_empresa(9999, "00.058.029/5842-021", "69.000-000"))
+    raw = _empresas_json(tmp_path, registros)
+
+    resultado = converter.convert(raw, tmp_path / "lake")
+
+    assert resultado.errors == []
+    (arquivo,) = (tmp_path / "lake" / SOURCE_ID / "empresas-aereas").rglob("*.parquet")
+    meta = {k.decode(): v.decode() for k, v in pq.read_schema(arquivo).metadata.items()}
+    assert json.loads(meta["quantilica.cast_nulls"]) == {"cnpj": 1}
+    linha = next(
+        r
+        for r in pl.read_parquet(arquivo).to_dicts()
+        if r["id_empresa_aerea"] == "9999"
+    )
+    assert linha["cnpj"] is None
+    assert linha["cep"] == "69000000"
+
+
+def test_muitos_cnpj_invalidos_derrubam_o_arquivo(tmp_path: Path) -> None:
+    raw = _empresas_json(
+        tmp_path, [_empresa(i, "sem cnpj", "79.904-620") for i in range(50)]
+    )
+
+    resultado = converter.convert(raw, tmp_path / "lake")
+
+    assert resultado.converted == 0
+    assert "cnpj" in resultado.errors[0]
