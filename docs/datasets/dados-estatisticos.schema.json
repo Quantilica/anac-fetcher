@@ -1,236 +1,235 @@
 {
   "fonte": "anac",
   "dataset": "dados-estatisticos",
-  "gerado_em": "2026-12-14T22:16:06+00:00",
+  "gerado_em": "2026-12-17T19:54:20+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "RPK",
+      "nome": "codigo_icao_empresa",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CARGA_GRATIS_KM",
+      "nome": "nome_empresa",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CARGA_PAGA_KG",
+      "nome": "nacionalidade_empresa",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "AEROPORTO_DE_DESTINO_NOME",
+      "nome": "ano",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "EMPRESA_NOME",
+      "nome": "mes",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "PAYLOAD",
+      "nome": "codigo_icao_aeroporto_origem",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "AEROPORTO_DE_DESTINO_CONTINENTE",
+      "nome": "nome_aeroporto_origem",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "AEROPORTO_DE_ORIGEM_UF",
+      "nome": "sigla_uf_origem",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "DECOLAGENS",
+      "nome": "nome_regiao_origem",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "NATUREZA",
+      "nome": "nome_pais_origem",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "MES",
+      "nome": "nome_continente_origem",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "RTK",
+      "nome": "codigo_icao_aeroporto_destino",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "AEROPORTO_DE_ORIGEM_SIGLA",
+      "nome": "nome_aeroporto_destino",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CARGA_PAGA_KM",
+      "nome": "sigla_uf_destino",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "HORAS_VOADAS",
+      "nome": "nome_regiao_destino",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CARGA_GRATIS_KG",
+      "nome": "nome_pais_destino",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "AEROPORTO_DE_ORIGEM_PAIS",
+      "nome": "nome_continente_destino",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "AEROPORTO_DE_DESTINO_PAIS",
+      "nome": "natureza_voo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "AEROPORTO_DE_DESTINO_REGIAO",
+      "nome": "grupo_voo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "AEROPORTO_DE_DESTINO_SIGLA",
+      "nome": "quantidade_passageiros_pagos",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "BAGAGEM_KG",
+      "nome": "quantidade_passageiros_gratis",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "EMPRESA_SIGLA",
+      "nome": "carga_paga_kg",
       "tipos": [
-        "large_string",
-        "null"
+        "int32"
       ]
     },
     {
-      "nome": "PASSAGEIROS_PAGOS",
+      "nome": "carga_gratis_kg",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "DISTANCIA_VOADA_KM",
+      "nome": "correio_kg",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "AEROPORTO_DE_DESTINO_UF",
+      "nome": "assentos_quilometro_oferecidos",
       "tipos": [
-        "large_string"
+        "int64"
       ]
     },
     {
-      "nome": "CORREIO_KM",
+      "nome": "passageiros_quilometro_transportados",
       "tipos": [
-        "large_string"
+        "int64"
       ]
     },
     {
-      "nome": "ASSENTOS",
+      "nome": "toneladas_quilometro_oferecidas",
       "tipos": [
-        "large_string"
+        "int64"
       ]
     },
     {
-      "nome": "CORREIO_KG",
+      "nome": "toneladas_quilometro_transportadas",
       "tipos": [
-        "large_string"
+        "int64"
       ]
     },
     {
-      "nome": "AEROPORTO_DE_ORIGEM_NOME",
+      "nome": "combustivel_litros",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "ANO",
+      "nome": "distancia_voada_km",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "AEROPORTO_DE_ORIGEM_REGIAO",
+      "nome": "quantidade_decolagens",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "PASSAGEIROS_GRATIS",
+      "nome": "carga_paga_km",
       "tipos": [
-        "large_string"
+        "int64"
       ]
     },
     {
-      "nome": "EMPRESA_NACIONALIDADE",
+      "nome": "carga_gratis_km",
       "tipos": [
-        "large_string"
+        "int64"
       ]
     },
     {
-      "nome": "AEROPORTO_DE_ORIGEM_CONTINENTE",
+      "nome": "correio_km",
       "tipos": [
-        "large_string"
+        "int64"
       ]
     },
     {
-      "nome": "ASK",
+      "nome": "quantidade_assentos",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "GRUPO_DE_VOO",
+      "nome": "payload_kg",
       "tipos": [
-        "large_string"
+        "int64"
       ]
     },
     {
-      "nome": "ATK",
+      "nome": "horas_voadas",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "COMBUSTIVEL_LITROS",
+      "nome": "bagagem_kg",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     }
   ],

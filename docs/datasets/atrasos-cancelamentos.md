@@ -15,7 +15,7 @@ dataset:
   lake: {estado: convertido, particoes: [ano, mes], chave: [], colunas: 11}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: '2026-12-14'
+  revisado_em: '2026-12-17'
   versao_fetcher: 0.12.6
 ---
 
@@ -47,7 +47,7 @@ Percentuais mensais de cancelamentos e de atrasos (acima de 30 e de 60 minutos) 
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-12-14 |
+| Revisado em | 2026-12-17 |
 | Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
@@ -59,9 +59,11 @@ Percentuais mensais de cancelamentos e de atrasos (acima de 30 e de 60 minutos) 
 
 ## Conteúdo
 
-- Amostra local de 268.417 linhas em 15 arquivo(s) Parquet, convertida em 2026-11-15 com o fetcher 0.9.0; a amostra não cobre toda a série publicada.
+- Amostra local de 268.417 linhas em 15 arquivo(s) Parquet, convertida em 2026-11-15 com o fetcher 0.9.0 (lake anterior ao contrato de colunas); a amostra não cobre toda a série publicada.
 - Amostras locais (linhas por anexo): 2024-10 com 12.841, 1.525 e 1.101 (I, II, III); 2022-08 com 216.411, 7.275 e 5.432; 2019-03 com 7.718, 1.712 e 1.147; 2000-01 com 2.945, 1.715 e 1.009.
-- Os percentuais vêm como texto com vírgula decimal e quatro casas (por exemplo `0,0000`).
+- Os três anexos têm o mesmo contrato de colunas, com 10 colunas de dados. O anexo I as traz todas; o II não traz `numero_voo` e o III também não traz `descricao_empresa` (na maioria dos meses); a coluna que o anexo não traz fica nula em todas as linhas, em vez de sumir do Parquet.
+- `quantidade_etapas_previstas` é inteiro (`int32`). Os três percentuais (`percentual_cancelamentos`, `percentual_atrasos_acima_30_minutos`, `percentual_atrasos_acima_60_minutos`) são `float64`, na escala de 0 a 100. A fonte grava o número com vírgula decimal (por exemplo `0,0000`) ou com ponto, conforme o arquivo e a linha; o conversor aceita os dois. O erro de planilha `#DIV/0` (divisão por zero) e o campo vazio viram nulo.
+- Os demais campos (`descricao_empresa`, `numero_voo`, códigos ICAO e descrições dos aeroportos) são texto; o texto `null` em `descricao_empresa` e o campo vazio nas descrições e no destino viram nulo.
 
 ## Variáveis
 
@@ -69,33 +71,34 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (10 d
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `Empresa_Aerea` | `Empresa_Aerea` | texto | Sigla OACI da empresa seguida do nome da empresa | — | todo |
-| `N_Voo` | `N_Voo` | texto | Numeração do voo (campo `Nº Voo` da documentação) | — | todo |
-| `Aeroporto_Origem_Designador_OACI` | `Aeroporto_Origem_Designador_OACI` | texto | Sigla OACI do aeroporto de origem | — | todo |
-| `Aeroporto_Origem_Nome_UF_Pais ` | `Aeroporto_Origem_Nome_UF_Pais ` | texto | Nome do aeroporto de origem com a respectiva unidade da federação e país | — | todo |
-| `Aeroporto_Destino_Designador_OACI` | `Aeroporto_Destino_Designador_OACI` | texto | Sigla OACI do aeroporto de destino | — | todo |
-| `Aeroporto_Destino_Nome_UF_Pais` | `Aeroporto_Destino_Nome_UF_Pais` | texto | Nome do aeroporto de destino com a respectiva unidade da federação e país | — | todo |
-| `Etapas_Previstas` | `Etapas_Previstas` | texto | Quantidade de etapas previstas para o mês em questão | — | todo |
-| `Percentuais_de_Cancelamentos` | `Percentuais_de_Cancelamentos` | texto | Percentual de etapas canceladas em relação às etapas previstas (campo `% de Cancelamentos` da documentação) | — | todo |
-| `Percentuais_de_Atrasos_superiores_a_30_minutos` | `Percentuais_de_Atrasos_superiores_a_30_minutos` | texto | Percentual de atrasos superiores a 30 minutos em relação às etapas realizadas (campo `% de Atrasos superiores a 30 minutos` da documentação) | — | todo |
-| `Percentuais_de_Atrasos_superiores_a_60_minutos` | `Percentuais_de_Atrasos_superiores_a_60_minutos` | texto | Percentual de atrasos superiores a 60 minutos em relação às etapas realizadas (campo `% de Atrasos superiores a 60 minutos` da documentação) | — | todo |
-| `_origem` | `_origem` | texto | Arquivo bruto de origem da linha (coluna de proveniência que o escritor do lake acrescenta). | — | 2000-01 a 2026-09 |
+| `descricao_empresa` | `Empresa_Aerea` | texto | Empresa aérea: sigla OACI seguida do nome (`AZU - AZUL LINHAS AÉREAS BRASILEIRAS S/A`); só os anexos I e II a trazem. O texto `null` da fonte vira valor ausente. | — | 2000-01 a 2026-09 |
+| `numero_voo` | `N_Voo` | texto | Número do voo, como texto: os zeros à esquerda são parte do valor; só o anexo I o traz. | — | 2000-01 a 2026-09 |
+| `codigo_icao_origem` | `Aeroporto_Origem_Designador_OACI` | texto | Sigla OACI (código ICAO) do aeroporto de origem (`SBGR`). | — | 2000-01 a 2026-09 |
+| `descricao_aeroporto_origem` | `Aeroporto_Origem_Nome_UF_Pais` | texto | Nome do aeroporto de origem com a UF e o país (`CONGONHAS(SP, BRASIL)`), em um só texto. Sem valor quando vem vazio. | — | 2000-01 a 2026-09 |
+| `codigo_icao_destino` | `Aeroporto_Destino_Designador_OACI` | texto | Sigla OACI (código ICAO) do aeroporto de destino (`SBGR`). Sem valor quando vem vazio. | — | 2000-01 a 2026-09 |
+| `descricao_aeroporto_destino` | `Aeroporto_Destino_Nome_UF_Pais` | texto | Nome do aeroporto de destino com a UF e o país, em um só texto. Sem valor quando vem vazio. | — | 2000-01 a 2026-09 |
+| `quantidade_etapas_previstas` | `Etapas_Previstas` | inteiro | Etapas previstas no mês. | etapas | 2000-01 a 2026-09 |
+| `percentual_cancelamentos` | `Percentuais_de_Cancelamentos` | número | Percentual de etapas canceladas em relação às etapas previstas. O separador decimal (vírgula ou ponto) varia entre linhas e arquivos. | % | 2000-01 a 2026-09 |
+| `percentual_atrasos_acima_30_minutos` | `Percentuais_de_Atrasos_superiores_a_30_minutos` | número | Percentual de atrasos superiores a 30 minutos em relação às etapas realizadas. Sem valor quando a fonte deixa o campo vazio ou grava o erro de planilha `#DIV/0` (divisão por zero). | % | 2000-01 a 2026-09 |
+| `percentual_atrasos_acima_60_minutos` | `Percentuais_de_Atrasos_superiores_a_60_minutos` | número | Percentual de atrasos superiores a 60 minutos em relação às etapas realizadas. Sem valor quando a fonte deixa o campo vazio ou grava o erro de planilha `#DIV/0` (divisão por zero). | % | 2000-01 a 2026-09 |
 ## No lake
 
 - Dataset `anac/atrasos-cancelamentos`, particionado por `ano`, `mes`; um Parquet por anexo e mês (`atrasos-cancelamentos_AAAAMM_anexo-i.parquet`, `..._anexo-ii.parquet`, `..._anexo-iii.parquet`), com a coluna `_origem` (arquivo bruto de origem) e, no rodapé, o sha256 e o número de linhas do arquivo.
-- O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e lê todas as colunas como texto, exceto onde o JSON traz números.
+- O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e grava o Parquet com os tipos do contrato de colunas: texto, um inteiro e três `float64`.
 - Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.
+- O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes das colunas mudaram em relação ao lake anterior: por exemplo, `Empresa_Aerea` virou `descricao_empresa`, `N_Voo` virou `numero_voo`, `Aeroporto_Origem_Designador_OACI` virou `codigo_icao_origem`, `Etapas_Previstas` virou `quantidade_etapas_previstas` e `Percentuais_de_Atrasos_superiores_a_30_minutos` virou `percentual_atrasos_acima_30_minutos`. O mapa completo está no CHANGELOG do fetcher. Quem lê o lake antigo precisa reconstruir a fonte: não basta reconverter por cima.
 
 ## Cuidados de uso
 
 - **Três tabelas em um dataset.** Os anexos têm granularidades diferentes (Anexo I por voo e trecho; II por empresa e trecho; III por trecho); não some linhas entre anexos. Os arquivos Parquet se distinguem pelo sufixo `anexo-*` no nome e pela coluna `_origem`.
-- **Esquema varia por anexo e mês.** Anexos II e III não têm `N_Voo`/`Empresa_Aerea` na maioria dos meses, e em 2022-08 os três têm as 10 colunas; ao ler com `union_by_name`, as colunas ausentes ficam nulas.
-- **Nome de coluna com espaço no fim.** A coluna `Aeroporto_Origem_Nome_UF_Pais` tem um espaço no fim do nome na fonte, preservado no Parquet. O esquema de referência (`atrasos-cancelamentos.schema.json`) e esta tabela a registram sem o espaço, porque a verificação da documentação aplica `strip` aos nomes; no DuckDB, cite o nome com o espaço.
-- **Texto.** Os percentuais e as quantidades são texto; converta antes de calcular.
+- **Mesmo esquema nos três anexos.** Como o contrato é um só, todos os Parquet têm as mesmas colunas; `numero_voo` (anexos II e III) e `descricao_empresa` (anexo III) ficam nulas quando o anexo não as traz, o que vale também em 2022-08, o único mês amostrado em que os três anexos trazem as 10 colunas. Não trate nulo nessas colunas como dado faltante do anexo I.
+- **Percentuais tipados.** Os percentuais são `float64` e a quantidade de etapas é inteira; não é preciso trocar vírgula por ponto nem converter texto. Percentual nulo significa que a fonte deixou o campo vazio ou gravou `#DIV/0` (por exemplo, atrasos de uma linha sem etapas realizadas); não equivale a 0.
+- **Nome de coluna sem espaço.** A coluna que a fonte chama `Aeroporto_Origem_Nome_UF_Pais ` (com um espaço no fim) sai como `descricao_aeroporto_origem`, sem espaço no nome.
+- **Descrição em texto único.** `descricao_aeroporto_origem` e `descricao_aeroporto_destino` trazem nome, UF e país em um só texto (`CONGONHAS(SP, BRASIL)`); use `codigo_icao_origem` e `codigo_icao_destino` para cruzar com outras tabelas.
 
 ## Exemplos
 
-Linhas por mês de partição:
+Linhas por anexo e mês de partição:
 
 ```python
 import duckdb
@@ -104,6 +107,22 @@ duckdb.sql("""
     SELECT ano, mes, count(*) AS linhas
     FROM read_parquet('lake/anac/atrasos-cancelamentos/**/*.parquet', hive_partitioning = true, union_by_name = true)
     GROUP BY ALL ORDER BY ano, mes
+""").show()
+```
+
+Percentual médio de cancelamentos por empresa no anexo I (o que traz o voo), ponderado pelas etapas previstas:
+
+```python
+import duckdb
+
+duckdb.sql("""
+    SELECT descricao_empresa,
+           sum(quantidade_etapas_previstas) AS etapas_previstas,
+           sum(quantidade_etapas_previstas * percentual_cancelamentos / 100) / sum(quantidade_etapas_previstas) * 100
+               AS percentual_cancelamentos_ponderado
+    FROM read_parquet('lake/anac/atrasos-cancelamentos/**/*anexo-i.parquet', hive_partitioning = true, union_by_name = true)
+    WHERE ano = 2024 AND descricao_empresa IS NOT NULL
+    GROUP BY ALL ORDER BY etapas_previstas DESC
 """).show()
 ```
 

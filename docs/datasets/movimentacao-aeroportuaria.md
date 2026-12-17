@@ -15,7 +15,7 @@ dataset:
   lake: {estado: convertido, particoes: [ano, mes], chave: [], colunas: 24}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: '2026-12-14'
+  revisado_em: '2026-12-17'
   versao_fetcher: 0.12.6
 ---
 
@@ -47,7 +47,7 @@ Movimentos de pouso e decolagem dos aeroportos concedidos e dos de movimentaçã
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-12-14 |
+| Revisado em | 2026-12-17 |
 | Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
@@ -60,10 +60,13 @@ Movimentos de pouso e decolagem dos aeroportos concedidos e dos de movimentaçã
 
 ## Conteúdo
 
-- Amostra local de 484.600 linhas em 3 arquivo(s) Parquet, convertida em 2026-11-15 com o fetcher 0.9.0; a amostra não cobre toda a série publicada.
-- Em 2025-06, `NR_MOVIMENTO_TIPO` tem `P` (pouso, 97.200) e `D` (decolagem, 97.071); `NR_NATUREZA`, `D` (doméstica, 180.340) e `I` (internacional, 13.931).
-- `NR_SERVICE_TYPE` usa os códigos de tipo de serviço da IATA (por exemplo `J` serviço regular normal); a fonte publica a tabela completa.
-- O arquivo da fonte também traz `ANO` e `MES`, que o conversor tira do payload porque já estão na partição.
+- Amostra local de 484.600 linhas em 3 arquivo(s) Parquet, convertida em 2026-11-15 com o fetcher 0.9.0 (lake anterior ao contrato de colunas); a amostra não cobre toda a série publicada.
+- Em 2025-06, `tipo_movimento` tem `P` (pouso, 97.200) e `D` (decolagem, 97.071); `codigo_natureza_operacao`, `D` (doméstica, 180.340) e `I` (internacional, 13.931).
+- `codigo_tipo_servico` usa os códigos de tipo de serviço da IATA (por exemplo `J` serviço regular normal); a fonte publica a tabela completa.
+- O arquivo da fonte também traz `ANO` e `MES`, que o conversor tira do payload porque já estão na partição (os arquivos mensais têm 26 colunas, em ordens diferentes de um mês para outro; o Parquet tem as 24 do contrato).
+- Os instantes vêm em colunas separadas: três pares de data (`date`) e hora (`time`), `data_prevista` e `hora_prevista`, `data_calco` e `hora_calco`, `data_toque` e `hora_toque`. Não há coluna única de data e hora, e a ANAC não informa o fuso das horas; para obter um instante, combine a data e a hora do mesmo par.
+- As quantidades são inteiros (`int32`): `quantidade_passageiros_locais`, `quantidade_passageiros_conexao_domestica`, `quantidade_passageiros_conexao_internacional`, `quantidade_correio_kg` e `quantidade_carga_kg` (correio e carga em quilogramas).
+- Os demais campos são texto. O texto `null` da fonte vira nulo nas colunas de texto e nas de data e hora; `N/A` em `identificacao_box` e `identificacao_terminal` fica como a fonte publica.
 
 ## Variáveis
 
@@ -71,39 +74,42 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (24 d
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `NR_AEROPORTO_REFERENCIA` | `NR_AEROPORTO_REFERENCIA` | texto | Código ICAO do aeroporto de referência dos dados. (campo `NR_AEROPORTO` da documentação) | — | todo |
-| `NR_MOVIMENTO_TIPO` | `NR_MOVIMENTO_TIPO` | texto | Tipo de movimento: Pouso ou Decolagem. | valores nas amostras: `D`, `P` | todo |
-| `NR_AERONAVE_MARCAS` | `NR_AERONAVE_MARCAS` | texto | Marcas de nacionalidade e matrícula da aeronave. | — | todo |
-| `NR_AERONAVE_TIPO` | `NR_AERONAVE_TIPO` | texto | Código ICAO do modelo da aeronave. | — | todo |
-| `NR_AERONAVE_OPERADOR` | `NR_AERONAVE_OPERADOR` | texto | Código ICAO do operador da aeronave ou “GERAL" caso o movimento não seja de aviação comercial. | — | todo |
-| `NR_VOO_OUTRO_AEROPORTO` | `NR_VOO_OUTRO_AEROPORTO` | texto | Código ICAO do aeroporto de destino em operações de decolagem ou do aeroporto de origem em operações de pouso. | — | todo |
-| `NR_VOO_NUMERO` | `NR_VOO_NUMERO` | texto | Número do voo (registro de voo) atribuído ao movimento. | — | todo |
-| `NR_SERVICE_TYPE` | `NR_SERVICE_TYPE` | texto | Tipo de serviço (regular; serviço; fretamento; charter; táxi-aéreo; aviação geral; governamental; militar) conforme definido pela IATA (Ver tabela a seguir). | — | todo |
-| `NR_NATUREZA` | `NR_NATUREZA` | texto | Natureza da operação: Doméstica ou Internacional. | valores nas amostras: `D`, `I`, `N`, `null` | todo |
-| `DT_PREVISTO` | `DT_PREVISTO` | texto | Data prevista (registro de voo) para a realização do movimento. | — | todo |
-| `HH_PREVISTO` | `HH_PREVISTO` | texto | Hora prevista (registro de voo) para a realização do movimento. | — | todo |
-| `DT_CALCO` | `DT_CALCO` | texto | Data efetiva da realização do calço (pouso) ou descalço (decolagem) da aeronave. | — | todo |
-| `HH_CALCO` | `HH_CALCO` | texto | Hora efetiva da realização do calço (pouso) ou descalço (decolagem) da aeronave. | — | todo |
-| `DT_TOQUE` | `DT_TOQUE` | texto | Data efetiva da realização do pouso ou decolagem da aeronave, conforme o critério de toque de rodas em pista. | — | todo |
-| `HH_TOQUE` | `HH_TOQUE` | texto | Hora efetiva da realização do pouso ou decolagem da aeronave, conforme o critério de toque de rodas em pista. | — | todo |
-| `NR_CABECEIRA` | `NR_CABECEIRA` | texto | Identificador da cabeceira de pista de pouso ou decolagem por onde ocorreu o movimento informado. | — | todo |
-| `NR_BOX` | `NR_BOX` | texto | Identificador da posição de pátio onde ocorreu o calço (pouso) ou descalço (decolagem) da aeronave. | — | todo |
-| `NR_PONTE_CONECTOR_REMOTO` | `NR_PONTE_CONECTOR_REMOTO` | texto | Tipo de instrumento utilizado para o embarque ou desembarque de passageiros (ponte de embarque e desembarque; conector de embarque e desembarque; embarque e desembarque remoto). | valores nas amostras: `0`, `1`, `2`, `3`, `4` | todo |
-| `NR_TERMINAL` | `NR_TERMINAL` | texto | Identificador do terminal de passageiros utilizado para o embarque ou desembarque de passageiros. | — | todo |
-| `QT_PAX_LOCAL` | `QT_PAX_LOCAL` | texto | Quantidade de passageiros embarcados como origem (decolagem) ou desembarcados como destino (pouso). | — | todo |
-| `QT_PAX_CONEXAO_DOMESTICO` | `QT_PAX_CONEXAO_DOMESTICO` | texto | Quantidade de passageiros embarcados provenientes de conexão doméstica (decolagem) ou desembarcados para conexão doméstica (pouso). | — | todo |
-| `QT_PAX_CONEXAO_INTERNACIONAL` | `QT_PAX_CONEXAO_INTERNACIONAL` | texto | Quantidade de passageiros embarcados provenientes de conexão internacional (decolagem) ou desembarcados para conexão internacional (pouso). | — | todo |
-| `QT_CORREIO` | `QT_CORREIO` | texto | Quantidade embarcada (decolagem) ou desembarcada (pouso) de correspondências e outros objetos confiados pelas administrações postais à empresa aérea, expresso em quilogramas. | — | todo |
-| `QT_CARGA` | `QT_CARGA` | texto | Quantidade embarcada (decolagem) ou desembarcada (pouso) de todos bens transportados na aeronave, expressa em quilogramas, excluindo correio, provisões de bordo, bagagens de mão e bagagens despachadas. Descrição dos códigos Service Type (Como definido pela IATA) | — | todo |
+| `codigo_icao_aeroporto` | `NR_AEROPORTO_REFERENCIA` | texto | Código ICAO do aeroporto de referência dos dados (`SBAR`). | — | 2019-03 a 2025-12 |
+| `tipo_movimento` | `NR_MOVIMENTO_TIPO` | texto | Tipo do movimento: `P` (pouso) ou `D` (decolagem). | — | 2019-03 a 2025-12 |
+| `marca_aeronave` | `NR_AERONAVE_MARCAS` | texto | Marcas de nacionalidade e matrícula da aeronave, sem o hífen (`PSADD`). O texto `null` da fonte vira valor ausente. | — | 2019-03 a 2025-12 |
+| `codigo_tipo_aeronave` | `NR_AERONAVE_TIPO` | texto | Código ICAO do modelo da aeronave (`E295`). Os textos `null` e `NULL` da fonte viram valor ausente. | — | 2019-03 a 2025-12 |
+| `codigo_operador_aeronave` | `NR_AERONAVE_OPERADOR` | texto | Código ICAO do operador da aeronave (`AZU`), ou `GERAL` quando o movimento não é de aviação comercial. O texto `null` da fonte vira valor ausente. | — | 2019-03 a 2025-12 |
+| `codigo_icao_outro_aeroporto` | `NR_VOO_OUTRO_AEROPORTO` | texto | Código ICAO do aeroporto de destino (na decolagem) ou de origem (no pouso). O texto `null` da fonte vira valor ausente. | — | 2019-03 a 2025-12 |
+| `numero_voo` | `NR_VOO_NUMERO` | texto | Número do voo (registro de voo) do movimento. O texto `null` da fonte vira valor ausente. | — | 2019-03 a 2025-12 |
+| `codigo_tipo_servico` | `NR_SERVICE_TYPE` | texto | Código do tipo de serviço, como definido pela IATA (regular, fretamento, táxi aéreo, aviação geral, militar...). O texto `null` da fonte vira valor ausente. | — | 2019-03 a 2025-12 |
+| `codigo_natureza_operacao` | `NR_NATUREZA` | texto | Natureza da operação: `D` (doméstica) ou `I` (internacional); a fonte traz também outras letras. O texto `null` da fonte vira valor ausente. | — | 2019-03 a 2025-12 |
+| `data_prevista` | `DT_PREVISTO` | data | Data prevista do movimento (registro de voo). O texto `null` da fonte vira valor ausente. | — | 2019-03 a 2025-12 |
+| `hora_prevista` | `HH_PREVISTO` | hora | Hora prevista do movimento (registro de voo). A ANAC não informa o fuso do horário. | — | 2019-03 a 2025-12 |
+| `data_calco` | `DT_CALCO` | data | Data efetiva do calço (pouso) ou do descalço (decolagem) da aeronave. | — | 2019-03 a 2025-12 |
+| `hora_calco` | `HH_CALCO` | hora | Hora efetiva do calço (pouso) ou do descalço (decolagem). A ANAC não informa o fuso do horário. | — | 2019-03 a 2025-12 |
+| `data_toque` | `DT_TOQUE` | data | Data efetiva do pouso ou da decolagem, pelo critério de toque de rodas na pista. O texto `null` da fonte vira valor ausente. | — | 2019-03 a 2025-12 |
+| `hora_toque` | `HH_TOQUE` | hora | Hora efetiva do pouso ou da decolagem, pelo critério de toque de rodas na pista. A ANAC não informa o fuso do horário. | — | 2019-03 a 2025-12 |
+| `identificacao_cabeceira` | `NR_CABECEIRA` | texto | Identificador da cabeceira de pista usada no movimento (`12`, `06`); os zeros à esquerda são parte do valor. O texto `null` da fonte vira valor ausente. | — | 2019-03 a 2025-12 |
+| `identificacao_box` | `NR_BOX` | texto | Identificador da posição de pátio do calço ou do descalço. `N/A` (não se aplica) fica como a fonte publica; o texto `null` vira valor ausente. | — | 2019-03 a 2025-12 |
+| `codigo_ponte_conector_remoto` | `NR_PONTE_CONECTOR_REMOTO` | texto | Tipo de instrumento de embarque e desembarque: 1 a 4 (ponte, conector, remoto...) ou 0, como a ANAC publica. | — | 2019-03 a 2025-12 |
+| `identificacao_terminal` | `NR_TERMINAL` | texto | Identificador do terminal de passageiros usado (`1`, `T1`, `A`, `TPS`). `N/A` (não se aplica) fica como a fonte publica; o texto `null` vira valor ausente. | — | 2019-03 a 2025-12 |
+| `quantidade_passageiros_locais` | `QT_PAX_LOCAL` | inteiro | Passageiros embarcados com origem no aeroporto (decolagem) ou desembarcados com destino nele (pouso). | — | 2019-03 a 2025-12 |
+| `quantidade_passageiros_conexao_domestica` | `QT_PAX_CONEXAO_DOMESTICO` | inteiro | Passageiros embarcados vindos de conexão doméstica (decolagem) ou desembarcados para conexão doméstica (pouso). | — | 2019-03 a 2025-12 |
+| `quantidade_passageiros_conexao_internacional` | `QT_PAX_CONEXAO_INTERNACIONAL` | inteiro | Passageiros embarcados vindos de conexão internacional (decolagem) ou desembarcados para conexão internacional (pouso). | — | 2019-03 a 2025-12 |
+| `quantidade_correio_kg` | `QT_CORREIO` | inteiro | Correspondências e objetos postais embarcados (decolagem) ou desembarcados (pouso), em quilogramas. | kg | 2019-03 a 2025-12 |
+| `quantidade_carga_kg` | `QT_CARGA` | inteiro | Carga embarcada (decolagem) ou desembarcada (pouso), em quilogramas, sem correio, provisões de bordo nem bagagem. | kg | 2019-03 a 2025-12 |
 ## No lake
 
 - Dataset `anac/movimentacao-aeroportuaria`, particionado por `ano`, `mes`; um Parquet por arquivo de origem.
-- O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e lê todas as colunas como texto, exceto onde o JSON traz números.
+- O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e grava o Parquet com os tipos do contrato de colunas: 6 colunas de data e hora (3 `date` e 3 `time`), 5 inteiros e 13 de texto.
 - Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.
+- O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes das colunas mudaram em relação ao lake anterior: por exemplo, `NR_AEROPORTO_REFERENCIA` virou `codigo_icao_aeroporto`, `NR_MOVIMENTO_TIPO` virou `tipo_movimento`, `DT_CALCO` virou `data_calco`, `HH_TOQUE` virou `hora_toque` e `QT_PAX_LOCAL` virou `quantidade_passageiros_locais`. O mapa completo está no CHANGELOG do fetcher. Quem lê o lake antigo precisa reconstruir a fonte: não basta reconverter por cima.
 
 ## Cuidados de uso
 
-- **Tudo é texto**, inclusive datas, horas e quantidades; converta antes de calcular.
+- **Tipos reais.** Datas são `date`, horas são `time` (hora do dia, sem data nem fuso) e as quantidades são inteiras; não é preciso converter texto. Os zeros à esquerda de `identificacao_cabeceira` fazem parte do valor, por isso ela continua texto.
+- **Data e hora separadas, sem fuso.** A ANAC não informa o fuso das horas. Ao combinar `data_calco` com `hora_calco` (ou os outros pares), você obtém um horário local sem fuso, e um movimento perto da meia-noite pode ter a data de um dia e a hora de outro conforme o critério (calço ou toque de rodas).
+- **Nulos.** O texto `null` da fonte vira nulo; quando a fonte traz `null` em `data_toque` ou `hora_toque`, a coluna fica nula. As quantidades nulas não são zero.
 - **Dados do administrador.** A fonte avisa que os dados são os enviados pelos administradores, sem correções, e que podem ser atualizados por eles.
 - **Cobertura.** Só aeroportos sob concessão federal e os de movimentação relevante da Infraero.
 
@@ -118,6 +124,24 @@ duckdb.sql("""
     SELECT ano, mes, count(*) AS linhas
     FROM read_parquet('lake/anac/movimentacao-aeroportuaria/**/*.parquet', hive_partitioning = true, union_by_name = true)
     GROUP BY ALL ORDER BY ano, mes
+""").show()
+```
+
+Pousos e decolagens, passageiros locais e carga por aeroporto em um dia de calço, combinando data e hora do mesmo par:
+
+```python
+import duckdb
+
+duckdb.sql("""
+    SELECT codigo_icao_aeroporto,
+           count(*) FILTER (WHERE tipo_movimento = 'P') AS pousos,
+           count(*) FILTER (WHERE tipo_movimento = 'D') AS decolagens,
+           sum(quantidade_passageiros_locais) AS passageiros_locais,
+           sum(quantidade_carga_kg) AS carga_kg,
+           min(data_calco + hora_calco) AS primeiro_calco
+    FROM read_parquet('lake/anac/movimentacao-aeroportuaria/**/*.parquet', hive_partitioning = true, union_by_name = true)
+    WHERE data_calco = DATE '2025-06-15'
+    GROUP BY ALL ORDER BY pousos + decolagens DESC
 """).show()
 ```
 

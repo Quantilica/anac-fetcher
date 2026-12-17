@@ -11,11 +11,11 @@ dataset:
   cobertura: {inicio: "2026-11", fim: "em-curso"}
   unidade: "um registro do cadastro de aeródromos vigente"
   granularidade: {espacial: "Brasil (aeródromo)", temporal: "cadastro vigente (sem série)"}
-  formato_bruto: "CSV (e JSON) `Aerodromos Publicos Areas de Pouso e Decolagem de Helicopteros`, separador ponto e vírgula"
-  lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 32}
+  formato_bruto: "CSV (e JSON) `Aerodromos Publicos Areas de Pouso e Decolagem de Helicopteros`, separador ponto e vírgula; o conversor lê o JSON, porque o CSV traz aspas soltas nas coordenadas"
+  lake: {estado: convertido, particoes: [], chave: [codigo_ciad], colunas: 18}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: '2026-12-14'
+  revisado_em: '2026-12-17'
   versao_fetcher: 0.12.6
 ---
 
@@ -39,25 +39,25 @@ dataset:
 | Cobertura | 2026-11 a em-curso |
 | Unidade (uma linha) | um registro do cadastro de aeródromos vigente |
 | Granularidade | espacial: Brasil (aeródromo); temporal: cadastro vigente (sem série) |
-| Formato bruto | CSV (e JSON) `Aerodromos Publicos Areas de Pouso e Decolagem de Helicopteros`, separador ponto e vírgula |
+| Formato bruto | CSV (e JSON) `Aerodromos Publicos Areas de Pouso e Decolagem de Helicopteros`, separador ponto e vírgula; o conversor lê o JSON, porque o CSV traz aspas soltas nas coordenadas |
 | Estado no lake | convertido |
 | Partições | — |
-| Chave | `CIAD` |
-| Colunas | 32 |
+| Chave | `codigo_ciad` |
+| Colunas | 18 |
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-12-14 |
+| Revisado em | 2026-12-17 |
 | Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
 - O fetcher baixa o arquivo estático do diretório `Aerodromos/` do servidor de dados abertos da ANAC; o servidor sobrescreve o arquivo a cada atualização, sem versões anteriores.
-- Conferido em 2026-11-15: 6 linhas e 18 colunas. A ANAC não publica página de metadados para este arquivo. O esquema de referência vem do lake inteiro (todos os arquivos e eras), e por isso traz 32 colunas: as dos arquivos de outras eras constam no dicionário com o período em que aparecem.
+- Conferido em 2026-11-15: 6 linhas e 18 colunas. A ANAC não publica página de metadados para este arquivo. O contrato de colunas reconhece também os cabeçalhos sem espaços dos arquivos de outras eras (`LUZTLOF`, `LUZOBSTACULO` e semelhantes), que viram as mesmas 18 colunas.
 
 ## Conteúdo
 
-- Amostra local de 6 linhas em 1 arquivo(s) Parquet, convertida em 2026-11-15 com o fetcher 0.9.0; a amostra não cobre toda a série publicada.
+Cada linha é uma área de pouso e decolagem de helicópteros em aeródromo público. A amostra de 2026-11-15 tinha 6 linhas. As 18 colunas são: `codigo_ciad`, `nome_aerodromo`, `tipo_area_pouso`, `regra_voo_diurna`, `regra_voo_noturna`, `superficie`, `formato_area_pouso` e `dimensoes` (texto, com sufixo ` m`), mais `latitude_dms` e `longitude_dms` (texto, graus, minutos e segundos); `altitude_m` e `resistencia_t` (float64); e seis indicadores lógicos de sinalização (`possui_luzes_aproximacao`, `possui_luzes_tlof`, `possui_indicador_visual_rampa`, `possui_luzes_fato`, `possui_luzes_ponto_visada` e `possui_luzes_obstaculo`).
 
 ## Variáveis
 
@@ -65,59 +65,53 @@ A ANAC não publica página de metadados nem dicionário para este arquivo; as c
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `CIAD` | `CIAD` | texto | Sem descrição oficial. | valores nas amostras: `RJ0028`, `RJ0321`, `RS0046`, `RS0052`, `SP0007`, `SP0049` | todo |
-| `IDENTIFICAÇÃO` | `IDENTIFICAÇÃO` | texto | Sem descrição oficial. | valores nas amostras: `Campo de Marte`, `Capão da Canoa`, `Farol de São Tomé`, `HELIO ALVES DE OLIVEIRA`, `Porto do Açu`, `Rio Claro` | todo |
-| `LATITUDE` | `LATITUDE` | texto | Sem descrição oficial. | valores nas amostras: `21°48'05S;041°06'09W`, `22°01'50S;041°04'07W`, `22°25'54S;047°33'45W`, `23°30'33S;046°38'15W`, `29°43'11S;051°29'20W`, `29°45'49S;050°02'13W` | todo |
-| `LONGITUDE` | `LONGITUDE` | texto | Sem descrição oficial. | valores nas amostras: `10.0`, `2.0`, `24.0`, `5.0`, `600.0`, `723.0` | todo |
-| `ELEVAÇÃO` | `ELEVAÇÃO` | texto | Sem descrição oficial. | valores nas amostras: `No solo` | todo |
-| `TIPO` | `TIPO` | texto | Sem descrição oficial. | valores nas amostras: `IFR / VFR`, `VFR` | todo |
-| `OPERAÇÃO DIURNA` | `OPERAÇÃO DIURNA` | texto | Sem descrição oficial. | valores nas amostras: `IFR / VFR`, `Sem Operação`, `VFR` | todo |
-| `OPERAÇÃO NOTURNA` | `OPERAÇÃO NOTURNA` | texto | Sem descrição oficial. | valores nas amostras: `Asfalto`, `Grama`, `Paralelepípedo` | todo |
-| `SUPERFICIE PAVIMENTO` | `SUPERFICIE PAVIMENTO` | texto | Sem descrição oficial. | valores nas amostras: `15.00`, `3.00`, `4.00`, `4.50` | todo |
-| `RESISTÊNCIA` | `RESISTÊNCIA` | texto | Sem descrição oficial. | valores nas amostras: `Quadrado`, `Retangular` | todo |
-| `FATO - FORMATO` | `FATO - FORMATO` | texto | Sem descrição oficial. | valores nas amostras: `18 m`, `20 m`, `21 m`, `25 m`, `31.5 m x 380 m`, `31.5 m x 580 m` | todo |
-| `FATO - DIMENSÕES` | `FATO - DIMENSÕES` | texto | Sem descrição oficial. | valores nas amostras: `Não`, `Sim` | todo |
-| `LUZ DE APROXIMAÇÃO DE HELIPONTO` | `LUZ DE APROXIMAÇÃO DE HELIPONTO` | texto | Sem descrição oficial. | valores nas amostras: `Não`, `Sim` | todo |
-| `LUZ DE TLOF` | `LUZ DE TLOF` | texto | Sem descrição oficial. | valores nas amostras: `Não` | todo |
-| `INDICADOR VISUAL DE RAMPA DE APROXIMAÇÃO` | `INDICADOR VISUAL DE RAMPA DE APROXIMAÇÃO` | texto | Sem descrição oficial. | valores nas amostras: `Sim` | todo |
-| `LUZ INDICADORA DE FATO` | `LUZ INDICADORA DE FATO` | texto | Sem descrição oficial. | valores nas amostras: `Não`, `Sim` | todo |
-| `LUZ DE PONTO DE VISADA` | `LUZ DE PONTO DE VISADA` | texto | Sem descrição oficial. | valores nas amostras: `Não` | todo |
-| `LUZ DE OBSTÁCULO` | `LUZ DE OBSTÁCULO` | texto | Sem descrição oficial. | — | todo |
-| `IDENTIFICACAO` | `IDENTIFICACAO` | texto | Mesma informação de `IDENTIFICAÇÃO`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `Campo de Marte`, `Capão da Canoa`, `Farol de São Tomé`, `HELIO ALVES DE OLIVEIRA`, `Porto do Açu`, `Rio Claro` | — |
-| `ELEVACAO` | `ELEVACAO` | texto | Mesma informação de `ELEVAÇÃO`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `No solo` | — |
-| `OPERACAODIURNA` | `OPERACAODIURNA` | texto | Mesma informação de `OPERAÇÃO DIURNA`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `IFR / VFR`, `Sem Operação`, `VFR` | — |
-| `OPERACAONOTURNA` | `OPERACAONOTURNA` | texto | Mesma informação de `OPERAÇÃO NOTURNA`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `Asfalto`, `Grama`, `Paralelepípedo` | — |
-| `SUPERFICIEPAVIMENTO` | `SUPERFICIEPAVIMENTO` | texto | Mesma informação de `SUPERFICIE PAVIMENTO`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `15.00`, `3.00`, `4.00`, `4.50` | — |
-| `RESISTENCIA` | `RESISTENCIA` | texto | Mesma informação de `RESISTÊNCIA`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `Quadrado`, `Retangular` | — |
-| `FATOFORMATO` | `FATOFORMATO` | texto | Mesma informação de `FATO - FORMATO`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `18 m`, `20 m`, `21 m`, `25 m`, `31.5 m x 380 m`, `31.5 m x 580 m` | — |
-| `FATODIMENSOES` | `FATODIMENSOES` | texto | Mesma informação de `FATO - DIMENSÕES`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `Não`, `Sim` | — |
-| `LUZAPROXIMACAOHELIPONTO` | `LUZAPROXIMACAOHELIPONTO` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
-| `LUZTLOF` | `LUZTLOF` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
-| `INDICADORVISUALRAMPAAPROXIMACAO` | `INDICADORVISUALRAMPAAPROXIMACAO` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
-| `LUZINDICADORAFATO` | `LUZINDICADORAFATO` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
-| `LUZPONTOVISADA` | `LUZPONTOVISADA` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
-| `LUZOBSTACULO` | `LUZOBSTACULO` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
+| `codigo_ciad` | `CIAD` | texto | CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`). | — | — |
+| `nome_aerodromo` | `IDENTIFICAÇÃO` | texto | Nome do heliponto público. | — | — |
+| `latitude_dms` | `LATITUDE` | texto | Latitude do ponto de referência do heliponto. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
+| `longitude_dms` | `LONGITUDE` | texto | Longitude do ponto de referência do heliponto. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
+| `altitude_m` | `ELEVAÇÃO` | número | Elevação do heliponto, em metros. | m | — |
+| `tipo_area_pouso` | `TIPO` | texto | Tipo da área de pouso e decolagem (`No solo`). | — | — |
+| `regra_voo_diurna` | `OPERAÇÃO DIURNA` | texto | Regra de voo da operação diurna (`VFR`, `IFR / VFR`). | — | — |
+| `regra_voo_noturna` | `OPERAÇÃO NOTURNA` | texto | Regra de voo da operação noturna (`VFR`, `IFR / VFR`) ou `Sem Operação`. | — | — |
+| `superficie` | `SUPERFICIE PAVIMENTO` | texto | Material da superfície do pavimento (`Asfalto`, `Grama`, `Paralelepípedo`). | — | — |
+| `resistencia_t` | `RESISTÊNCIA` | número | Resistência do pavimento, pelo peso máximo permitido do helicóptero, em toneladas. | t | — |
+| `formato_area_pouso` | `FATO - FORMATO` | texto | Forma da área de aproximação final e decolagem (`Quadrado`, `Retangular`). | — | — |
+| `dimensoes` | `FATO - DIMENSÕES` | texto | Dimensões da área de aproximação final e decolagem, em metros, com o sufixo ` m` (`21 m`, `31.5 m x 580 m`). Fica como texto porque o motor ainda não lê número com sufixo de unidade. | — | — |
+| `possui_luzes_aproximacao` | `LUZ DE APROXIMAÇÃO DE HELIPONTO` / `LUZAPROXIMACAOHELIPONTO` | lógico | Indica se o heliponto tem luzes de aproximação. | — | — |
+| `possui_luzes_tlof` | `LUZ DE TLOF` / `LUZTLOF` | lógico | Indica se o heliponto tem luzes da área de toque e elevação inicial (TLOF). | — | — |
+| `possui_indicador_visual_rampa` | `INDICADOR VISUAL DE RAMPA DE APROXIMAÇÃO` / `INDICADORVISUALRAMPAAPROXIMACAO` | lógico | Indica se o heliponto tem indicador visual da rampa de aproximação. | — | — |
+| `possui_luzes_fato` | `LUZ INDICADORA DE FATO` / `LUZINDICADORAFATO` | lógico | Indica se o heliponto tem luzes indicadoras da área de aproximação final e decolagem (FATO). | — | — |
+| `possui_luzes_ponto_visada` | `LUZ DE PONTO DE VISADA` / `LUZPONTOVISADA` | lógico | Indica se o heliponto tem luzes de ponto de visada. | — | — |
+| `possui_luzes_obstaculo` | `LUZ DE OBSTÁCULO` / `LUZOBSTACULO` | lógico | Indica se o heliponto tem luzes de obstáculo. | — | — |
 ## No lake
 
-- Dataset `anac/aero-helipontos-publicos`, sem partições; um Parquet por arquivo de origem (1 na amostra).
-- O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e lê todas as colunas como texto, exceto onde o JSON traz números.
-- Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.
+- Dataset `anac/aero-helipontos-publicos`, sem partições; um Parquet por arquivo de origem.
+- O conversor lê o JSON em linhas publicado junto, e não o CSV, porque o CSV da fonte traz aspas soltas nas coordenadas e desloca as colunas (correção desta versão). Sobre o JSON ele aplica o contrato de colunas: renomeia os campos, converte cada coluna para o tipo declarado e falha se aparecer uma coluna que o contrato não prevê.
+- Os tipos vêm do contrato: `altitude_m` e `resistencia_t` viram float64; os seis indicadores de sinalização (`Sim`/`Não`) viram `bool`; o resto fica `string`.
+
+O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes das colunas mudaram em relação ao lake anterior (por exemplo, `IDENTIFICAÇÃO` virou `nome_aerodromo`, `ELEVAÇÃO` virou `altitude_m`, `FATO - FORMATO` virou `formato_area_pouso`, `LUZ DE TLOF` virou `possui_luzes_tlof` e `LATITUDE` virou `latitude_dms`). O mapa completo de renomeações está no CHANGELOG do fetcher. Quem lê o lake antigo precisa reconstruir a fonte do zero: reconverter por cima dos arquivos antigos não basta.
 
 ## Cuidados de uso
 
-- **Texto.** Coordenadas, altitude, comprimentos e datas chegam como texto, em formatos mistos (por exemplo, coordenadas decimais com vírgula).
+- **Tipos reais.** Altitude e resistência são float64 e as luzes são `bool`; não é preciso converter.
+- **Coordenadas em graus, minutos e segundos.** `latitude_dms` e `longitude_dms` guardam a coordenada como a ANAC publica (`23°29'06,0"S`), em texto, porque o motor ainda não lê coordenadas nesse formato.
+- **Medidas com sufixo de unidade.** `dimensoes` fica em texto, com o sufixo ` m` (`21 m`, `31.5 m x 580 m`), porque o motor ainda não lê número com sufixo de unidade.
+- **Leitura pelo JSON.** O CSV da fonte traz aspas soltas nas coordenadas, e um leitor de CSV desloca as colunas dessas linhas. Por isso o lake é construído a partir do JSON; se você ler o CSV bruto por conta própria, confira as linhas com coordenadas.
 - **Cadastro vigente.** O arquivo é a fotografia atual do cadastro; o lake guarda só a conversão mais recente.
 
 ## Exemplos
 
-Contagem de linhas e de valores distintos de `CIAD`:
+Áreas de pouso por tipo, com a quantidade que tem luzes de área de toque (TLOF):
 
 ```python
 import duckdb
 
 duckdb.sql("""
-    SELECT count(*) AS linhas, count(DISTINCT CIAD) AS distintos
-    FROM read_parquet('lake/anac/aero-helipontos-publicos/*.parquet', union_by_name = true)
+    SELECT tipo_area_pouso,
+           count(*) AS linhas,
+           count(*) FILTER (WHERE possui_luzes_tlof) AS com_luzes_tlof
+    FROM read_parquet('lake/anac/aero-helipontos-publicos/*.parquet')
+    GROUP BY ALL ORDER BY linhas DESC
 """).show()
 ```
 

@@ -1,169 +1,169 @@
 {
   "fonte": "anac",
   "dataset": "aero-heliponto-privado",
-  "gerado_em": "2026-12-09T17:57:08+00:00",
+  "gerado_em": "2026-12-17T19:54:19+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "Código OACI",
+      "nome": "codigo_icao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CIAD",
+      "nome": "codigo_ciad",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Nome",
+      "nome": "nome_aerodromo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Município",
+      "nome": "nome_municipio",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "UF",
+      "nome": "nome_uf",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Tipo",
+      "nome": "tipo_area_pouso",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "LATGEOPOINT",
+      "nome": "latitude",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "LONGEOPOINT",
+      "nome": "longitude",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "Latitude",
+      "nome": "latitude_dms",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Longitude",
+      "nome": "longitude_dms",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Altitude",
+      "nome": "altitude_m",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "Operação Diurna",
+      "nome": "regra_voo_diurna",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Operação Noturna",
+      "nome": "regra_voo_noturna",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Rampa de Aproximação",
+      "nome": "rampa_aproximacao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Formato da Área de Pouso",
+      "nome": "formato_area_pouso",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Dimensões",
+      "nome": "dimensoes",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Resistência do Pavimento",
+      "nome": "resistencia_t",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "Superfície",
+      "nome": "superficie",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Portaria de Registro",
+      "nome": "numero_portaria_registro",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Link Portaria",
+      "nome": "url_portaria",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Luzes de Aproximação",
+      "nome": "possui_luzes_aproximacao",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "Luzes de Área de Toque e Elevação Inicial (TLOF)",
+      "nome": "possui_luzes_tlof",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "Indicador Visual de Rampa de Aproximação",
+      "nome": "possui_indicador_visual_rampa",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "Luzes Indicadoras de Área de Aproximação Final de Decolagem (FATO)",
+      "nome": "possui_luzes_fato",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "Luzes de Obstáculo",
+      "nome": "possui_luzes_obstaculo",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "Luzes de Ponto de Visada de Heliponto",
+      "nome": "possui_luzes_ponto_visada",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "TIPO_USO",
+      "nome": "descricao_tipo_uso",
       "tipos": [
-        "large_string"
+        "string"
       ]
     }
   ],

@@ -1,49 +1,49 @@
 {
   "fonte": "anac",
   "dataset": "aero-pzr",
-  "gerado_em": "2026-12-14T22:16:03+00:00",
+  "gerado_em": "2026-12-17T19:54:19+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "OACI",
+      "nome": "codigo_icao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CIAD",
+      "nome": "codigo_ciad",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "AERÓDROMO",
+      "nome": "nome_aerodromo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "MUNICÍPIO",
+      "nome": "nome_municipio",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "UF",
+      "nome": "sigla_uf",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CLASSE PBZR",
+      "nome": "classe_pbzr",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "LINK",
+      "nome": "url_pezr",
       "tipos": [
-        "large_string"
+        "string"
       ]
     }
   ],

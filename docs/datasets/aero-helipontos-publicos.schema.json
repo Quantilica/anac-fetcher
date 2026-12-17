@@ -1,199 +1,115 @@
 {
   "fonte": "anac",
   "dataset": "aero-helipontos-publicos",
-  "gerado_em": "2026-12-14T22:16:03+00:00",
+  "gerado_em": "2026-12-17T19:54:19+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "CIAD",
+      "nome": "codigo_ciad",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "IDENTIFICAÇÃO",
+      "nome": "nome_aerodromo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "LATITUDE",
+      "nome": "latitude_dms",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "LONGITUDE",
+      "nome": "longitude_dms",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "ELEVAÇÃO",
+      "nome": "altitude_m",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "TIPO",
+      "nome": "tipo_area_pouso",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "OPERAÇÃO DIURNA",
+      "nome": "regra_voo_diurna",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "OPERAÇÃO NOTURNA",
+      "nome": "regra_voo_noturna",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "SUPERFICIE PAVIMENTO",
+      "nome": "superficie",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "RESISTÊNCIA",
+      "nome": "resistencia_t",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "FATO - FORMATO",
+      "nome": "formato_area_pouso",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "FATO - DIMENSÕES",
+      "nome": "dimensoes",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "LUZ DE APROXIMAÇÃO DE HELIPONTO",
+      "nome": "possui_luzes_aproximacao",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "LUZ DE TLOF",
+      "nome": "possui_luzes_tlof",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "INDICADOR VISUAL DE RAMPA DE APROXIMAÇÃO",
+      "nome": "possui_indicador_visual_rampa",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "LUZ INDICADORA DE FATO",
+      "nome": "possui_luzes_fato",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "LUZ DE PONTO DE VISADA",
+      "nome": "possui_luzes_ponto_visada",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "LUZ DE OBSTÁCULO",
+      "nome": "possui_luzes_obstaculo",
       "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "IDENTIFICACAO",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "ELEVACAO",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "OPERACAODIURNA",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "OPERACAONOTURNA",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "SUPERFICIEPAVIMENTO",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "RESISTENCIA",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "FATOFORMATO",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "FATODIMENSOES",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "LUZAPROXIMACAOHELIPONTO",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "LUZTLOF",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "INDICADORVISUALRAMPAAPROXIMACAO",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "LUZINDICADORAFATO",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "LUZPONTOVISADA",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "LUZOBSTACULO",
-      "tipos": [
-        "large_string"
+        "bool"
       ]
     }
   ],

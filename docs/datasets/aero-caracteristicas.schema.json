@@ -1,307 +1,307 @@
 {
   "fonte": "anac",
   "dataset": "aero-caracteristicas",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-17T19:54:19+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "Id do Aeródromo",
+      "nome": "codigo_aerodromo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CIAD",
+      "nome": "codigo_ciad",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Código OACI",
+      "nome": "codigo_icao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Id to Tipo de Uso",
+      "nome": "codigo_tipo_uso",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Tipo de Uso",
+      "nome": "descricao_tipo_uso",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Nome",
+      "nome": "nome_aerodromo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Município",
+      "nome": "nome_municipio",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "UF",
+      "nome": "sigla_uf",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "País",
+      "nome": "nome_pais",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Município Servido",
+      "nome": "nome_municipio_servido",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "UF Servido",
+      "nome": "sigla_uf_servido",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Latitude",
+      "nome": "latitude_dms",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Longitude",
+      "nome": "longitude_dms",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Altitude",
+      "nome": "altitude",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Operação Diurna",
+      "nome": "regra_voo_diurna",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Operação Noturna",
+      "nome": "regra_voo_noturna",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Id da Pista 1",
+      "nome": "codigo_pista_1",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Designação (Pista 1)",
+      "nome": "designacao_pista_1",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Comprimento (Pista 1)",
+      "nome": "comprimento_pista_1",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Largura (Pista 1)",
+      "nome": "largura_pista_1",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Resistência (Pista 1)",
+      "nome": "resistencia_pista_1",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Superfície (Pista 1)",
+      "nome": "superficie_pista_1",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Aeronave Crítica (Pista 1)",
+      "nome": "codigo_aeronave_critica_pista_1",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Tipo Operação por Cabeceira (Pista 1)",
+      "nome": "operacao_por_cabeceira_pista_1",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Luzes de Eixo de Pista (Pista 1)",
+      "nome": "possui_luzes_eixo_pista_1",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "Luzes de Borda de Pista (Pista 1)",
+      "nome": "possui_luzes_borda_pista_1",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "Id da Pista 2",
+      "nome": "codigo_pista_2",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Designação (Pista 2)",
+      "nome": "designacao_pista_2",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Comprimento (Pista 2)",
+      "nome": "comprimento_pista_2",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Largura (Pista 2)",
+      "nome": "largura_pista_2",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Resistência (Pista 2)",
+      "nome": "resistencia_pista_2",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Superfície (Pista 2)",
+      "nome": "superficie_pista_2",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Aeronave Crítica (Pista 2)",
+      "nome": "codigo_aeronave_critica_pista_2",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Tipo Operação por Cabeceira (Pista 2)",
+      "nome": "operacao_por_cabeceira_pista_2",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Luzes de Eixo de Pista (Pista 2)",
+      "nome": "possui_luzes_eixo_pista_2",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "Luzes de Borda de Pista (Pista 2)",
+      "nome": "possui_luzes_borda_pista_2",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "Tipo de Cadastro",
+      "nome": "descricao_tipo_cadastro",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Situação",
+      "nome": "situacao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Classe RBAC 153",
+      "nome": "classe_rbac_153",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "Perfil Operacional RBAC 153",
+      "nome": "perfil_operacional_rbac_153",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Classe RBAC 107",
+      "nome": "classe_rbac_107",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Tipo de Operação Internacional (nomenclatura OACI)",
+      "nome": "descricao_operacao_internacional_oaci",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Tipo de Operação Internacional (conforme AIP BRASIL)",
+      "nome": "descricao_operacao_internacional_aip",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Certificação Operacional",
+      "nome": "possui_certificacao_operacional",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "Portaria de Certificação",
+      "nome": "url_portaria_certificacao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Validade do Cadastro",
+      "nome": "data_validade_cadastro",
       "tipos": [
-        "large_string"
+        "date32[day]"
       ]
     },
     {
-      "nome": "Portaria de Cadastro",
+      "nome": "url_portaria_cadastro",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Restrição",
+      "nome": "descricao_restricao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Referência Cautelar",
+      "nome": "url_referencia_cautelar",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Amazônia Legal",
+      "nome": "amazonia_legal",
       "tipos": [
-        "large_string"
+        "string"
       ]
     }
   ],

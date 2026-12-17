@@ -12,10 +12,10 @@ dataset:
   unidade: "um aeródromo com plano diretor aprovado ou validado"
   granularidade: {espacial: "Brasil (aeródromo)", temporal: "cadastro vigente (sem série)"}
   formato_bruto: "dois CSVs (e JSONs), `Plano Diretor Aeroportuario Aprovados` e `Plano Diretor Aeroportuario Validados`, separador ponto e vírgula"
-  lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 7}
+  lake: {estado: convertido, particoes: [], chave: [codigo_ciad], colunas: 7}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: '2026-12-14'
+  revisado_em: '2026-12-17'
   versao_fetcher: 0.12.6
 ---
 
@@ -42,12 +42,12 @@ Aeródromos com plano diretor aeroportuário aprovado ou validado pela ANAC, com
 | Formato bruto | dois CSVs (e JSONs), `Plano Diretor Aeroportuario Aprovados` e `Plano Diretor Aeroportuario Validados`, separador ponto e vírgula |
 | Estado no lake | convertido |
 | Partições | — |
-| Chave | `CIAD` |
+| Chave | `codigo_ciad` |
 | Colunas | 7 |
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-12-14 |
+| Revisado em | 2026-12-17 |
 | Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
@@ -57,7 +57,7 @@ Aeródromos com plano diretor aeroportuário aprovado ou validado pela ANAC, com
 
 ## Conteúdo
 
-- Amostra local de 127 linhas em 2 arquivo(s) Parquet, convertida em 2026-11-15 com o fetcher 0.9.0; a amostra não cobre toda a série publicada.
+Cada linha é um plano diretor aeroportuário aprovado ou validado. A amostra de 2026-11-15 tinha 127 linhas em dois arquivos (92 aprovados e 35 validados). As 7 colunas são todas texto: `codigo_ciad`, `codigo_icao`, `nome_aerodromo`, `nome_municipio`, `sigla_uf`, `url_plano_diretor` e `numero_portaria`. As duas últimas só existem no arquivo de aprovados.
 
 ## Variáveis
 
@@ -65,35 +65,39 @@ A ANAC não publica página de metadados nem dicionário para este arquivo; as c
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `CIAD` | `CIAD` | texto | Sem descrição oficial. | — | todo |
-| `OACI` | `OACI` | texto | Sem descrição oficial. | — | todo |
-| `AERODROMO` | `AERODROMO` | texto | Sem descrição oficial. | — | todo |
-| `MUNICIPIO` | `MUNICIPIO` | texto | Sem descrição oficial. | — | todo |
-| `UF` | `UF` | texto | Sem descrição oficial. | — | todo |
-| `LINK` | `LINK` | texto | Sem descrição oficial. | — | todo |
-| `PORTARIA` | `PORTARIA` | texto | Sem descrição oficial. | — | todo |
+| `codigo_ciad` | `CIAD` | texto | CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`). | — | — |
+| `codigo_icao` | `OACI` | texto | Código OACI (ICAO) de quatro letras do aeródromo, usado internacionalmente. | — | — |
+| `nome_aerodromo` | `AERODROMO` | texto | Denominação do aeródromo. | — | — |
+| `nome_municipio` | `MUNICIPIO` | texto | Município do aeródromo. | — | — |
+| `sigla_uf` | `UF` | texto | Sigla da unidade da federação do aeródromo. | — | — |
+| `url_plano_diretor` | `LINK` | texto | Endereço (URL) do documento do plano diretor aprovado; só os planos aprovados têm o campo (os validados não). | — | — |
+| `numero_portaria` | `PORTARIA` | texto | Número da portaria que aprovou o plano diretor (`PA2021-6071`); só os planos aprovados têm o campo. | — | — |
 ## No lake
 
-- Dataset `anac/aero-plano-diretor`, sem partições; um Parquet por arquivo de origem (2 na amostra).
-- O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e lê todas as colunas como texto, exceto onde o JSON traz números.
-- Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.
+- Dataset `anac/aero-plano-diretor`, sem partições; um Parquet por arquivo de origem (um para os planos aprovados e outro para os validados).
+- O conversor lê o CSV publicado e aplica o contrato de colunas: renomeia os cabeçalhos da fonte, converte cada coluna para o tipo declarado e falha se aparecer uma coluna que o contrato não prevê.
+- Todas as colunas ficam `string`: o arquivo só traz códigos, nomes, endereços e o número da portaria.
+
+O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes das colunas mudaram em relação ao lake anterior (por exemplo, `OACI` virou `codigo_icao`, `AERODROMO` virou `nome_aerodromo`, `MUNICIPIO` virou `nome_municipio`, `LINK` virou `url_plano_diretor` e `PORTARIA` virou `numero_portaria`). O mapa completo de renomeações está no CHANGELOG do fetcher. Quem lê o lake antigo precisa reconstruir a fonte do zero: reconverter por cima dos arquivos antigos não basta.
 
 ## Cuidados de uso
 
-- **Texto.** Coordenadas, altitude, comprimentos e datas chegam como texto, em formatos mistos (por exemplo, coordenadas decimais com vírgula).
+- **Duas tabelas em um dataset.** `url_plano_diretor` e `numero_portaria` só existem no arquivo de aprovados; ao ler com `union_by_name`, as linhas dos validados trazem nulo nessas colunas. Um nulo em `url_plano_diretor` indica, portanto, plano validado.
 - **Cadastro vigente.** O arquivo é a fotografia atual do cadastro; o lake guarda só a conversão mais recente.
-- **Duas tabelas em um dataset.** `LINK` e `PORTARIA` só existem no arquivo de aprovados.
 
 ## Exemplos
 
-Contagem de linhas e de valores distintos de `CIAD`:
+Planos por UF, separando os que têm documento publicado (aprovados) dos validados:
 
 ```python
 import duckdb
 
 duckdb.sql("""
-    SELECT count(*) AS linhas, count(DISTINCT CIAD) AS distintos
+    SELECT sigla_uf,
+           count(*) AS planos,
+           count(url_plano_diretor) AS aprovados
     FROM read_parquet('lake/anac/aero-plano-diretor/*.parquet', union_by_name = true)
+    GROUP BY ALL ORDER BY planos DESC
 """).show()
 ```
 

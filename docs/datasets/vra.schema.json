@@ -1,104 +1,104 @@
 {
   "fonte": "anac",
   "dataset": "vra",
-  "gerado_em": "2026-12-14T22:16:15+00:00",
+  "gerado_em": "2026-12-17T19:54:20+00:00",
   "particoes": [
     "ano",
     "mes"
   ],
   "colunas": [
     {
-      "nome": "ICAO Empresa Aérea",
+      "nome": "codigo_icao_empresa",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2000-01",
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "Número Voo",
+      "nome": "numero_voo",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2000-01",
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "Código Autorização (DI)",
+      "nome": "codigo_digito_identificador",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2000-01",
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "Código Tipo Linha",
+      "nome": "codigo_tipo_linha",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2000-01",
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "ICAO Aeródromo Origem",
+      "nome": "codigo_icao_origem",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2000-01",
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "ICAO Aeródromo Destino",
+      "nome": "codigo_icao_destino",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2000-01",
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "Partida Prevista",
+      "nome": "data_hora_partida_prevista",
       "tipos": [
-        "large_string"
+        "timestamp[us]"
       ],
       "periodo_inicio": "2000-01",
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "Partida Real",
+      "nome": "data_hora_partida_real",
       "tipos": [
-        "large_string"
+        "timestamp[us]"
       ],
       "periodo_inicio": "2000-01",
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "Chegada Prevista",
+      "nome": "data_hora_chegada_prevista",
       "tipos": [
-        "large_string"
+        "timestamp[us]"
       ],
       "periodo_inicio": "2000-01",
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "Chegada Real",
+      "nome": "data_hora_chegada_real",
       "tipos": [
-        "large_string"
+        "timestamp[us]"
       ],
       "periodo_inicio": "2000-01",
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "Situação Voo",
+      "nome": "situacao_voo",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2000-01",
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "Código Justificativa",
+      "nome": "codigo_justificativa",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2000-01",
       "periodo_fim": "2026-09"

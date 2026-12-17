@@ -115,6 +115,12 @@ _GRUPOS_POR_TABELA = frozenset({"atrasos-cancelamentos"})
 CONVERTER_VERSION = "2"
 
 
+#: Variantes de granularidade (``_VARIANTES_POR_GRUPO``) e o dataset de cujo contrato
+#: elas usam as colunas: o cadastro vigente tem as colunas do histórico mensal. O
+#: contrato da variante é o do dataset com o ``id`` trocado.
+_CONTRATO_DA_VARIANTE = {"drones-atual": "drones", "rab-atual": "rab"}
+
+
 @cache
 def contrato(dataset_id: str) -> DataContract:
     """Return the packaged column contract of ``dataset_id`` (cached).
@@ -122,20 +128,25 @@ def contrato(dataset_id: str) -> DataContract:
     The contract is ``contratos/<dataset_id>.columns.toml`` inside the package,
     read through :mod:`importlib.resources` so it also works from a wheel.
 
+    The variants ``drones-atual`` and ``rab-atual`` (the current register, without a
+    period) use the contract of ``drones`` and ``rab`` under their own ``id``.
+
     Raises:
         FileNotFoundError: The dataset has no packaged contract.
         ContratoInvalido: The contract breaks the rules of a typed contract.
     """
+    base = _CONTRATO_DA_VARIANTE.get(dataset_id, dataset_id)
     resource = (
-        resources.files(CONTRACTS_PACKAGE)
-        / CONTRACTS_DIR
-        / f"{dataset_id}{CONTRACT_SUFFIX}"
+        resources.files(CONTRACTS_PACKAGE) / CONTRACTS_DIR / f"{base}{CONTRACT_SUFFIX}"
     )
     if not resource.is_file():
         raise FileNotFoundError(
             f"sem contrato de colunas empacotado para {dataset_id!r}"
         )
-    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
+    text = resource.read_text(encoding="utf-8")
+    if base != dataset_id:
+        text = text.replace(f'id = "{base}"', f'id = "{dataset_id}"', 1)
+    return DataContract.from_toml(text)
 
 
 def _uma_linha(exc: BaseException, limit: int = 1500) -> str:

@@ -14,13 +14,13 @@ dataset:
   formato_bruto: "JSON em linhas (NDJSON) `pda_aerodromos_publicos_posicoes_estacionamento`; o CSV da fonte vem sem cabeçalho e não é usado"
   lake: {estado: convertido, particoes: [], chave: [], colunas: 9}
   unidades_de_medida:
-    id_aerodromo: "sem unidade (identificador)"
-    id_pista: "sem unidade (identificador)"
-    id_estacionamento_aeronaves_configuracao: "sem unidade (identificador)"
-    id_estacionamento_aeronaves_posicao: "sem unidade (identificador)"
+    codigo_aerodromo: "sem unidade (identificador)"
+    codigo_pista: "sem unidade (identificador)"
+    codigo_configuracao_estacionamento: "sem unidade (identificador)"
+    codigo_posicao_estacionamento: "sem unidade (identificador)"
   dados_pessoais: nenhum
   eras: []
-  revisado_em: '2026-12-14'
+  revisado_em: '2026-12-17'
   versao_fetcher: 0.12.6
 ---
 
@@ -49,10 +49,10 @@ Posições de estacionamento de aeronaves em aeródromos públicos, com pátio, 
 | Partições | — |
 | Chave | — |
 | Colunas | 9 |
-| Unidades de medida | `id_aerodromo`: sem unidade (identificador); `id_pista`: sem unidade (identificador); `id_estacionamento_aeronaves_configuracao`: sem unidade (identificador); `id_estacionamento_aeronaves_posicao`: sem unidade (identificador) |
+| Unidades de medida | `codigo_aerodromo`: sem unidade (identificador); `codigo_pista`: sem unidade (identificador); `codigo_configuracao_estacionamento`: sem unidade (identificador); `codigo_posicao_estacionamento`: sem unidade (identificador) |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-12-14 |
+| Revisado em | 2026-12-17 |
 | Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
@@ -62,7 +62,7 @@ Posições de estacionamento de aeronaves em aeródromos públicos, com pátio, 
 
 ## Conteúdo
 
-- Amostra local de 8.824 linhas em 1 arquivo(s) Parquet, convertida em 2026-11-15 com o fetcher 0.9.0; a amostra não cobre toda a série publicada.
+Cada linha é uma posição de estacionamento de aeronaves em um aeródromo; a amostra de 2026-11-15 tinha 8.824 registros. As 9 colunas são todas texto: `mcda` e `nome_conjunto_dado` (rótulos do cadastro), `codigo_aerodromo`, `codigo_pista`, `codigo_configuracao_estacionamento`, `codigo_posicao_estacionamento`, `identificacao_posicao`, `sistema_orientacao_estacionamento` e `codigo_referencia_aeronave_critica`.
 
 ## Variáveis
 
@@ -70,36 +70,42 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (3 de
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `MCDA` | `MCDA` | texto | Sem descrição oficial. | valores nas amostras: `Aeródromos` | todo |
-| `id_aerodromo` | `id_aerodromo` | inteiro | Sem descrição oficial. | — | todo |
-| `nm_sistema_orientacao_estacionamento` | `nm_sistema_orientacao_estacionamento` | texto | Sistema que indica, por auxílios visuais, o posicionamento preciso de uma aeronave no estacionamento. (campo `SISTEMA DE ORIENTAÇÃO DE ESTACIONAMENTO` da documentação) | valores nas amostras: `Não existente` | todo |
-| `nm_codigo_referencia` | `nm_codigo_referencia` | texto | Código da aeronave crítica em operação, ou com previsão de operar em um aeródromo, que demande os maiores requisitos em termos de configuração e dimensionamento da posição de estacionamento. (campo `CÓDIGO DE REFERÊNCIA AERONAVE CRÍTICA` da documentação) | — | todo |
-| `ConjuntoDado` | `ConjuntoDado` | texto | Sem descrição oficial. | — | todo |
-| `id_pista` | `id_pista` | inteiro | Sem descrição oficial. | — | todo |
-| `id_estacionamento_aeronaves_configuracao` | `id_estacionamento_aeronaves_configuracao` | inteiro | Sem descrição oficial. | — | todo |
-| `id_estacionamento_aeronaves_posicao` | `id_estacionamento_aeronaves_posicao` | inteiro | Sem descrição oficial. | — | todo |
-| `nm_identificacao` | `nm_identificacao` | texto | Designação da Posição de Estacionamento de Aeronaves. (campo `IDENTIFICAÇÃO POS ESTACIONAMENTO` da documentação) | — | todo |
+| `mcda` | `MCDA` | texto | Campo `MCDA` do cadastro da ANAC; vale `Aeródromos` em todas as linhas. | — | — |
+| `nome_conjunto_dado` | `ConjuntoDado` | texto | Nome do conjunto de dados de origem na ANAC (`Aeródromos privados - posições de estacionamento`). | — | — |
+| `codigo_aerodromo` | `id_aerodromo` | texto | Identificador numérico do aeródromo no cadastro da ANAC. | — | — |
+| `codigo_pista` | `id_pista` | texto | Identificador numérico da pista no cadastro da ANAC. | — | — |
+| `codigo_configuracao_estacionamento` | `id_estacionamento_aeronaves_configuracao` | texto | Identificador da configuração de estacionamento de aeronaves. | — | — |
+| `codigo_posicao_estacionamento` | `id_estacionamento_aeronaves_posicao` | texto | Identificador da posição de estacionamento de aeronaves. | — | — |
+| `identificacao_posicao` | `nm_identificacao` | texto | Designação da posição de estacionamento (`01`, `A3`...); os zeros à esquerda são parte do valor. | — | — |
+| `sistema_orientacao_estacionamento` | `nm_sistema_orientacao_estacionamento` | texto | Sistema de auxílio visual ao posicionamento da aeronave no estacionamento; vale `Não existente` quando informado. | — | — |
+| `codigo_referencia_aeronave_critica` | `nm_codigo_referencia` | texto | Código de referência da aeronave crítica da posição (`C`, `B`, `4C`...). | — | — |
 ## No lake
 
-- Dataset `anac/aero-posicoes-estacionamento`, sem partições; um Parquet por arquivo de origem (1 na amostra).
-- O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e lê todas as colunas como texto, exceto onde o JSON traz números.
-- Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.
+- Dataset `anac/aero-posicoes-estacionamento`, sem partições; um Parquet por arquivo de origem.
+- O conversor lê o JSON em linhas publicado junto, e não o CSV, porque o CSV da fonte não tem linha de cabeçalho. Sobre o JSON ele aplica o contrato de colunas: renomeia os campos, converte cada coluna para o tipo declarado e falha se aparecer uma coluna que o contrato não prevê.
+- Todas as colunas ficam `string`: os identificadores são códigos, e `identificacao_posicao` preserva os zeros à esquerda (`01`).
+
+O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes das colunas mudaram em relação ao lake anterior (por exemplo, `id_aerodromo` virou `codigo_aerodromo`, `id_estacionamento_aeronaves_posicao` virou `codigo_posicao_estacionamento`, `nm_identificacao` virou `identificacao_posicao`, `nm_sistema_orientacao_estacionamento` virou `sistema_orientacao_estacionamento` e `ConjuntoDado` virou `nome_conjunto_dado`). O mapa completo de renomeações está no CHANGELOG do fetcher. Quem lê o lake antigo precisa reconstruir a fonte do zero: reconverter por cima dos arquivos antigos não basta.
 
 ## Cuidados de uso
 
-- **Texto.** Coordenadas, altitude, comprimentos e datas chegam como texto, em formatos mistos (por exemplo, coordenadas decimais com vírgula).
+- **Identificadores como texto.** `codigo_*` e `identificacao_posicao` ficam como texto, sem perder zeros à esquerda; não os some nem os converta para número.
+- **Leitura pelo JSON.** O CSV da fonte é publicado sem linha de cabeçalho; por isso o lake é construído a partir do JSON, que traz os nomes dos campos.
+- **Rótulos fixos.** `mcda` vale `Aeródromos` em todas as linhas, e `nome_conjunto_dado` traz o nome do conjunto de origem na ANAC.
 - **Cadastro vigente.** O arquivo é a fotografia atual do cadastro; o lake guarda só a conversão mais recente.
 
 ## Exemplos
 
-Contagem de linhas e de valores distintos de `MCDA`:
+Posições de estacionamento por aeródromo, dos aeródromos com mais posições:
 
 ```python
 import duckdb
 
 duckdb.sql("""
-    SELECT count(*) AS linhas, count(DISTINCT MCDA) AS distintos
-    FROM read_parquet('lake/anac/aero-posicoes-estacionamento/*.parquet', union_by_name = true)
+    SELECT codigo_aerodromo,
+           count(DISTINCT codigo_posicao_estacionamento) AS posicoes
+    FROM read_parquet('lake/anac/aero-posicoes-estacionamento/*.parquet')
+    GROUP BY ALL ORDER BY posicoes DESC LIMIT 10
 """).show()
 ```
 

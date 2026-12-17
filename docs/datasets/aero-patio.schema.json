@@ -1,37 +1,37 @@
 {
   "fonte": "anac",
   "dataset": "aero-patio",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-17T19:54:19+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "CIAD",
+      "nome": "codigo_ciad",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "NMAERODROMO",
+      "nome": "nome_aerodromo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "IDENTIFICACAO",
+      "nome": "identificacao_patio",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "SUPERFICIEPAVIMENTO",
+      "nome": "superficie_pavimento",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "RESISTENCIAVALOR",
+      "nome": "resistencia",
       "tipos": [
-        "large_string"
+        "string"
       ]
     }
   ],

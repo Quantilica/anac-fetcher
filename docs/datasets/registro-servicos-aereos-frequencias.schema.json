@@ -1,182 +1,188 @@
 {
   "fonte": "anac",
   "dataset": "registro-servicos-aereos-frequencias",
-  "gerado_em": "2026-12-17T09:51:05+00:00",
+  "gerado_em": "2026-12-17T19:54:20+00:00",
   "particoes": [
     "ano",
     "mes"
   ],
   "colunas": [
     {
-      "nome": "dt_arquivo",
+      "nome": "data_arquivo",
       "tipos": [
         "date32[day]"
       ]
     },
     {
-      "nome": "sg_empresa_icao",
+      "nome": "codigo_icao_empresa",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "nm_empresa",
+      "nome": "nome_empresa",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "nr_voo",
+      "nome": "numero_voo",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "sg_equipamento_icao",
+      "nome": "codigo_icao_equipamento",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "seg",
+      "nome": "opera_segunda_feira",
+      "tipos": [
+        "bool"
+      ]
+    },
+    {
+      "nome": "opera_terca_feira",
+      "tipos": [
+        "bool"
+      ]
+    },
+    {
+      "nome": "opera_quarta_feira",
+      "tipos": [
+        "bool"
+      ]
+    },
+    {
+      "nome": "opera_quinta_feira",
+      "tipos": [
+        "bool"
+      ]
+    },
+    {
+      "nome": "opera_sexta_feira",
+      "tipos": [
+        "bool"
+      ]
+    },
+    {
+      "nome": "opera_sabado",
+      "tipos": [
+        "bool"
+      ]
+    },
+    {
+      "nome": "opera_domingo",
+      "tipos": [
+        "bool"
+      ]
+    },
+    {
+      "nome": "quantidade_assentos",
       "tipos": [
         "int32"
       ]
     },
     {
-      "nome": "ter",
-      "tipos": [
-        "int32"
-      ]
-    },
-    {
-      "nome": "qua",
-      "tipos": [
-        "int32"
-      ]
-    },
-    {
-      "nome": "qui",
-      "tipos": [
-        "int32"
-      ]
-    },
-    {
-      "nome": "sex",
-      "tipos": [
-        "int32"
-      ]
-    },
-    {
-      "nome": "sab",
-      "tipos": [
-        "int32"
-      ]
-    },
-    {
-      "nome": "dom",
-      "tipos": [
-        "int32"
-      ]
-    },
-    {
-      "nome": "nr_assentos",
-      "tipos": [
-        "int32"
-      ]
-    },
-    {
-      "nome": "cd_siros",
+      "nome": "codigo_siros",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "ds_situacao_siros",
+      "nome": "descricao_situacao_siros",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "dt_registro",
+      "nome": "data_hora_registro",
       "tipos": [
         "timestamp[us]"
       ]
     },
     {
-      "nome": "dt_inicio_operacao",
+      "nome": "data_inicio_operacao",
       "tipos": [
         "date32[day]"
       ]
     },
     {
-      "nome": "dt_fim_operacao",
+      "nome": "data_fim_operacao",
       "tipos": [
         "date32[day]"
       ]
     },
     {
-      "nome": "ds_natureza_operacao",
+      "nome": "descricao_natureza_operacao",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "nr_etapa",
+      "nome": "numero_etapa",
       "tipos": [
         "int32"
       ]
     },
     {
-      "nome": "sg_icao_origem",
+      "nome": "codigo_icao_origem",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "ds_aeroporto_origem",
+      "nome": "nome_aeroporto_origem",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "sg_icao_destino",
+      "nome": "codigo_icao_destino",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "ds_aeroporto_destino",
+      "nome": "nome_aeroporto_destino",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "hr_partida",
+      "nome": "hora_partida",
       "tipos": [
-        "time64[ns]"
+        "time64[us]"
       ]
     },
     {
-      "nome": "hr_chegada",
+      "nome": "hora_chegada",
       "tipos": [
-        "time64[ns]"
+        "time64[us]"
       ]
     },
     {
-      "nome": "ds_tipo_servico",
-      "tipos": [
-        "string"
-      ]
-    },
-    {
-      "nome": "ds_objeto_transporte",
+      "nome": "descricao_tipo_servico",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "ds_codeshare",
+      "nome": "descricao_objeto_transporte",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "descricao_codeshare",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "_origem",
       "tipos": [
         "string"
       ]

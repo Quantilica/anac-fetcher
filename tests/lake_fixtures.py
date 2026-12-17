@@ -15,9 +15,11 @@ que o bruto real tem:
 ``snapshot`` descreve o lake por arquivo de origem (a chave do bruto, que no
 layout antigo é o nome do Parquet e no agrupado é ``_origem``): linhas, colunas
 com tipo e conteúdo ordenado. ``golden/lake_antes_do_agrupamento.json`` foi gerado
-pelo conversor de um Parquet por arquivo bruto, antes da mudança:
+pelo conversor de um Parquet por arquivo bruto, antes da mudança, e guarda as
+colunas como texto, com os nomes da fonte (não se regera). ``golden/lake_tipado.json``
+é o retrato do conversor tipado pelo contrato de colunas:
 
-    uv run --no-sync python -m tests.lake_fixtures --escrever-golden
+    python -m tests.lake_fixtures --escrever-golden
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from typing import Any
 from anac_fetcher.storage import _GROUP_DIRS
 
 GOLDEN = Path(__file__).parent / "golden" / "lake_antes_do_agrupamento.json"
+GOLDEN_TIPADO = Path(__file__).parent / "golden" / "lake_tipado.json"
 
 BASE = "atrasos-cancelamentos"
 _COLUNAS_I = [
@@ -184,8 +187,8 @@ def _escrever_golden() -> None:
         build_raw(raiz / "raw")
         resultado = converter.convert(raiz / "raw", raiz / "lake")
         assert not resultado.errors, resultado.errors
-        GOLDEN.parent.mkdir(parents=True, exist_ok=True)
-        GOLDEN.write_text(
+        GOLDEN_TIPADO.parent.mkdir(parents=True, exist_ok=True)
+        GOLDEN_TIPADO.write_text(
             json.dumps(
                 {
                     "arquivos_por_mes": arquivos_por_mes(raiz / "lake"),
@@ -199,7 +202,7 @@ def _escrever_golden() -> None:
             encoding="utf-8",
         )
         shutil.rmtree(raiz / "lake")
-    print(f"golden escrito em {GOLDEN}")
+    print(f"golden escrito em {GOLDEN_TIPADO}")
 
 
 if __name__ == "__main__":

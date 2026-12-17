@@ -12,10 +12,10 @@ dataset:
   unidade: "um registro do cadastro de aeródromos vigente"
   granularidade: {espacial: "Brasil (aeródromo)", temporal: "cadastro vigente (sem série)"}
   formato_bruto: "CSV (e JSON e XLS) `AerodromosPrivados`, separador ponto e vírgula"
-  lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 24}
+  lake: {estado: convertido, particoes: [], chave: [codigo_ciad], colunas: 24}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: '2026-12-14'
+  revisado_em: '2026-12-17'
   versao_fetcher: 0.12.6
 ---
 
@@ -42,12 +42,12 @@ Lista de aeródromos privados registrados na ANAC, com código OACI, CIAD, local
 | Formato bruto | CSV (e JSON e XLS) `AerodromosPrivados`, separador ponto e vírgula |
 | Estado no lake | convertido |
 | Partições | — |
-| Chave | `CIAD` |
+| Chave | `codigo_ciad` |
 | Colunas | 24 |
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-12-14 |
+| Revisado em | 2026-12-17 |
 | Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
@@ -57,7 +57,13 @@ Lista de aeródromos privados registrados na ANAC, com código OACI, CIAD, local
 
 ## Conteúdo
 
-- Amostra local de 3.945 linhas em 1 arquivo(s) Parquet, convertida em 2026-11-15 com o fetcher 0.9.0; a amostra não cobre toda a série publicada.
+Cada linha é um aeródromo privado. A amostra de 2026-11-15 tinha 3.945 linhas. As 24 colunas se agrupam assim:
+
+- identificação e localização: `codigo_icao`, `codigo_ciad`, `nome_aerodromo`, `nome_municipio` e `sigla_uf` (texto);
+- coordenadas: `latitude` e `longitude` (float64, graus decimais) e `latitude_dms` e `longitude_dms` (texto, graus, minutos e segundos);
+- `altitude_m` (float64, metros) e as regras de voo `regra_voo_diurna` e `regra_voo_noturna` (texto);
+- duas pistas, com sufixos `_pista_1` e `_pista_2`: `designacao_pista_N`, `resistencia_pista_N` e `superficie_pista_N` (texto), `comprimento_pista_N_m` e `largura_pista_N_m` (float64, metros);
+- registro: `numero_portaria_registro` e `url_portaria` (texto).
 
 ## Variáveis
 
@@ -65,51 +71,58 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (22 d
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `Código OACI` | `Código OACI` | texto | Código de 4 letras utilizado internacionalmente para identificação de um aeródromo, conforme regras da Organização de Aviação Civil Internacional (OACI). No Brasil, são utilizados os códigos que iniciam com as letras SB, SD, SI, SJ, SN, SS e SW. | — | todo |
-| `CIAD` | `CIAD` | texto | O Código de Identificação do Aeródromo se trata de um identificador único de aeródromos civis, e é formado pela junção de dois caracteres e quatro dígitos, sendo que os caracteres são referentes à unidade da federação onde o aeródromo se localiza e os dígitos são atribuídos de forma sequencial (formato UF0000). | — | todo |
-| `Nome` | `Nome` | texto | Denominação do aeródromo. | — | todo |
-| `Município` | `Município` | texto | Município onde se localiza o aeródromo, considerando as coordenadas de referência do mesmo. | — | todo |
-| `UF` | `UF` | texto | Unidade da federação do município onde se localiza o aeródromo. | — | todo |
-| `Longitude` | `Longitude` | texto | Longitude do ponto de referência do aeródromo. A coordenada geográfica é fornecida em graus, minutos e segundos, o sistema de referência é WGS-84. | — | todo |
-| `Latitude` | `Latitude` | texto | Latitude do ponto de referência do aeródromo. A coordenada geográfica é fornecida em graus, minutos e segundos, o sistema de referência é WGS-84. | — | todo |
-| `Altitude` | `Altitude` | texto | Altitude do ponto de referência mais elevado na área de pouso, em metros. | — | todo |
-| `Operação Diurna` | `Operação Diurna` | texto | Tipo de operação do período diurno para o qual o aeródromo está habilitado, considerando as regras de voo (VFR – Visual, IFR – Instrumento). | valores nas amostras: `VFR`, `VFR / IFR` | todo |
-| `Operação Noturna` | `Operação Noturna` | texto | Tipo de operação do período noturno para o qual o aeródromo está habilitado, considerando as regras de voo (VFR – Visual, IFR – Instrumento). | valores nas amostras: `Sem Operação`, `VFR`, `VFR / IFR` | todo |
-| `Designação 1` | `Designação 1` | texto | Identificação de cada uma das cabeceiras da primeira pista de pouso e decolagem, que é definida conforme orientação magnética da pista. | — | todo |
-| `Comprimento 1` | `Comprimento 1` | texto | Comprimento da primeira pista de pouso e decolagem, considerando a porção desta disponível para passagem trânsito das aeronaves em condições normais. | — | todo |
-| `Largura 1` | `Largura 1` | texto | Largura da primeira pista de pouso e decolagem, considerando a distância lateral na qual uma aeronave pode transitar em condições normais de operação. | — | todo |
-| `Resistência 1` | `Resistência 1` | texto | Capacidade de suporte da superfície da primeira pista de pouso e decolagem, que é referência para que um piloto ou operador defina se a pista é adequada para a operação de sua aeronave. A resistência de pavimentos destinados a aeronaves com peso de rampa superior a 5.700 kg deve ser divulgada utilizando-se o método ACN-PCN; | — | todo |
-| `Superfície 1` | `Superfície 1` | texto | Tipo de material da superfície da primeira pista de pouso e decolagem. | — | todo |
-| `Designação 2` | `Designação 2` | texto | Identificação de cada uma das cabeceiras da segunda pista de pouso e decolagem, que é definida conforme orientação magnética da pista. | — | todo |
-| `Comprimento 2` | `Comprimento 2` | texto | Comprimento da segunda pista de pouso e decolagem, considerando a porção desta disponível para passagem trânsito das aeronaves em condições normais. | — | todo |
-| `Largura 2` | `Largura 2` | texto | Largura da segunda pista de pouso e decolagem, considerando a distância lateral na qual uma aeronave pode transitar em condições normais de operação. | valores nas amostras: `16,00`, `18,00`, `20,00`, `22,00`, `23,00`, `25,00`, `30,00`, `45,00` | todo |
-| `Resistência 2` | `Resistência 2` | texto | Capacidade de suporte da superfície da segunda pista de pouso e decolagem, que é referência para que um piloto ou operador defina se a pista é adequada para a operação de sua aeronave. A resistência de pavimentos destinados a aeronaves com peso de rampa superior a 5.700 kg deve ser divulgada utilizando-se o método ACN-PCN; | — | todo |
-| `Superfície 2` | `Superfície 2` | texto | Tipo de material da superfície da segunda pista de pouso e decolagem. | valores nas amostras: `Asfalto`, `Cascalho`, `Grama`, `Piçarra`, `Terra` | todo |
-| `Portaria de Registro` | `Portaria de Registro` | texto | Número e ano da última Portaria de cadastro do aeródromo dentro da validade, ou seja, o ato que dá regularidade cadastral à infraestrutura. A Portaria é indicada no formato PAxxxx-yyyy, onde PA representa Portaria ANAC, xxxx é o ano de publicação e yyyy é o número da Portaria. | — | todo |
-| `Link Portaria` | `Link Portaria` | texto | Link para acesso direto ao arquivo .pdf da portaria de cadastro do aeródromo. Helidecks | — | todo |
-| `LATGEOPOINT` | `LATGEOPOINT` | texto | Sem descrição oficial. | — | todo |
-| `LONGEOPOINT` | `LONGEOPOINT` | texto | Sem descrição oficial. | — | todo |
+| `codigo_icao` | `Código OACI` | texto | Código OACI (ICAO) de quatro letras do aeródromo, usado internacionalmente. | — | — |
+| `codigo_ciad` | `CIAD` | texto | CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`). | — | — |
+| `nome_aerodromo` | `Nome` | texto | Denominação do aeródromo privado. | — | — |
+| `nome_municipio` | `Município` | texto | Município do aeródromo, pelas coordenadas do ponto de referência. | — | — |
+| `sigla_uf` | `UF` | texto | Sigla da unidade da federação do aeródromo. | — | — |
+| `longitude_dms` | `Longitude (graus, minutos e segundos)` | texto | Longitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
+| `latitude_dms` | `Latitude (graus, minutos e segundos)` | texto | Latitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
+| `altitude_m` | `Altitude` | número | Altitude do ponto de referência mais elevado da área de pouso, em metros. | m | — |
+| `regra_voo_diurna` | `Operação Diurna` | texto | Regra de voo da operação diurna (`VFR`, `VFR / IFR`). | — | — |
+| `regra_voo_noturna` | `Operação Noturna` | texto | Regra de voo da operação noturna (`VFR`, `VFR / IFR`) ou `Sem Operação`. | — | — |
+| `designacao_pista_1` | `Designação 1` | texto | Designação das cabeceiras da pista 1 (`10/28`). | — | — |
+| `comprimento_pista_1_m` | `Comprimento 1` | número | Comprimento da pista 1, em metros. | m | — |
+| `largura_pista_1_m` | `Largura 1` | número | Largura da pista 1, em metros. | m | — |
+| `resistencia_pista_1` | `Resistência 1` | texto | Resistência do pavimento da pista 1: o PCN (`8/F/C/Y/U`) ou a carga máxima com a pressão dos pneus (`5700 Kg /   0,50 MPa`), como a ANAC publica. | — | — |
+| `superficie_pista_1` | `Superfície 1` | texto | Tipo de superfície da pista 1. | — | — |
+| `designacao_pista_2` | `Designação 2` | texto | Designação das cabeceiras da pista 2 (`10/28`). | — | — |
+| `comprimento_pista_2_m` | `Comprimento 2` | número | Comprimento da pista 2, em metros. | m | — |
+| `largura_pista_2_m` | `Largura 2` | número | Largura da pista 2, em metros. | m | — |
+| `resistencia_pista_2` | `Resistência 2` | texto | Resistência do pavimento da pista 2: o PCN (`8/F/C/Y/U`) ou a carga máxima com a pressão dos pneus (`5700 Kg /   0,50 MPa`), como a ANAC publica. | — | — |
+| `superficie_pista_2` | `Superfície 2` | texto | Tipo de superfície da pista 2. | — | — |
+| `numero_portaria_registro` | `Portaria de Registro` | texto | Número da última portaria de cadastro do aeródromo dentro da validade (`PA2021-6071`). | — | — |
+| `url_portaria` | `Link Portaria` | texto | Endereço (URL) do documento no sistema Pergamum da ANAC. | — | — |
+| `latitude` | `LATGEOPOINT` | número | Latitude do ponto de referência do aeródromo, em graus decimais. | graus | — |
+| `longitude` | `LONGEOPOINT` | número | Longitude do ponto de referência do aeródromo, em graus decimais. | graus | — |
 ## No lake
 
-- Dataset `anac/aero-lista-privados`, sem partições; um Parquet por arquivo de origem (1 na amostra).
-- O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e lê todas as colunas como texto, exceto onde o JSON traz números.
-- Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.
+- Dataset `anac/aero-lista-privados`, sem partições; um Parquet por arquivo de origem.
+- O conversor lê o CSV publicado e aplica o contrato de colunas: renomeia os cabeçalhos da fonte, converte cada coluna para o tipo declarado e falha se aparecer uma coluna que o contrato não prevê.
+- Os tipos vêm do contrato: coordenadas decimais, altitude e as dimensões das pistas viram float64 (a fonte usa vírgula nas medidas e ponto nas coordenadas decimais); códigos, identificação e portaria ficam `string`.
+
+O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes das colunas mudaram em relação ao lake anterior (por exemplo, `LATGEOPOINT` virou `latitude`, `Latitude` virou `latitude_dms`, `Altitude` virou `altitude_m`, `Comprimento 1` virou `comprimento_pista_1_m` e `Designação 2` virou `designacao_pista_2`). O mapa completo de renomeações está no CHANGELOG do fetcher. Quem lê o lake antigo precisa reconstruir a fonte do zero: reconverter por cima dos arquivos antigos não basta.
 
 ## Cuidados de uso
 
-- **Texto.** Coordenadas, altitude, comprimentos e datas chegam como texto, em formatos mistos (por exemplo, coordenadas decimais com vírgula).
+- **Tipos reais.** Coordenadas decimais, altitude, comprimentos e larguras são float64, com a unidade no nome (`_m`); não é preciso converter texto.
+- **Coordenadas em dois formatos.** `latitude` e `longitude` são float64, em graus decimais, e servem para mapas e distâncias. `latitude_dms` e `longitude_dms` guardam a coordenada em graus, minutos e segundos como a ANAC publica (`23°29'06,0"S`), em texto, porque o motor ainda não lê coordenadas nesse formato.
+- **Pista ausente.** Aeródromos de uma só pista têm nulo nas colunas da pista 2.
+- **Resistência em texto.** `resistencia_pista_N` mistura PCN (`8/F/C/Y/U`) e carga máxima com pressão dos pneus, como a ANAC publica; por isso é texto.
 - **Cadastro vigente.** O arquivo é a fotografia atual do cadastro; o lake guarda só a conversão mais recente.
 
 ## Exemplos
 
-Contagem de linhas e de valores distintos de `Código OACI`:
+Aeródromos privados com pista 1 de pelo menos 1.000 m, por UF:
 
 ```python
 import duckdb
 
 duckdb.sql("""
-    SELECT count(*) AS linhas, count(DISTINCT "Código OACI") AS distintos
-    FROM read_parquet('lake/anac/aero-lista-privados/*.parquet', union_by_name = true)
+    SELECT sigla_uf, count(*) AS aerodromos
+    FROM read_parquet('lake/anac/aero-lista-privados/*.parquet')
+    WHERE comprimento_pista_1_m >= 1000
+    GROUP BY ALL ORDER BY aerodromos DESC
 """).show()
 ```
 

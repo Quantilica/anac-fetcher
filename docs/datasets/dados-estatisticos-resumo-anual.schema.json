@@ -1,25 +1,25 @@
 {
   "fonte": "anac",
   "dataset": "dados-estatisticos-resumo-anual",
-  "gerado_em": "2026-12-17T09:50:52+00:00",
+  "gerado_em": "2026-12-17T19:54:20+00:00",
   "particoes": [
     "ano"
   ],
   "colunas": [
     {
-      "nome": "empresa_sigla",
+      "nome": "codigo_icao_empresa",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "empresa_nome",
+      "nome": "nome_empresa",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "empresa_nacionalidade",
+      "nome": "nacionalidade_empresa",
       "tipos": [
         "string"
       ]
@@ -31,139 +31,139 @@
       ]
     },
     {
-      "nome": "aeroporto_origem_sigla",
+      "nome": "codigo_icao_aeroporto_origem",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "aeroporto_origem_nome",
+      "nome": "nome_aeroporto_origem",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "aeroporto_origem_uf",
+      "nome": "sigla_uf_origem",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "aeroporto_origem_regiao",
+      "nome": "nome_regiao_origem",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "aeroporto_origem_pais",
+      "nome": "nome_pais_origem",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "aeroporto_origem_continente",
+      "nome": "nome_continente_origem",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "aeroporto_destino_sigla",
+      "nome": "codigo_icao_aeroporto_destino",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "aeroporto_destino_nome",
+      "nome": "nome_aeroporto_destino",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "aeroporto_destino_uf",
+      "nome": "sigla_uf_destino",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "aeroporto_destino_regiao",
+      "nome": "nome_regiao_destino",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "aeroporto_destino_pais",
+      "nome": "nome_pais_destino",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "aeroporto_destino_continente",
+      "nome": "nome_continente_destino",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "natureza",
+      "nome": "natureza_voo",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "grupo_de_voo",
+      "nome": "grupo_voo",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "passageiros_pagos",
+      "nome": "quantidade_passageiros_pagos",
       "tipos": [
-        "int64"
+        "int32"
       ]
     },
     {
-      "nome": "passageiros_gratis",
+      "nome": "quantidade_passageiros_gratis",
       "tipos": [
-        "int64"
+        "int32"
       ]
     },
     {
       "nome": "carga_paga_kg",
       "tipos": [
-        "int64"
+        "int32"
       ]
     },
     {
       "nome": "carga_gratis_kg",
       "tipos": [
-        "int64"
+        "int32"
       ]
     },
     {
       "nome": "correio_kg",
       "tipos": [
-        "int64"
+        "int32"
       ]
     },
     {
-      "nome": "ask",
+      "nome": "assentos_quilometro_oferecidos",
       "tipos": [
         "int64"
       ]
     },
     {
-      "nome": "rpk",
+      "nome": "passageiros_quilometro_transportados",
       "tipos": [
         "int64"
       ]
     },
     {
-      "nome": "atk",
+      "nome": "toneladas_quilometro_oferecidas",
       "tipos": [
         "int64"
       ]
     },
     {
-      "nome": "rtk",
+      "nome": "toneladas_quilometro_transportadas",
       "tipos": [
         "int64"
       ]
@@ -171,19 +171,19 @@
     {
       "nome": "combustivel_litros",
       "tipos": [
-        "int64"
+        "int32"
       ]
     },
     {
       "nome": "distancia_voada_km",
       "tipos": [
-        "int64"
+        "int32"
       ]
     },
     {
-      "nome": "decolagens",
+      "nome": "quantidade_decolagens",
       "tipos": [
-        "int64"
+        "int32"
       ]
     },
     {
@@ -205,13 +205,13 @@
       ]
     },
     {
-      "nome": "assentos",
+      "nome": "quantidade_assentos",
       "tipos": [
-        "int64"
+        "int32"
       ]
     },
     {
-      "nome": "payload",
+      "nome": "payload_kg",
       "tipos": [
         "int64"
       ]
@@ -225,7 +225,13 @@
     {
       "nome": "bagagem_kg",
       "tipos": [
-        "int64"
+        "int32"
+      ]
+    },
+    {
+      "nome": "_origem",
+      "tipos": [
+        "string"
       ]
     }
   ],

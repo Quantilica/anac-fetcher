@@ -1,277 +1,277 @@
 {
   "fonte": "anac",
   "dataset": "ocorrencias",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-17T19:54:20+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "Numero_da_Ocorrencia",
+      "nome": "numero_ocorrencia",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Numero_da_Ficha",
+      "nome": "numero_ficha",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Operador_Padronizado",
+      "nome": "nome_operador_padronizado",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Classificacao_da_Ocorrencia",
+      "nome": "classificacao_ocorrencia",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Data_da_Ocorrencia",
+      "nome": "data_ocorrencia",
       "tipos": [
-        "large_string"
+        "date32[day]"
       ]
     },
     {
-      "nome": "Hora_da_Ocorrencia",
+      "nome": "hora_ocorrencia",
       "tipos": [
-        "large_string"
+        "time64[us]"
       ]
     },
     {
-      "nome": "Municipio",
+      "nome": "nome_municipio",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "UF",
+      "nome": "sigla_uf",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Regiao",
+      "nome": "nome_regiao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Descricao_do_Tipo",
+      "nome": "descricao_tipo_ocorrencia",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "ICAO",
+      "nome": "codigo_icao_aerodromo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Latitude",
+      "nome": "latitude",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "Longitude",
+      "nome": "longitude",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "Tipo_de_Aerodromo",
+      "nome": "tipo_aerodromo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Historico",
+      "nome": "descricao_historico",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Matricula",
+      "nome": "marca_aeronave",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Categoria_da_Aeronave",
+      "nome": "categoria_aeronave",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Operador",
+      "nome": "nome_operador",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Tipo_de_Ocorrencia",
+      "nome": "tipo_ocorrencia_adrep",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Fase_da_Operacao",
+      "nome": "fase_operacao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Operacao",
+      "nome": "tipo_operacao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Danos_a_Aeronave",
+      "nome": "descricao_danos_aeronave",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Aerodromo_de_Destino",
+      "nome": "codigo_icao_aerodromo_destino",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Aerodromo_de_Origem",
+      "nome": "codigo_icao_aerodromo_origem",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Lesoes_Fatais_Tripulantes",
+      "nome": "quantidade_tripulantes_fatais",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "Lesoes_Fatais_Passageiros",
+      "nome": "quantidade_passageiros_fatais",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "Lesoes_Fatais_Terceiros",
+      "nome": "quantidade_terceiros_fatais",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "Lesoes_Graves_Tripulantes",
+      "nome": "quantidade_tripulantes_graves",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "Lesoes_Graves_Passageiros",
+      "nome": "quantidade_passageiros_graves",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "Lesoes_Graves_Terceiros",
+      "nome": "quantidade_terceiros_graves",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "Lesoes_Leves_Tripulantes",
+      "nome": "quantidade_tripulantes_leves",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "Lesoes_Leves_Passageiros",
+      "nome": "quantidade_passageiros_leves",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "Lesoes_Leves_Terceiros",
+      "nome": "quantidade_terceiros_leves",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "Ilesos_Tripulantes",
+      "nome": "quantidade_tripulantes_ilesos",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "Ilesos_Passageiros",
+      "nome": "quantidade_passageiros_ilesos",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "Lesoes_Desconhecidas_Tripulantes",
+      "nome": "quantidade_tripulantes_lesao_desconhecida",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "Lesoes_Desconhecidas_Passageiros",
+      "nome": "quantidade_passageiros_lesao_desconhecida",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "Lesoes_Desconhecidas_Terceiros",
+      "nome": "quantidade_terceiros_lesao_desconhecida",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "Modelo",
+      "nome": "modelo_aeronave",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CLS",
+      "nome": "codigo_cls",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Tipo_ICAO",
+      "nome": "codigo_tipo_icao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "PMD",
+      "nome": "peso_maximo_decolagem_kg",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "Numero_de_Assentos",
+      "nome": "quantidade_assentos",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "Nome_do_Fabricante",
+      "nome": "nome_fabricante",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "PSSO",
+      "nome": "considerada_no_psso",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     }
   ],

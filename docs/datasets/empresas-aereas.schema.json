@@ -1,151 +1,151 @@
 {
   "fonte": "anac",
   "dataset": "empresas-aereas",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-17T19:54:20+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "Título",
+      "nome": "id_empresa_aerea",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "MCDA",
+      "nome": "codigo_icao_empresa",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "atividades_aereas",
+      "nome": "codigo_iata_empresa",
       "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "icao",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "cidade",
-      "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
       "nome": "cnpj",
       "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "email",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "situacao",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "Fonte",
-      "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
       "nome": "razao_social",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Data",
+      "nome": "descricao_atividades_aereas",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "cep",
+      "nome": "descricao_situacao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "validade_operacional",
+      "nome": "nome_municipio",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "iata",
+      "nome": "sigla_uf",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "uf",
+      "nome": "codigo_uf_iso",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
       "nome": "endereco_sede",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "decisao_operacional",
+      "nome": "cep",
       "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "Data da última Ingestão",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "ConjuntoDado",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "id_empresa_aerea",
-      "tipos": [
-        "int64"
-      ]
-    },
-    {
-      "nome": "data_decisao_operacional",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "uf_iso",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "ReferenciaData",
-      "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
       "nome": "telefone",
       "tipos": [
-        "large_string"
+        "string"
+      ]
+    },
+    {
+      "nome": "email",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "descricao_decisao_operacional",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "data_hora_decisao_operacional",
+      "tipos": [
+        "timestamp[us, tz=UTC]"
+      ]
+    },
+    {
+      "nome": "data_hora_validade_operacional",
+      "tipos": [
+        "timestamp[us, tz=UTC]"
+      ]
+    },
+    {
+      "nome": "data_hora_referencia",
+      "tipos": [
+        "timestamp[us, tz=UTC]"
+      ]
+    },
+    {
+      "nome": "nome_data_referencia",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "data_hora_ultima_ingestao",
+      "tipos": [
+        "timestamp[us, tz=UTC]"
+      ]
+    },
+    {
+      "nome": "descricao_titulo",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "mcda",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_conjunto_dado",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "descricao_fonte",
+      "tipos": [
+        "string"
       ]
     }
   ],

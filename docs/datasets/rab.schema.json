@@ -1,914 +1,386 @@
 {
   "fonte": "anac",
   "dataset": "rab",
-  "gerado_em": "2026-12-14T22:16:10+00:00",
+  "gerado_em": "2026-12-17T19:54:20+00:00",
   "particoes": [
     "ano",
     "mes"
   ],
   "colunas": [
     {
-      "nome": "MARCA",
+      "nome": "marca_aeronave",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-02"
+      "periodo_fim": "2026-11"
     },
     {
-      "nome": "PROPRIETARIO",
+      "nome": "nome_proprietario",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2017-01",
       "periodo_fim": "2026-01"
     },
     {
-      "nome": "OUTROS_PROPRIETARIOS",
+      "nome": "outros_proprietarios",
       "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-01"
-    },
-    {
-      "nome": "SG_UF",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-02"
-    },
-    {
-      "nome": "CPF_CNPJ",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-02"
-    },
-    {
-      "nome": "NM_OPERADOR",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-02"
-    },
-    {
-      "nome": "OUTROS_OPERADORES",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-02"
-    },
-    {
-      "nome": "UF_OPERADOR",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-02"
-    },
-    {
-      "nome": "CPF_CGC",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-01"
-    },
-    {
-      "nome": "NR_CERT_MATRICULA",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "NR_SERIE",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "CD_CATEGORIA",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-01"
-    },
-    {
-      "nome": "CD_TIPO",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "DS_MODELO",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "NM_FABRICANTE",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "CD_CLS",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "NR_PMD",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "CD_TIPO_ICAO",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "NR_TRIPULACAO_MIN",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "NR_PASSAGEIROS_MAX",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "NR_ASSENTOS",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "NR_ANO_FABRICACAO",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "DT_VALIDADE_IAM",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2020-05"
-    },
-    {
-      "nome": "DT_VALIDADE_CA",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "DT_CANC",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "DS_MOTIVO_CANC",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "CD_INTERDICAO",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "CD_MARCA_NAC1",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-01"
-    },
-    {
-      "nome": "CD_MARCA_NAC2",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-01"
-    },
-    {
-      "nome": "CD_MARCA_NAC3",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-01"
-    },
-    {
-      "nome": "CD_MARCA_ESTRANGEIRA",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-01"
-    },
-    {
-      "nome": "DS_GRAVAME",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "DT_MATRICULA",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "DT_VALIDADE_CVA",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2020-06",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "Atualizado em: 2022-07-01",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-07"
-    },
-    {
-      "nome": "__UNNAMED__1",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__2",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__3",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__4",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__5",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__6",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__7",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__8",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__9",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__10",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__11",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__12",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__13",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__14",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__15",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__16",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__17",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__18",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__19",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__20",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__21",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__22",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__23",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__24",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__25",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__26",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__27",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__28",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__29",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__30",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__31",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "__UNNAMED__32",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-07",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "Atualizado em: 2022-08-01",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2022-08",
-      "periodo_fim": "2022-08"
-    },
-    {
-      "nome": "OUTROSPROPRIETARIOS",
-      "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2023-11",
       "periodo_fim": "2023-11"
     },
     {
-      "nome": "SGUF",
+      "nome": "proprietarios",
       "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "CPFCNPJ",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "NMOPERADOR",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "OUTROSOPERADORES",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "UFOPERADOR",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "CPFCGC",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "NRCERTMATRICULA",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "NRSERIE",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "CDCATEGORIA",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "CDTIPO",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "DSMODELO",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "NMFABRICANTE",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "CDCLS",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "NRPMD",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "CDTIPOICAO",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "NRTRIPULACAOMIN",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "NRPASSAGEIROSMAX",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "NRASSENTOS",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "NRANOFABRICACAO",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "DTVALIDADECVA",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "DTVALIDADECA",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "DTCANC",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "DSMOTIVOCANC",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "CDINTERDICAO",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "CDMARCANAC1",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "CDMARCANAC2",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "CDMARCANAC3",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "CDMARCAESTRANGEIRA",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "DSGRAVAME",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "TP_POUSO",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2024-09",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "QT_MOTOR",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2024-09",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "TP_MOTOR",
-      "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2024-09",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "PROPRIETARIOS",
-      "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2026-02",
       "periodo_fim": "2026-11"
     },
     {
-      "nome": "TP_CA",
+      "nome": "sigla_uf_proprietario",
       "tipos": [
-        "large_string"
+        "string"
       ],
-      "periodo_inicio": "2026-02",
-      "periodo_fim": "2026-11"
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
     },
     {
-      "nome": "CD_PROPOSITO_CAVE",
+      "nome": "cpf_cnpj_proprietario",
       "tipos": [
-        "large_string"
+        "string"
       ],
-      "periodo_inicio": "2026-02",
-      "periodo_fim": "2026-11"
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
     },
     {
-      "nome": "CF_OPERACIONAL",
+      "nome": "nome_operador",
       "tipos": [
-        "large_string"
+        "string"
       ],
-      "periodo_inicio": "2026-02",
-      "periodo_fim": "2026-11"
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
     },
     {
-      "nome": "DS_CATEGORIA_HOMOLOGACAO",
+      "nome": "outros_operadores",
       "tipos": [
-        "large_string"
+        "string"
       ],
-      "periodo_inicio": "2026-02",
-      "periodo_fim": "2026-11"
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
     },
     {
-      "nome": "TP_OPERACAO",
+      "nome": "operadores",
       "tipos": [
-        "large_string"
-      ],
-      "periodo_inicio": "2026-02",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "MARCAS",
-      "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2026-03",
       "periodo_fim": "2026-11"
     },
     {
-      "nome": "OPERADORES",
+      "nome": "sigla_uf_operador",
       "tipos": [
-        "large_string"
+        "string"
       ],
-      "periodo_inicio": "2026-03",
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "cpf_cnpj_operador",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "numero_certificado_matricula",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "numero_serie",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "codigo_categoria",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "codigo_tipo",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "modelo_aeronave",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "nome_fabricante",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "codigo_cls",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "peso_maximo_decolagem_kg",
+      "tipos": [
+        "double"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "codigo_tipo_icao",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "tripulacao_minima",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "passageiros_maximo",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "assentos",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "ano_fabricacao",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "validade_cva",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "validade_ca",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "texto_data_cancelamento",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "descricao_motivo_cancelamento",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "codigo_interdicao",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "codigo_marca_nacional_1",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "codigo_marca_nacional_2",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "codigo_marca_nacional_3",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "codigo_marca_estrangeira",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "descricao_gravame",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023-11",
+      "periodo_fim": "2023-11"
+    },
+    {
+      "nome": "texto_data_matricula",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2017-01",
       "periodo_fim": "2026-11"
     },
     {
-      "nome": "DT_VENDA",
+      "nome": "tipo_pouso",
       "tipos": [
-        "large_string"
+        "string"
       ],
-      "periodo_inicio": "2026-09",
+      "periodo_inicio": "2024-09",
       "periodo_fim": "2026-11"
     },
     {
-      "nome": "DS_MOEDA",
+      "nome": "numero_motores",
       "tipos": [
-        "large_string"
+        "string"
       ],
-      "periodo_inicio": "2026-09",
+      "periodo_inicio": "2024-09",
       "periodo_fim": "2026-11"
     },
     {
-      "nome": "NR_PRECO_VENDA",
+      "nome": "tipo_motor",
       "tipos": [
-        "large_string"
+        "string"
       ],
-      "periodo_inicio": "2026-09",
+      "periodo_inicio": "2024-09",
       "periodo_fim": "2026-11"
     },
     {
-      "nome": "NM_PROPOSITO_CAVE",
+      "nome": "tipo_certificado_aeronavegabilidade",
       "tipos": [
-        "large_string"
+        "string"
+      ],
+      "periodo_inicio": "2026-02",
+      "periodo_fim": "2026-11"
+    },
+    {
+      "nome": "codigo_proposito_cave",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-02",
+      "periodo_fim": "2026-11"
+    },
+    {
+      "nome": "nome_proposito_cave",
+      "tipos": [
+        "string"
       ],
       "periodo_inicio": "2026-10",
+      "periodo_fim": "2026-11"
+    },
+    {
+      "nome": "classificacao_operacional",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-02",
+      "periodo_fim": "2026-11"
+    },
+    {
+      "nome": "descricao_categoria_homologacao",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-02",
+      "periodo_fim": "2026-11"
+    },
+    {
+      "nome": "tipo_operacao",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-02",
+      "periodo_fim": "2026-11"
+    },
+    {
+      "nome": "texto_data_venda",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-09",
+      "periodo_fim": "2026-11"
+    },
+    {
+      "nome": "descricao_moeda",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-09",
+      "periodo_fim": "2026-11"
+    },
+    {
+      "nome": "preco_venda",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-09",
       "periodo_fim": "2026-11"
     }
   ],

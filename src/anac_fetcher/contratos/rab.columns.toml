@@ -1,6 +1,6 @@
 # Contrato de colunas do dataset anac/rab.
 # Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
-# O RAB muda de cabeçalho e de ordem das colunas ao longo do tempo (arquivos xls, json e csv desde 2017); o contrato reúne os nomes de todas as eras.
+# O RAB muda de cabeçalho e de ordem das colunas ao longo do tempo (arquivos xls, json e csv desde 2017); o contrato reúne os nomes de todas as eras. O cadastro vigente (dataset `rab-atual`) usa o mesmo contrato, sob o próprio `id`.
 
 [dataset]
 id = "rab"

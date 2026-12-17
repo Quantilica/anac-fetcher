@@ -48,12 +48,12 @@ O `anac-fetcher` coleta os dados abertos da Agência Nacional de Aviação Civil
 - `ano` e `mes`: `vra`, `atrasos-cancelamentos`, `movimentacao-aeroportuaria`, `tarifas-aereas-domesticas`, `tarifas-aereas-internacionais`, `dados-estatisticos-microdados-basica`, `dados-estatisticos-microdados-combinada`, `registro-servicos-aereos-frequencias` (um Parquet por mês, com um membro por dia), `rab` e `drones` (histórico mensal).
 - `ano`: `dados-estatisticos-resumo-anual`.
 - Sem partição: os demais, que são fotografias do cadastro vigente.
-- `rab` e `drones` também têm o cadastro vigente, sem período, que o conversor grava em `rab-atual` e `drones-atual`. Esses dois datasets não constam em `datasets()` e por isso não têm página nem esquema de referência aqui (as colunas de `drones-atual` são as de `drones`; as de `rab-atual` estão descritas na página de `rab`).
+- `rab` e `drones` também têm o cadastro vigente, sem período, que o conversor grava em `rab-atual` e `drones-atual`. Esses dois datasets não constam em `datasets()` e por isso não têm página própria: cada um usa o contrato de colunas do dataset base (`rab` ou `drones`) sob o próprio id, com as mesmas colunas e tipos, e a página de `rab` ou de `drones` os descreve.
 
 ## Dados pessoais
 
-- `drones`: nome e CPF/CNPJ do operador (o CPF vem mascarado em parte dos registros).
-- `rab`: nome e CPF/CNPJ de proprietários e operadores.
+- `drones`: nome e CPF/CNPJ do operador (`nome_operador` e `cpf_cnpj_operador`; o CPF vem mascarado em parte dos registros).
+- `rab`: nome e CPF/CNPJ de proprietários e operadores (`nome_proprietario`, `cpf_cnpj_proprietario`, `nome_operador`, `cpf_cnpj_operador` e, desde 2026-03, as listas em texto JSON `proprietarios` e `operadores`).
 - `empresas-aereas`: e-mail e telefone de empresas.
 - Os demais conjuntos não trazem dados pessoais. O fetcher e o lake preservam os campos como a fonte publica.
 
@@ -61,4 +61,4 @@ O `anac-fetcher` coleta os dados abertos da Agência Nacional de Aviação Civil
 
 | Desde | Mudança | Afeta |
 |---|---|---|
-| 2024-09 | O RAB passa a publicar CSV e os nomes de coluna ganham sublinhado (de `NRCERTMATRICULA` para `NR_CERT_MATRICULA`) | `rab` |
+| 2024-09 | O RAB passa a publicar CSV e os nomes de coluna da fonte ganham sublinhado (de `NRCERTMATRICULA` para `NR_CERT_MATRICULA`); no lake os dois viram `numero_certificado_matricula` | `rab` |

@@ -1,200 +1,200 @@
 {
   "fonte": "anac",
   "dataset": "movimentacao-aeroportuaria",
-  "gerado_em": "2026-12-14T22:16:08+00:00",
+  "gerado_em": "2026-12-17T19:54:20+00:00",
   "particoes": [
     "ano",
     "mes"
   ],
   "colunas": [
     {
-      "nome": "NR_AEROPORTO_REFERENCIA",
+      "nome": "codigo_icao_aeroporto",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "NR_MOVIMENTO_TIPO",
+      "nome": "tipo_movimento",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "NR_AERONAVE_MARCAS",
+      "nome": "marca_aeronave",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "NR_AERONAVE_TIPO",
+      "nome": "codigo_tipo_aeronave",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "NR_AERONAVE_OPERADOR",
+      "nome": "codigo_operador_aeronave",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "NR_VOO_OUTRO_AEROPORTO",
+      "nome": "codigo_icao_outro_aeroporto",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "NR_VOO_NUMERO",
+      "nome": "numero_voo",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "NR_SERVICE_TYPE",
+      "nome": "codigo_tipo_servico",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "NR_NATUREZA",
+      "nome": "codigo_natureza_operacao",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "DT_PREVISTO",
+      "nome": "data_prevista",
       "tipos": [
-        "large_string"
+        "date32[day]"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "HH_PREVISTO",
+      "nome": "hora_prevista",
       "tipos": [
-        "large_string"
+        "time64[us]"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "DT_CALCO",
+      "nome": "data_calco",
       "tipos": [
-        "large_string"
+        "date32[day]"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "HH_CALCO",
+      "nome": "hora_calco",
       "tipos": [
-        "large_string"
+        "time64[us]"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "DT_TOQUE",
+      "nome": "data_toque",
       "tipos": [
-        "large_string"
+        "date32[day]"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "HH_TOQUE",
+      "nome": "hora_toque",
       "tipos": [
-        "large_string"
+        "time64[us]"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "NR_CABECEIRA",
+      "nome": "identificacao_cabeceira",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "NR_BOX",
+      "nome": "identificacao_box",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "NR_PONTE_CONECTOR_REMOTO",
+      "nome": "codigo_ponte_conector_remoto",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "NR_TERMINAL",
+      "nome": "identificacao_terminal",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "QT_PAX_LOCAL",
+      "nome": "quantidade_passageiros_locais",
       "tipos": [
-        "large_string"
+        "int32"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "QT_PAX_CONEXAO_DOMESTICO",
+      "nome": "quantidade_passageiros_conexao_domestica",
       "tipos": [
-        "large_string"
+        "int32"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "QT_PAX_CONEXAO_INTERNACIONAL",
+      "nome": "quantidade_passageiros_conexao_internacional",
       "tipos": [
-        "large_string"
+        "int32"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "QT_CORREIO",
+      "nome": "quantidade_correio_kg",
       "tipos": [
-        "large_string"
+        "int32"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"
     },
     {
-      "nome": "QT_CARGA",
+      "nome": "quantidade_carga_kg",
       "tipos": [
-        "large_string"
+        "int32"
       ],
       "periodo_inicio": "2019-03",
       "periodo_fim": "2025-12"

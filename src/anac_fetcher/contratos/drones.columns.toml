@@ -1,5 +1,6 @@
 # Contrato de colunas do dataset anac/drones.
 # Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# O cadastro vigente (dataset `drones-atual`) usa o mesmo contrato, sob o próprio `id`.
 
 [dataset]
 id = "drones"

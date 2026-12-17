@@ -1,91 +1,91 @@
 {
   "fonte": "anac",
   "dataset": "recomendacoes-seguranca",
-  "gerado_em": "2026-12-14T22:16:10+00:00",
+  "gerado_em": "2026-12-17T19:54:20+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "NUMERO_OCORRENCIA",
+      "nome": "numero_ocorrencia",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "NUMERO_PROCESSO",
+      "nome": "numero_processo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CATEGORIA_OCORRENCIA",
+      "nome": "categoria_ocorrencia",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "MATRICULA",
+      "nome": "marca_aeronave",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "DATA_OCORRENCIA",
+      "nome": "texto_data_ocorrencia",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "NRO_RECOM_SEGURANCA",
+      "nome": "numero_recomendacao_seguranca",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "TXT_RECOM_SEGURANCA",
+      "nome": "descricao_recomendacao_seguranca",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CLASS_RECOM_SEGURANCA",
+      "nome": "classificacao_recomendacao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "DATA_RECEBIMENTO_RECOM",
+      "nome": "texto_data_recebimento_recomendacao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "AREA_COMPETENTE",
+      "nome": "sigla_area_competente",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "STATUS_ANAC_RECOMENDACAO",
+      "nome": "descricao_status_recomendacao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "PRAZO_RESPOSTA_RECOM_SEGURANCA",
+      "nome": "texto_data_prazo_resposta",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "TEXTO_RESPOSTA",
+      "nome": "descricao_resposta",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "DATA_RESPOSTA",
+      "nome": "texto_data_resposta",
       "tipos": [
-        "large_string"
+        "string"
       ]
     }
   ],

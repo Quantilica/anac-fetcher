@@ -1,61 +1,61 @@
 {
   "fonte": "anac",
   "dataset": "aero-helideck",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-17T19:54:19+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "CÓDIGO OACI",
+      "nome": "codigo_icao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CIAD",
+      "nome": "codigo_ciad",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "NOME",
+      "nome": "nome_aerodromo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "ALTITUDE",
+      "nome": "altitude_m",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "RESISTÊNCIA",
+      "nome": "resistencia_t",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "COMPRIMENTO DO MAIOR HELICÓPTERO A OPERAR",
+      "nome": "comprimento_maior_helicoptero_m",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "VALIDADE DO CADASTRO",
+      "nome": "data_validade_cadastro",
       "tipos": [
-        "large_string"
+        "date32[day]"
       ]
     },
     {
-      "nome": "PORTARIA DE REGISTRO",
+      "nome": "numero_portaria_registro",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "LINK PORTARIA",
+      "nome": "url_portaria",
       "tipos": [
-        "large_string"
+        "string"
       ]
     }
   ],

@@ -1,8 +1,8 @@
 {
  "arquivos_por_mes": {
   "atrasos-cancelamentos/2026/08": 1,
-  "atrasos-cancelamentos/2026/09": 3,
-  "atrasos-cancelamentos/2026/10": 3,
+  "atrasos-cancelamentos/2026/09": 4,
+  "atrasos-cancelamentos/2026/10": 4,
   "rab": 1,
   "vra/2026/10": 1
  },
@@ -10,127 +10,192 @@
   "atrasos-cancelamentos/2026/08/atrasos-cancelamentos_2026-08_anexo-iii": {
    "colunas": [
     [
-     "descricao_empresa",
+     "Aeroporto_Origem_Designador_OACI",
      "String"
     ],
     [
-     "numero_voo",
+     "Aeroporto_Origem_Nome_UF_Pais ",
      "String"
     ],
     [
-     "codigo_icao_origem",
+     "Aeroporto_Destino_Designador_OACI",
      "String"
     ],
     [
-     "descricao_aeroporto_origem",
+     "Aeroporto_Destino_Nome_UF_Pais",
      "String"
     ],
     [
-     "codigo_icao_destino",
+     "Etapas_Previstas",
      "String"
     ],
     [
-     "descricao_aeroporto_destino",
+     "Percentuais_de_Cancelamentos",
      "String"
     ],
     [
-     "quantidade_etapas_previstas",
-     "Int32"
+     "Percentuais_de_Atrasos_superiores_a_30_minutos",
+     "String"
     ],
     [
-     "percentual_cancelamentos",
-     "Float64"
-    ],
-    [
-     "percentual_atrasos_acima_30_minutos",
-     "Float64"
-    ],
-    [
-     "percentual_atrasos_acima_60_minutos",
-     "Float64"
+     "Percentuais_de_Atrasos_superiores_a_60_minutos",
+     "String"
     ]
    ],
    "conteudo": [
     [
-     "",
-     "",
      "AZUL LINHAS AÉREAS",
      "Aeropo-iii-2026-08-0",
      "Aeropo-iii-2026-08-0",
      "Aeropo-iii-2026-08-0",
-     "1",
-     "5.0005",
-     "6.0006",
-     "7.0007"
+     "AZUL LINHAS AÉREAS",
+     "5,0005",
+     "6,0006",
+     "7,0007"
     ],
     [
-     "",
-     "",
      "Aeropo-iii-2026-08-1",
      "Aeropo-iii-2026-08-1",
      "Aeropo-iii-2026-08-1",
      "AZUL LINHAS AÉREAS",
-     "2",
-     "12.0018",
-     "13.0019",
-     "14.002"
+     "Etapas-iii-2026-08-1",
+     "12,0018",
+     "13,0019",
+     "14,0020"
     ],
     [
-     "",
-     "",
      "Aeropo-iii-2026-08-2",
      "Aeropo-iii-2026-08-2",
      "AZUL LINHAS AÉREAS",
      "Aeropo-iii-2026-08-2",
-     "3",
-     "19.0031",
-     "20.0032",
-     "21.0033"
+     "Etapas-iii-2026-08-2",
+     "19,0031",
+     "20,0032",
+     "21,0033"
     ]
    ],
    "linhas": 3
   },
+  "atrasos-cancelamentos/2026/09/atrasos-cancelamentos_2026-09": {
+   "colunas": [
+    [
+     "Aeroporto_Origem_Designador_OACI",
+     "String"
+    ],
+    [
+     "Aeroporto_Origem_Nome_UF_Pais ",
+     "String"
+    ],
+    [
+     "Aeroporto_Destino_Designador_OACI",
+     "String"
+    ],
+    [
+     "Aeroporto_Destino_Nome_UF_Pais",
+     "String"
+    ],
+    [
+     "Etapas_Previstas",
+     "String"
+    ],
+    [
+     "Percentuais_de_Cancelamentos",
+     "String"
+    ],
+    [
+     "Percentuais_de_Atrasos_superiores_a_30_minutos",
+     "String"
+    ],
+    [
+     "Percentuais_de_Atrasos_superiores_a_60_minutos",
+     "String"
+    ]
+   ],
+   "conteudo": [
+    [
+     "AZUL LINHAS AÉREAS",
+     "Aeropo-iii-2026-09-0",
+     "Aeropo-iii-2026-09-0",
+     "Aeropo-iii-2026-09-0",
+     "AZUL LINHAS AÉREAS",
+     "5,0005",
+     "6,0006",
+     "7,0007"
+    ],
+    [
+     "Aeropo-iii-2026-09-1",
+     "Aeropo-iii-2026-09-1",
+     "Aeropo-iii-2026-09-1",
+     "AZUL LINHAS AÉREAS",
+     "Etapas-iii-2026-09-1",
+     "12,0018",
+     "13,0019",
+     "14,0020"
+    ],
+    [
+     "Aeropo-iii-2026-09-2",
+     "Aeropo-iii-2026-09-2",
+     "AZUL LINHAS AÉREAS",
+     "Aeropo-iii-2026-09-2",
+     "Etapas-iii-2026-09-2",
+     "19,0031",
+     "20,0032",
+     "21,0033"
+    ],
+    [
+     "Aeropo-iii-2026-09-3",
+     "AZUL LINHAS AÉREAS",
+     "Aeropo-iii-2026-09-3",
+     "Aeropo-iii-2026-09-3",
+     "Etapas-iii-2026-09-3",
+     "26,0044",
+     "27,0045",
+     "28,0046"
+    ]
+   ],
+   "linhas": 4
+  },
   "atrasos-cancelamentos/2026/09/atrasos-cancelamentos_2026-09_anexo-i": {
    "colunas": [
     [
-     "descricao_empresa",
+     "Empresa_Aerea",
      "String"
     ],
     [
-     "numero_voo",
+     "N_Voo",
      "String"
     ],
     [
-     "codigo_icao_origem",
+     "Aeroporto_Origem_Designador_OACI",
      "String"
     ],
     [
-     "descricao_aeroporto_origem",
+     "Aeroporto_Origem_Nome_UF_Pais ",
      "String"
     ],
     [
-     "codigo_icao_destino",
+     "Aeroporto_Destino_Designador_OACI",
      "String"
     ],
     [
-     "descricao_aeroporto_destino",
+     "Aeroporto_Destino_Nome_UF_Pais",
      "String"
     ],
     [
-     "quantidade_etapas_previstas",
-     "Int32"
+     "Etapas_Previstas",
+     "String"
     ],
     [
-     "percentual_cancelamentos",
-     "Float64"
+     "Percentuais_de_Cancelamentos",
+     "String"
     ],
     [
-     "percentual_atrasos_acima_30_minutos",
-     "Float64"
+     "Percentuais_de_Atrasos_superiores_a_30_minutos",
+     "String"
     ],
     [
-     "percentual_atrasos_acima_60_minutos",
-     "Float64"
+     "Percentuais_de_Atrasos_superiores_a_60_minutos",
+     "String"
     ]
    ],
    "conteudo": [
@@ -141,10 +206,10 @@
      "Aeropo-i-2026-09-0",
      "AZUL LINHAS AÉREAS",
      "Aeropo-i-2026-09-0",
-     "1",
-     "7.0007",
-     "8.0008",
-     "9.0009"
+     "Etapas-i-2026-09-0",
+     "7,0007",
+     "8,0008",
+     "9,0009"
     ],
     [
      "AZUL LINHAS AÉREAS",
@@ -153,10 +218,10 @@
      "Aeropo-i-2026-09-4",
      "AZUL LINHAS AÉREAS",
      "Aeropo-i-2026-09-4",
-     "5",
-     "35.0059",
-     "36.006",
-     "37.0061"
+     "Etapas-i-2026-09-4",
+     "35,0059",
+     "36,0060",
+     "37,0061"
     ],
     [
      "AZUL LINHAS AÉREAS",
@@ -165,10 +230,10 @@
      "Aeropo-i-2026-09-8",
      "AZUL LINHAS AÉREAS",
      "Aeropo-i-2026-09-8",
-     "9",
-     "63.0111",
-     "64.0112",
-     "65.0113"
+     "Etapas-i-2026-09-8",
+     "63,0111",
+     "64,0112",
+     "65,0113"
     ],
     [
      "Empres-i-2026-09-1",
@@ -177,10 +242,10 @@
      "AZUL LINHAS AÉREAS",
      "Aeropo-i-2026-09-1",
      "Aeropo-i-2026-09-1",
-     "2",
-     "14.002",
-     "15.0021",
-     "16.0022"
+     "Etapas-i-2026-09-1",
+     "14,0020",
+     "15,0021",
+     "16,0022"
     ],
     [
      "Empres-i-2026-09-2",
@@ -189,10 +254,10 @@
      "Aeropo-i-2026-09-2",
      "Aeropo-i-2026-09-2",
      "Aeropo-i-2026-09-2",
-     "3",
-     "21.0033",
-     "22.0034",
-     "23.0035"
+     "AZUL LINHAS AÉREAS",
+     "21,0033",
+     "22,0034",
+     "23,0035"
     ],
     [
      "Empres-i-2026-09-3",
@@ -201,10 +266,10 @@
      "Aeropo-i-2026-09-3",
      "Aeropo-i-2026-09-3",
      "AZUL LINHAS AÉREAS",
-     "4",
-     "28.0046",
-     "29.0047",
-     "30.0048"
+     "Etapas-i-2026-09-3",
+     "28,0046",
+     "29,0047",
+     "30,0048"
     ],
     [
      "Empres-i-2026-09-5",
@@ -213,10 +278,10 @@
      "AZUL LINHAS AÉREAS",
      "Aeropo-i-2026-09-5",
      "Aeropo-i-2026-09-5",
-     "6",
-     "42.0072",
-     "43.0073",
-     "44.0074"
+     "Etapas-i-2026-09-5",
+     "42,0072",
+     "43,0073",
+     "44,0074"
     ],
     [
      "Empres-i-2026-09-6",
@@ -225,10 +290,10 @@
      "Aeropo-i-2026-09-6",
      "Aeropo-i-2026-09-6",
      "Aeropo-i-2026-09-6",
-     "7",
-     "49.0085",
-     "50.0086",
-     "51.0087"
+     "AZUL LINHAS AÉREAS",
+     "49,0085",
+     "50,0086",
+     "51,0087"
     ],
     [
      "Empres-i-2026-09-7",
@@ -237,10 +302,10 @@
      "Aeropo-i-2026-09-7",
      "Aeropo-i-2026-09-7",
      "AZUL LINHAS AÉREAS",
-     "8",
-     "56.0098",
-     "57.0099",
-     "58.01"
+     "Etapas-i-2026-09-7",
+     "56,0098",
+     "57,0099",
+     "58,0100"
     ]
    ],
    "linhas": 9
@@ -248,106 +313,97 @@
   "atrasos-cancelamentos/2026/09/atrasos-cancelamentos_2026-09_anexo-ii": {
    "colunas": [
     [
-     "descricao_empresa",
+     "Empresa_Aerea",
      "String"
     ],
     [
-     "numero_voo",
+     "Aeroporto_Origem_Designador_OACI",
      "String"
     ],
     [
-     "codigo_icao_origem",
+     "Aeroporto_Origem_Nome_UF_Pais ",
      "String"
     ],
     [
-     "descricao_aeroporto_origem",
+     "Aeroporto_Destino_Designador_OACI",
      "String"
     ],
     [
-     "codigo_icao_destino",
+     "Aeroporto_Destino_Nome_UF_Pais",
      "String"
     ],
     [
-     "descricao_aeroporto_destino",
+     "Etapas_Previstas",
      "String"
     ],
     [
-     "quantidade_etapas_previstas",
-     "Int32"
+     "Percentuais_de_Cancelamentos",
+     "String"
     ],
     [
-     "percentual_cancelamentos",
-     "Float64"
+     "Percentuais_de_Atrasos_superiores_a_30_minutos",
+     "String"
     ],
     [
-     "percentual_atrasos_acima_30_minutos",
-     "Float64"
-    ],
-    [
-     "percentual_atrasos_acima_60_minutos",
-     "Float64"
+     "Percentuais_de_Atrasos_superiores_a_60_minutos",
+     "String"
     ]
    ],
    "conteudo": [
     [
      "AZUL LINHAS AÉREAS",
-     "",
      "Aeropo-ii-2026-09-0",
      "Aeropo-ii-2026-09-0",
      "Aeropo-ii-2026-09-0",
      "AZUL LINHAS AÉREAS",
-     "1",
-     "6.0006",
-     "7.0007",
-     "8.0008"
+     "Etapas-ii-2026-09-0",
+     "6,0006",
+     "7,0007",
+     "8,0008"
     ],
     [
      "AZUL LINHAS AÉREAS",
-     "",
      "Aeropo-ii-2026-09-4",
      "Aeropo-ii-2026-09-4",
      "Aeropo-ii-2026-09-4",
      "AZUL LINHAS AÉREAS",
-     "5",
-     "34.0058",
-     "35.0059",
-     "36.006"
+     "Etapas-ii-2026-09-4",
+     "34,0058",
+     "35,0059",
+     "36,0060"
     ],
     [
      "Empres-ii-2026-09-1",
-     "",
      "Aeropo-ii-2026-09-1",
      "Aeropo-ii-2026-09-1",
      "AZUL LINHAS AÉREAS",
      "Aeropo-ii-2026-09-1",
-     "2",
-     "13.0019",
-     "14.002",
-     "15.0021"
+     "Etapas-ii-2026-09-1",
+     "13,0019",
+     "14,0020",
+     "15,0021"
     ],
     [
      "Empres-ii-2026-09-2",
-     "",
      "Aeropo-ii-2026-09-2",
      "AZUL LINHAS AÉREAS",
      "Aeropo-ii-2026-09-2",
      "Aeropo-ii-2026-09-2",
-     "3",
-     "20.0032",
-     "21.0033",
-     "22.0034"
+     "Etapas-ii-2026-09-2",
+     "20,0032",
+     "21,0033",
+     "22,0034"
     ],
     [
      "Empres-ii-2026-09-3",
-     "",
      "AZUL LINHAS AÉREAS",
      "Aeropo-ii-2026-09-3",
      "Aeropo-ii-2026-09-3",
      "Aeropo-ii-2026-09-3",
-     "4",
-     "27.0045",
-     "28.0046",
-     "29.0047"
+     "AZUL LINHAS AÉREAS",
+     "27,0045",
+     "28,0046",
+     "29,0047"
     ]
    ],
    "linhas": 5
@@ -355,139 +411,123 @@
   "atrasos-cancelamentos/2026/09/atrasos-cancelamentos_2026-09_anexo-iii": {
    "colunas": [
     [
-     "descricao_empresa",
+     "Aeroporto_Origem_Designador_OACI",
      "String"
     ],
     [
-     "numero_voo",
+     "Aeroporto_Origem_Nome_UF_Pais ",
      "String"
     ],
     [
-     "codigo_icao_origem",
+     "Aeroporto_Destino_Designador_OACI",
      "String"
     ],
     [
-     "descricao_aeroporto_origem",
+     "Aeroporto_Destino_Nome_UF_Pais",
      "String"
     ],
     [
-     "codigo_icao_destino",
+     "Etapas_Previstas",
      "String"
     ],
     [
-     "descricao_aeroporto_destino",
+     "Percentuais_de_Cancelamentos",
      "String"
     ],
     [
-     "quantidade_etapas_previstas",
-     "Int32"
+     "Percentuais_de_Atrasos_superiores_a_30_minutos",
+     "String"
     ],
     [
-     "percentual_cancelamentos",
-     "Float64"
-    ],
-    [
-     "percentual_atrasos_acima_30_minutos",
-     "Float64"
-    ],
-    [
-     "percentual_atrasos_acima_60_minutos",
-     "Float64"
+     "Percentuais_de_Atrasos_superiores_a_60_minutos",
+     "String"
     ]
    ],
    "conteudo": [
     [
-     "",
-     "",
      "AZUL LINHAS AÉREAS",
      "Aeropo-iii-2026-09-0",
      "Aeropo-iii-2026-09-0",
      "Aeropo-iii-2026-09-0",
-     "1",
-     "5.0005",
-     "6.0006",
-     "7.0007"
+     "AZUL LINHAS AÉREAS",
+     "5,0005",
+     "6,0006",
+     "7,0007"
     ],
     [
-     "",
-     "",
      "Aeropo-iii-2026-09-1",
      "Aeropo-iii-2026-09-1",
      "Aeropo-iii-2026-09-1",
      "AZUL LINHAS AÉREAS",
-     "2",
-     "12.0018",
-     "13.0019",
-     "14.002"
+     "Etapas-iii-2026-09-1",
+     "12,0018",
+     "13,0019",
+     "14,0020"
     ],
     [
-     "",
-     "",
      "Aeropo-iii-2026-09-2",
      "Aeropo-iii-2026-09-2",
      "AZUL LINHAS AÉREAS",
      "Aeropo-iii-2026-09-2",
-     "3",
-     "19.0031",
-     "20.0032",
-     "21.0033"
+     "Etapas-iii-2026-09-2",
+     "19,0031",
+     "20,0032",
+     "21,0033"
     ],
     [
-     "",
-     "",
      "Aeropo-iii-2026-09-3",
      "AZUL LINHAS AÉREAS",
      "Aeropo-iii-2026-09-3",
      "Aeropo-iii-2026-09-3",
-     "4",
-     "26.0044",
-     "27.0045",
-     "28.0046"
+     "Etapas-iii-2026-09-3",
+     "26,0044",
+     "27,0045",
+     "28,0046"
     ]
    ],
    "linhas": 4
   },
-  "atrasos-cancelamentos/2026/10/atrasos-cancelamentos_2026-10_anexo-i": {
+  "atrasos-cancelamentos/2026/10/atrasos-cancelamentos_2026-10": {
    "colunas": [
     [
-     "descricao_empresa",
+     "Empresa_Aerea",
      "String"
     ],
     [
-     "numero_voo",
+     "N_Voo",
      "String"
     ],
     [
-     "codigo_icao_origem",
+     "Aeroporto_Origem_Designador_OACI",
      "String"
     ],
     [
-     "descricao_aeroporto_origem",
+     "Aeroporto_Origem_Nome_UF_Pais ",
      "String"
     ],
     [
-     "codigo_icao_destino",
+     "Aeroporto_Destino_Designador_OACI",
      "String"
     ],
     [
-     "descricao_aeroporto_destino",
+     "Aeroporto_Destino_Nome_UF_Pais",
      "String"
     ],
     [
-     "quantidade_etapas_previstas",
-     "Int32"
+     "Etapas_Previstas",
+     "String"
     ],
     [
-     "percentual_cancelamentos",
-     "Float64"
+     "Percentuais_de_Cancelamentos",
+     "String"
     ],
     [
-     "percentual_atrasos_acima_30_minutos",
-     "Float64"
+     "Percentuais_de_Atrasos_superiores_a_30_minutos",
+     "String"
     ],
     [
-     "percentual_atrasos_acima_60_minutos",
-     "Float64"
+     "Percentuais_de_Atrasos_superiores_a_60_minutos",
+     "String"
     ]
    ],
    "conteudo": [
@@ -498,10 +538,10 @@
      "Aeropo-i-2026-10-0",
      "AZUL LINHAS AÉREAS",
      "Aeropo-i-2026-10-0",
-     "1",
-     "7.0007",
-     "8.0008",
-     "9.0009"
+     "Etapas-i-2026-10-0",
+     "7,0007",
+     "8,0008",
+     "9,0009"
     ],
     [
      "AZUL LINHAS AÉREAS",
@@ -510,10 +550,10 @@
      "Aeropo-i-2026-10-4",
      "AZUL LINHAS AÉREAS",
      "Aeropo-i-2026-10-4",
-     "5",
-     "35.0059",
-     "36.006",
-     "37.0061"
+     "Etapas-i-2026-10-4",
+     "35,0059",
+     "36,0060",
+     "37,0061"
     ],
     [
      "Empres-i-2026-10-1",
@@ -522,10 +562,10 @@
      "AZUL LINHAS AÉREAS",
      "Aeropo-i-2026-10-1",
      "Aeropo-i-2026-10-1",
-     "2",
-     "14.002",
-     "15.0021",
-     "16.0022"
+     "Etapas-i-2026-10-1",
+     "14,0020",
+     "15,0021",
+     "16,0022"
     ],
     [
      "Empres-i-2026-10-2",
@@ -534,10 +574,10 @@
      "Aeropo-i-2026-10-2",
      "Aeropo-i-2026-10-2",
      "Aeropo-i-2026-10-2",
-     "3",
-     "21.0033",
-     "22.0034",
-     "23.0035"
+     "AZUL LINHAS AÉREAS",
+     "21,0033",
+     "22,0034",
+     "23,0035"
     ],
     [
      "Empres-i-2026-10-3",
@@ -546,10 +586,10 @@
      "Aeropo-i-2026-10-3",
      "Aeropo-i-2026-10-3",
      "AZUL LINHAS AÉREAS",
-     "4",
-     "28.0046",
-     "29.0047",
-     "30.0048"
+     "Etapas-i-2026-10-3",
+     "28,0046",
+     "29,0047",
+     "30,0048"
     ],
     [
      "Empres-i-2026-10-5",
@@ -558,10 +598,129 @@
      "AZUL LINHAS AÉREAS",
      "Aeropo-i-2026-10-5",
      "Aeropo-i-2026-10-5",
-     "6",
-     "42.0072",
-     "43.0073",
-     "44.0074"
+     "Etapas-i-2026-10-5",
+     "42,0072",
+     "43,0073",
+     "44,0074"
+    ]
+   ],
+   "linhas": 6
+  },
+  "atrasos-cancelamentos/2026/10/atrasos-cancelamentos_2026-10_anexo-i": {
+   "colunas": [
+    [
+     "Empresa_Aerea",
+     "String"
+    ],
+    [
+     "N_Voo",
+     "String"
+    ],
+    [
+     "Aeroporto_Origem_Designador_OACI",
+     "String"
+    ],
+    [
+     "Aeroporto_Origem_Nome_UF_Pais ",
+     "String"
+    ],
+    [
+     "Aeroporto_Destino_Designador_OACI",
+     "String"
+    ],
+    [
+     "Aeroporto_Destino_Nome_UF_Pais",
+     "String"
+    ],
+    [
+     "Etapas_Previstas",
+     "String"
+    ],
+    [
+     "Percentuais_de_Cancelamentos",
+     "String"
+    ],
+    [
+     "Percentuais_de_Atrasos_superiores_a_30_minutos",
+     "String"
+    ],
+    [
+     "Percentuais_de_Atrasos_superiores_a_60_minutos",
+     "String"
+    ]
+   ],
+   "conteudo": [
+    [
+     "AZUL LINHAS AÉREAS",
+     "N_Voo-i-2026-10-0",
+     "Aeropo-i-2026-10-0",
+     "Aeropo-i-2026-10-0",
+     "AZUL LINHAS AÉREAS",
+     "Aeropo-i-2026-10-0",
+     "Etapas-i-2026-10-0",
+     "7,0007",
+     "8,0008",
+     "9,0009"
+    ],
+    [
+     "AZUL LINHAS AÉREAS",
+     "N_Voo-i-2026-10-4",
+     "Aeropo-i-2026-10-4",
+     "Aeropo-i-2026-10-4",
+     "AZUL LINHAS AÉREAS",
+     "Aeropo-i-2026-10-4",
+     "Etapas-i-2026-10-4",
+     "35,0059",
+     "36,0060",
+     "37,0061"
+    ],
+    [
+     "Empres-i-2026-10-1",
+     "N_Voo-i-2026-10-1",
+     "Aeropo-i-2026-10-1",
+     "AZUL LINHAS AÉREAS",
+     "Aeropo-i-2026-10-1",
+     "Aeropo-i-2026-10-1",
+     "Etapas-i-2026-10-1",
+     "14,0020",
+     "15,0021",
+     "16,0022"
+    ],
+    [
+     "Empres-i-2026-10-2",
+     "N_Voo-i-2026-10-2",
+     "AZUL LINHAS AÉREAS",
+     "Aeropo-i-2026-10-2",
+     "Aeropo-i-2026-10-2",
+     "Aeropo-i-2026-10-2",
+     "AZUL LINHAS AÉREAS",
+     "21,0033",
+     "22,0034",
+     "23,0035"
+    ],
+    [
+     "Empres-i-2026-10-3",
+     "AZUL LINHAS AÉREAS",
+     "Aeropo-i-2026-10-3",
+     "Aeropo-i-2026-10-3",
+     "Aeropo-i-2026-10-3",
+     "AZUL LINHAS AÉREAS",
+     "Etapas-i-2026-10-3",
+     "28,0046",
+     "29,0047",
+     "30,0048"
+    ],
+    [
+     "Empres-i-2026-10-5",
+     "N_Voo-i-2026-10-5",
+     "Aeropo-i-2026-10-5",
+     "AZUL LINHAS AÉREAS",
+     "Aeropo-i-2026-10-5",
+     "Aeropo-i-2026-10-5",
+     "Etapas-i-2026-10-5",
+     "42,0072",
+     "43,0073",
+     "44,0074"
     ]
    ],
    "linhas": 6
@@ -569,44 +728,44 @@
   "atrasos-cancelamentos/2026/10/atrasos-cancelamentos_2026-10_anexo-ii": {
    "colunas": [
     [
-     "descricao_empresa",
+     "Empresa_Aerea",
      "String"
     ],
     [
-     "numero_voo",
+     "N_Voo",
      "String"
     ],
     [
-     "codigo_icao_origem",
+     "Aeroporto_Origem_Designador_OACI",
      "String"
     ],
     [
-     "descricao_aeroporto_origem",
+     "Aeroporto_Origem_Nome_UF_Pais ",
      "String"
     ],
     [
-     "codigo_icao_destino",
+     "Aeroporto_Destino_Designador_OACI",
      "String"
     ],
     [
-     "descricao_aeroporto_destino",
+     "Aeroporto_Destino_Nome_UF_Pais",
      "String"
     ],
     [
-     "quantidade_etapas_previstas",
-     "Int32"
+     "Etapas_Previstas",
+     "String"
     ],
     [
-     "percentual_cancelamentos",
-     "Float64"
+     "Percentuais_de_Cancelamentos",
+     "String"
     ],
     [
-     "percentual_atrasos_acima_30_minutos",
-     "Float64"
+     "Percentuais_de_Atrasos_superiores_a_30_minutos",
+     "String"
     ],
     [
-     "percentual_atrasos_acima_60_minutos",
-     "Float64"
+     "Percentuais_de_Atrasos_superiores_a_60_minutos",
+     "String"
     ]
    ],
    "conteudo": [
@@ -617,10 +776,10 @@
      "Aeropo-ii-2026-10-0",
      "AZUL LINHAS AÉREAS",
      "Aeropo-ii-2026-10-0",
-     "1",
-     "7.0007",
-     "8.0008",
-     "9.0009"
+     "Etapas-ii-2026-10-0",
+     "7,0007",
+     "8,0008",
+     "9,0009"
     ],
     [
      "AZUL LINHAS AÉREAS",
@@ -629,10 +788,10 @@
      "Aeropo-ii-2026-10-4",
      "AZUL LINHAS AÉREAS",
      "Aeropo-ii-2026-10-4",
-     "5",
-     "35.0059",
-     "36.006",
-     "37.0061"
+     "Etapas-ii-2026-10-4",
+     "35,0059",
+     "36,0060",
+     "37,0061"
     ],
     [
      "Empres-ii-2026-10-1",
@@ -641,10 +800,10 @@
      "AZUL LINHAS AÉREAS",
      "Aeropo-ii-2026-10-1",
      "Aeropo-ii-2026-10-1",
-     "2",
-     "14.002",
-     "15.0021",
-     "16.0022"
+     "Etapas-ii-2026-10-1",
+     "14,0020",
+     "15,0021",
+     "16,0022"
     ],
     [
      "Empres-ii-2026-10-2",
@@ -653,10 +812,10 @@
      "Aeropo-ii-2026-10-2",
      "Aeropo-ii-2026-10-2",
      "Aeropo-ii-2026-10-2",
-     "3",
-     "21.0033",
-     "22.0034",
-     "23.0035"
+     "AZUL LINHAS AÉREAS",
+     "21,0033",
+     "22,0034",
+     "23,0035"
     ],
     [
      "Empres-ii-2026-10-3",
@@ -665,10 +824,10 @@
      "Aeropo-ii-2026-10-3",
      "Aeropo-ii-2026-10-3",
      "AZUL LINHAS AÉREAS",
-     "4",
-     "28.0046",
-     "29.0047",
-     "30.0048"
+     "Etapas-ii-2026-10-3",
+     "28,0046",
+     "29,0047",
+     "30,0048"
     ]
    ],
    "linhas": 5
@@ -676,44 +835,44 @@
   "atrasos-cancelamentos/2026/10/atrasos-cancelamentos_2026-10_anexo-iii": {
    "colunas": [
     [
-     "descricao_empresa",
+     "Empresa_Aerea",
      "String"
     ],
     [
-     "numero_voo",
+     "N_Voo",
      "String"
     ],
     [
-     "codigo_icao_origem",
+     "Aeroporto_Origem_Designador_OACI",
      "String"
     ],
     [
-     "descricao_aeroporto_origem",
+     "Aeroporto_Origem_Nome_UF_Pais ",
      "String"
     ],
     [
-     "codigo_icao_destino",
+     "Aeroporto_Destino_Designador_OACI",
      "String"
     ],
     [
-     "descricao_aeroporto_destino",
+     "Aeroporto_Destino_Nome_UF_Pais",
      "String"
     ],
     [
-     "quantidade_etapas_previstas",
-     "Int32"
+     "Etapas_Previstas",
+     "String"
     ],
     [
-     "percentual_cancelamentos",
-     "Float64"
+     "Percentuais_de_Cancelamentos",
+     "String"
     ],
     [
-     "percentual_atrasos_acima_30_minutos",
-     "Float64"
+     "Percentuais_de_Atrasos_superiores_a_30_minutos",
+     "String"
     ],
     [
-     "percentual_atrasos_acima_60_minutos",
-     "Float64"
+     "Percentuais_de_Atrasos_superiores_a_60_minutos",
+     "String"
     ]
    ],
    "conteudo": [
@@ -724,10 +883,10 @@
      "Aeropo-iii-2026-10-0",
      "AZUL LINHAS AÉREAS",
      "Aeropo-iii-2026-10-0",
-     "1",
-     "7.0007",
-     "8.0008",
-     "9.0009"
+     "Etapas-iii-2026-10-0",
+     "7,0007",
+     "8,0008",
+     "9,0009"
     ],
     [
      "Empres-iii-2026-10-1",
@@ -736,10 +895,10 @@
      "AZUL LINHAS AÉREAS",
      "Aeropo-iii-2026-10-1",
      "Aeropo-iii-2026-10-1",
-     "2",
-     "14.002",
-     "15.0021",
-     "16.0022"
+     "Etapas-iii-2026-10-1",
+     "14,0020",
+     "15,0021",
+     "16,0022"
     ],
     [
      "Empres-iii-2026-10-2",
@@ -748,10 +907,10 @@
      "Aeropo-iii-2026-10-2",
      "Aeropo-iii-2026-10-2",
      "Aeropo-iii-2026-10-2",
-     "3",
-     "21.0033",
-     "22.0034",
-     "23.0035"
+     "AZUL LINHAS AÉREAS",
+     "21,0033",
+     "22,0034",
+     "23,0035"
     ],
     [
      "Empres-iii-2026-10-3",
@@ -760,10 +919,10 @@
      "Aeropo-iii-2026-10-3",
      "Aeropo-iii-2026-10-3",
      "AZUL LINHAS AÉREAS",
-     "4",
-     "28.0046",
-     "29.0047",
-     "30.0048"
+     "Etapas-iii-2026-10-3",
+     "28,0046",
+     "29,0047",
+     "30,0048"
     ]
    ],
    "linhas": 4
@@ -771,243 +930,18 @@
   "rab//rab_dados": {
    "colunas": [
     [
-     "marca_aeronave",
+     "Marca",
      "String"
     ],
     [
-     "nome_proprietario",
-     "String"
-    ],
-    [
-     "outros_proprietarios",
-     "String"
-    ],
-    [
-     "proprietarios",
-     "String"
-    ],
-    [
-     "sigla_uf_proprietario",
-     "String"
-    ],
-    [
-     "cpf_cnpj_proprietario",
-     "String"
-    ],
-    [
-     "nome_operador",
-     "String"
-    ],
-    [
-     "outros_operadores",
-     "String"
-    ],
-    [
-     "operadores",
-     "String"
-    ],
-    [
-     "sigla_uf_operador",
-     "String"
-    ],
-    [
-     "cpf_cnpj_operador",
-     "String"
-    ],
-    [
-     "numero_certificado_matricula",
-     "String"
-    ],
-    [
-     "numero_serie",
-     "String"
-    ],
-    [
-     "codigo_categoria",
-     "String"
-    ],
-    [
-     "codigo_tipo",
-     "String"
-    ],
-    [
-     "modelo_aeronave",
-     "String"
-    ],
-    [
-     "nome_fabricante",
-     "String"
-    ],
-    [
-     "codigo_cls",
-     "String"
-    ],
-    [
-     "peso_maximo_decolagem_kg",
-     "Float64"
-    ],
-    [
-     "codigo_tipo_icao",
-     "String"
-    ],
-    [
-     "tripulacao_minima",
-     "String"
-    ],
-    [
-     "passageiros_maximo",
-     "String"
-    ],
-    [
-     "assentos",
-     "String"
-    ],
-    [
-     "ano_fabricacao",
-     "String"
-    ],
-    [
-     "validade_cva",
-     "String"
-    ],
-    [
-     "validade_ca",
-     "String"
-    ],
-    [
-     "texto_data_cancelamento",
-     "String"
-    ],
-    [
-     "descricao_motivo_cancelamento",
-     "String"
-    ],
-    [
-     "codigo_interdicao",
-     "String"
-    ],
-    [
-     "codigo_marca_nacional_1",
-     "String"
-    ],
-    [
-     "codigo_marca_nacional_2",
-     "String"
-    ],
-    [
-     "codigo_marca_nacional_3",
-     "String"
-    ],
-    [
-     "codigo_marca_estrangeira",
-     "String"
-    ],
-    [
-     "descricao_gravame",
-     "String"
-    ],
-    [
-     "texto_data_matricula",
-     "String"
-    ],
-    [
-     "tipo_pouso",
-     "String"
-    ],
-    [
-     "numero_motores",
-     "String"
-    ],
-    [
-     "tipo_motor",
-     "String"
-    ],
-    [
-     "tipo_certificado_aeronavegabilidade",
-     "String"
-    ],
-    [
-     "codigo_proposito_cave",
-     "String"
-    ],
-    [
-     "nome_proposito_cave",
-     "String"
-    ],
-    [
-     "classificacao_operacional",
-     "String"
-    ],
-    [
-     "descricao_categoria_homologacao",
-     "String"
-    ],
-    [
-     "tipo_operacao",
-     "String"
-    ],
-    [
-     "texto_data_venda",
-     "String"
-    ],
-    [
-     "descricao_moeda",
-     "String"
-    ],
-    [
-     "preco_venda",
+     "Modelo",
      "String"
     ]
    ],
    "conteudo": [
     [
-     "PTABC",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "PA-28",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     "",
-     ""
+     "PT-ABC",
+     "PA-28"
     ]
    ],
    "linhas": 1
@@ -1015,82 +949,22 @@
   "vra/2026/10/vra_2026-10": {
    "colunas": [
     [
-     "codigo_icao_empresa",
+     "Empresa",
      "String"
     ],
     [
-     "numero_voo",
-     "String"
-    ],
-    [
-     "codigo_digito_identificador",
-     "String"
-    ],
-    [
-     "codigo_tipo_linha",
-     "String"
-    ],
-    [
-     "codigo_icao_origem",
-     "String"
-    ],
-    [
-     "codigo_icao_destino",
-     "String"
-    ],
-    [
-     "data_hora_partida_prevista",
-     "Datetime(time_unit='us', time_zone=None)"
-    ],
-    [
-     "data_hora_partida_real",
-     "Datetime(time_unit='us', time_zone=None)"
-    ],
-    [
-     "data_hora_chegada_prevista",
-     "Datetime(time_unit='us', time_zone=None)"
-    ],
-    [
-     "data_hora_chegada_real",
-     "Datetime(time_unit='us', time_zone=None)"
-    ],
-    [
-     "situacao_voo",
-     "String"
-    ],
-    [
-     "codigo_justificativa",
+     "Numero do Voo",
      "String"
     ]
    ],
    "conteudo": [
     [
-     "AZU",
-     "0099",
-     "0",
-     "N",
-     "SBKP",
-     "SBRJ",
-     "2026-10-06 08:00:00",
-     "",
-     "2026-10-06 09:00:00",
-     "",
-     "CANCELADO",
-     "N/A"
+     "AZUL",
+     "99"
     ],
     [
-     "TAM",
-     "1234",
-     "0",
-     "N",
-     "SBGR",
-     "SBSP",
-     "2026-10-05 10:00:00",
-     "2026-10-05 10:05:00",
-     "2026-10-05 11:00:00",
-     "2026-10-05 11:02:00",
-     "REALIZADO",
-     "N/A"
+     "LATAM",
+     "1234"
     ]
    ],
    "linhas": 2

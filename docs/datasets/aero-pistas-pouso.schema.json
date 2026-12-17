@@ -1,103 +1,103 @@
 {
   "fonte": "anac",
   "dataset": "aero-pistas-pouso",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-17T19:54:19+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "ds_resistencia",
+      "nome": "mcda",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "cab_maior_regra_voo",
+      "nome": "nome_conjunto_dado",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "MCDA",
+      "nome": "codigo_aerodromo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "codigo_referencia",
+      "nome": "codigo_pista",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "id_aerodromo",
+      "nome": "designacao_pista",
       "tipos": [
-        "int64"
+        "string"
       ]
     },
     {
-      "nome": "qt_comprimento",
+      "nome": "comprimento_m",
       "tipos": [
-        "int64"
+        "int32"
       ]
     },
     {
-      "nome": "cab_menor_regra_voo",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "fg_luz_borda_pista",
-      "tipos": [
-        "int64"
-      ]
-    },
-    {
-      "nome": "ConjuntoDado",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "qt_largura",
+      "nome": "largura_m",
       "tipos": [
         "double"
       ]
     },
     {
-      "nome": "nm_pavimento_tipo",
+      "nome": "resistencia",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "nm_pista",
+      "nome": "superficie",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "fg_luz_eixo_pista",
+      "nome": "codigo_referencia",
       "tipos": [
-        "int64"
+        "string"
       ]
     },
     {
-      "nome": "id_pista",
+      "nome": "codigo_cabeceira_menor",
       "tipos": [
-        "int64"
+        "string"
       ]
     },
     {
-      "nome": "id_pista_cabeceira_menor",
+      "nome": "regra_voo_cabeceira_menor",
       "tipos": [
-        "int64"
+        "string"
       ]
     },
     {
-      "nome": "id_pista_cabeceira_maior",
+      "nome": "codigo_cabeceira_maior",
       "tipos": [
-        "int64"
+        "string"
+      ]
+    },
+    {
+      "nome": "regra_voo_cabeceira_maior",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "possui_luzes_eixo_pista",
+      "tipos": [
+        "bool"
+      ]
+    },
+    {
+      "nome": "possui_luzes_borda_pista",
+      "tipos": [
+        "bool"
       ]
     }
   ],

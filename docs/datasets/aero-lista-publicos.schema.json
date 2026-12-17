@@ -1,115 +1,115 @@
 {
   "fonte": "anac",
   "dataset": "aero-lista-publicos",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-17T19:54:19+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "Código OACI",
+      "nome": "codigo_icao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CIAD",
+      "nome": "codigo_ciad",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Nome",
+      "nome": "nome_aerodromo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Município",
+      "nome": "nome_municipio",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "UF",
+      "nome": "nome_uf",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Município Servido",
+      "nome": "nome_municipio_servido",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "UF Servido",
+      "nome": "nome_uf_servido",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "LATGEOPOINT",
+      "nome": "latitude",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "LONGEOPOINT",
+      "nome": "longitude",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "Latitude",
+      "nome": "latitude_dms",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Longitude",
+      "nome": "longitude_dms",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Altitude",
+      "nome": "altitude_m",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "Operação Diurna",
+      "nome": "regra_voo_diurna",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Operação Noturna",
+      "nome": "regra_voo_noturna",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Situação",
+      "nome": "situacao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Validade do Registro",
+      "nome": "data_validade_registro",
       "tipos": [
-        "large_string"
+        "date32[day]"
       ]
     },
     {
-      "nome": "Portaria de Registro",
+      "nome": "numero_portaria_registro",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Link Portaria",
+      "nome": "url_portaria",
       "tipos": [
-        "large_string"
+        "string"
       ]
     }
   ],

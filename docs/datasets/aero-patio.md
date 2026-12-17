@@ -15,7 +15,7 @@ dataset:
   lake: {estado: convertido, particoes: [], chave: [], colunas: 5}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: '2026-12-14'
+  revisado_em: '2026-12-17'
   versao_fetcher: 0.12.6
 ---
 
@@ -47,7 +47,7 @@ Pátios de estacionamento de aeronaves em aeródromos públicos, com identifica�
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-12-14 |
+| Revisado em | 2026-12-17 |
 | Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
@@ -57,7 +57,7 @@ Pátios de estacionamento de aeronaves em aeródromos públicos, com identifica�
 
 ## Conteúdo
 
-- Amostra local de 1.083 linhas em 1 arquivo(s) Parquet, convertida em 2026-11-15 com o fetcher 0.9.0; a amostra não cobre toda a série publicada.
+Cada linha é um pátio de aeronaves de um aeródromo público. A amostra de 2026-11-15 tinha 1.083 linhas. As 5 colunas são todas texto: `codigo_ciad`, `nome_aerodromo`, `identificacao_patio`, `superficie_pavimento` e `resistencia`.
 
 ## Variáveis
 
@@ -65,32 +65,36 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (4 de
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `CIAD` | `CIAD` | texto | O CIAD (Código de Identificação do Aeródromo), que é definido pela Agência no caso dos aeródromos civis, é um código formado pela junção dos dois caracteres referentes à unidade da federação onde o aeródromo se localiza e um número sequencial de 4 dígitos (formato UF0000). | — | todo |
-| `NMAERODROMO` | `NMAERODROMO` | texto | Sem descrição oficial. | — | todo |
-| `IDENTIFICACAO` | `IDENTIFICACAO` | texto | Designação do Pátio de Aeronaves. | — | todo |
-| `SUPERFICIEPAVIMENTO` | `SUPERFICIEPAVIMENTO` | texto | Natureza ou tipo da superfície do pátio de aeronaves. | — | todo |
-| `RESISTENCIAVALOR` | `RESISTENCIAVALOR` | texto | Valor da resistência, notificada pelo peso máximo(Kg)/pressão dos pneus (MPa), ou pelo PCN (código que utiliza, nesta ordem, os seguintes elementos: Valor numérico do PCN / tipo de pavimento / resistência do subleito / pressão de pneus / método de determinação) | — | todo |
+| `codigo_ciad` | `CIAD` | texto | CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`). | — | — |
+| `nome_aerodromo` | `NMAERODROMO` | texto | Denominação do aeródromo. | — | — |
+| `identificacao_patio` | `IDENTIFICACAO` | texto | Designação do pátio de aeronaves (`1`, `Pátio Norte`...). | — | — |
+| `superficie_pavimento` | `SUPERFICIEPAVIMENTO` | texto | Tipo da superfície do pátio de aeronaves. | — | — |
+| `resistencia` | `RESISTENCIAVALOR` | texto | Resistência do pavimento: peso máximo e pressão dos pneus (`5700 Kg /   0,50 MPa`) ou PCN (`8/F/C/Y/U`), como a ANAC publica; sem valor quando a fonte traz o texto `null`. | — | — |
 ## No lake
 
-- Dataset `anac/aero-patio`, sem partições; um Parquet por arquivo de origem (1 na amostra).
-- O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e lê todas as colunas como texto, exceto onde o JSON traz números.
-- Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.
+- Dataset `anac/aero-patio`, sem partições; um Parquet por arquivo de origem.
+- O conversor lê o CSV publicado e aplica o contrato de colunas: renomeia os cabeçalhos da fonte, converte cada coluna para o tipo declarado e falha se aparecer uma coluna que o contrato não prevê.
+- Todas as colunas ficam `string`: `resistencia` mistura peso máximo com pressão dos pneus e PCN, e o texto `null` da fonte vira valor ausente.
+
+O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes das colunas mudaram em relação ao lake anterior (por exemplo, `CIAD` virou `codigo_ciad`, `NMAERODROMO` virou `nome_aerodromo`, `IDENTIFICACAO` virou `identificacao_patio`, `SUPERFICIEPAVIMENTO` virou `superficie_pavimento` e `RESISTENCIAVALOR` virou `resistencia`). O mapa completo de renomeações está no CHANGELOG do fetcher. Quem lê o lake antigo precisa reconstruir a fonte do zero: reconverter por cima dos arquivos antigos não basta.
 
 ## Cuidados de uso
 
-- **Texto.** Coordenadas, altitude, comprimentos e datas chegam como texto, em formatos mistos (por exemplo, coordenadas decimais com vírgula).
+- **Resistência em texto.** `resistencia` traz o peso máximo e a pressão dos pneus (`5700 Kg /   0,50 MPa`) ou o PCN (`8/F/C/Y/U`), como a ANAC publica; por isso é texto. O texto `null` da fonte vira valor ausente.
+- **Vários pátios por aeródromo.** Um aeródromo aparece uma vez por pátio; `codigo_ciad` não é chave.
 - **Cadastro vigente.** O arquivo é a fotografia atual do cadastro; o lake guarda só a conversão mais recente.
 
 ## Exemplos
 
-Contagem de linhas e de valores distintos de `CIAD`:
+Pátios por aeródromo, dos aeródromos com mais pátios:
 
 ```python
 import duckdb
 
 duckdb.sql("""
-    SELECT count(*) AS linhas, count(DISTINCT CIAD) AS distintos
-    FROM read_parquet('lake/anac/aero-patio/*.parquet', union_by_name = true)
+    SELECT codigo_ciad, count(*) AS patios
+    FROM read_parquet('lake/anac/aero-patio/*.parquet')
+    GROUP BY ALL ORDER BY patios DESC LIMIT 10
 """).show()
 ```
 

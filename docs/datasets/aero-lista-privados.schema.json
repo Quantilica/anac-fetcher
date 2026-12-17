@@ -1,151 +1,151 @@
 {
   "fonte": "anac",
   "dataset": "aero-lista-privados",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-17T19:54:19+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "Código OACI",
+      "nome": "codigo_icao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CIAD",
+      "nome": "codigo_ciad",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Nome",
+      "nome": "nome_aerodromo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Município",
+      "nome": "nome_municipio",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "UF",
+      "nome": "sigla_uf",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Longitude",
+      "nome": "longitude_dms",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Latitude",
+      "nome": "latitude_dms",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Altitude",
+      "nome": "altitude_m",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "Operação Diurna",
+      "nome": "regra_voo_diurna",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Operação Noturna",
+      "nome": "regra_voo_noturna",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Designação 1",
+      "nome": "designacao_pista_1",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Comprimento 1",
+      "nome": "comprimento_pista_1_m",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "Largura 1",
+      "nome": "largura_pista_1_m",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "Resistência 1",
+      "nome": "resistencia_pista_1",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Superfície 1",
+      "nome": "superficie_pista_1",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Designação 2",
+      "nome": "designacao_pista_2",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Comprimento 2",
+      "nome": "comprimento_pista_2_m",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "Largura 2",
+      "nome": "largura_pista_2_m",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "Resistência 2",
+      "nome": "resistencia_pista_2",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Superfície 2",
+      "nome": "superficie_pista_2",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Portaria de Registro",
+      "nome": "numero_portaria_registro",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Link Portaria",
+      "nome": "url_portaria",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "LATGEOPOINT",
+      "nome": "latitude",
       "tipos": [
-        "large_string"
+        "double"
       ]
     },
     {
-      "nome": "LONGEOPOINT",
+      "nome": "longitude",
       "tipos": [
-        "large_string"
+        "double"
       ]
     }
   ],

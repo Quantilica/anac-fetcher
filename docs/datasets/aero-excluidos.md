@@ -11,11 +11,11 @@ dataset:
   cobertura: {inicio: "2026-11", fim: "em-curso"}
   unidade: "um registro do cadastro de aeródromos vigente"
   granularidade: {espacial: "Brasil (aeródromo)", temporal: "cadastro vigente (sem série)"}
-  formato_bruto: "CSV (e JSON) `Aerodromos_Publicos_Excluidos`, separador ponto e vírgula"
-  lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 9}
+  formato_bruto: "CSV (e JSON) `Aerodromos_Publicos_Excluidos`, separador ponto e vírgula; o conversor lê o JSON, porque o CSV traz aspas soltas nas coordenadas"
+  lake: {estado: convertido, particoes: [], chave: [codigo_ciad], colunas: 7}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: '2026-12-14'
+  revisado_em: '2026-12-17'
   versao_fetcher: 0.12.6
 ---
 
@@ -39,25 +39,25 @@ Aeródromos públicos excluídos do cadastro, com a portaria de exclusão. Por s
 | Cobertura | 2026-11 a em-curso |
 | Unidade (uma linha) | um registro do cadastro de aeródromos vigente |
 | Granularidade | espacial: Brasil (aeródromo); temporal: cadastro vigente (sem série) |
-| Formato bruto | CSV (e JSON) `Aerodromos_Publicos_Excluidos`, separador ponto e vírgula |
+| Formato bruto | CSV (e JSON) `Aerodromos_Publicos_Excluidos`, separador ponto e vírgula; o conversor lê o JSON, porque o CSV traz aspas soltas nas coordenadas |
 | Estado no lake | convertido |
 | Partições | — |
-| Chave | `CIAD` |
-| Colunas | 9 |
+| Chave | `codigo_ciad` |
+| Colunas | 7 |
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-12-14 |
+| Revisado em | 2026-12-17 |
 | Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
 - O fetcher baixa o arquivo estático do diretório `Aerodromos/` do servidor de dados abertos da ANAC; o servidor sobrescreve o arquivo a cada atualização, sem versões anteriores.
-- Conferido em 2026-11-15: 64 linhas e 7 colunas. A ANAC não publica página de metadados para este arquivo. O esquema de referência vem do lake inteiro (todos os arquivos e eras), e por isso traz 9 colunas: as dos arquivos de outras eras constam no dicionário com o período em que aparecem.
+- Conferido em 2026-11-15: 64 linhas e 7 colunas. A ANAC não publica página de metadados para este arquivo. O contrato de colunas reconhece também os cabeçalhos de arquivos de outras eras (`IDENT` e `PORTARIA_EXCLUSAO`), que viram as mesmas colunas.
 
 ## Conteúdo
 
-- Amostra local de 64 linhas em 1 arquivo(s) Parquet, convertida em 2026-11-15 com o fetcher 0.9.0; a amostra não cobre toda a série publicada.
+Cada linha é um aeródromo público excluído do cadastro, com a portaria de exclusão. A amostra de 2026-11-15 tinha 64 linhas. As 7 colunas são todas texto: `codigo_ciad`, `nome_aerodromo`, `sigla_uf`, `nome_municipio`, `latitude_dms`, `longitude_dms` (coordenadas em graus, minutos e segundos) e `numero_portaria_exclusao`.
 
 ## Variáveis
 
@@ -65,36 +65,39 @@ A ANAC não publica página de metadados nem dicionário para este arquivo; as c
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `CIAD` | `CIAD` | texto | Sem descrição oficial. | — | todo |
-| `NOME` | `NOME` | texto | Sem descrição oficial. | — | todo |
-| `UF` | `UF` | texto | Sem descrição oficial. | — | todo |
-| `MUNICIPIO` | `MUNICIPIO` | texto | Sem descrição oficial. | — | todo |
-| `LATITUDE` | `LATITUDE` | texto | Sem descrição oficial. | — | todo |
-| `LONGITUDE` | `LONGITUDE` | texto | Sem descrição oficial. | — | todo |
-| `PORTARIA DE EXCLUSAO` | `PORTARIA DE EXCLUSAO` | texto | Sem descrição oficial. | — | todo |
-| `IDENT` | `IDENT` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
-| `PORTARIA_EXCLUSAO` | `PORTARIA_EXCLUSAO` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
+| `codigo_ciad` | `CIAD` / `IDENT` | texto | CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`). | — | — |
+| `nome_aerodromo` | `NOME` | texto | Denominação do aeródromo excluído do cadastro. | — | — |
+| `sigla_uf` | `UF` | texto | Sigla da unidade da federação do aeródromo. | — | — |
+| `nome_municipio` | `MUNICIPIO` | texto | Município do aeródromo, em maiúsculas como a ANAC publica. | — | — |
+| `latitude_dms` | `LATITUDE` | texto | Latitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
+| `longitude_dms` | `LONGITUDE` | texto | Longitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
+| `numero_portaria_exclusao` | `PORTARIA DE EXCLUSAO` / `PORTARIA_EXCLUSAO` | texto | Número da portaria da ANAC que excluiu o aeródromo do cadastro (`PA2019-2865`). | — | — |
 ## No lake
 
-- Dataset `anac/aero-excluidos`, sem partições; um Parquet por arquivo de origem (1 na amostra).
-- O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e lê todas as colunas como texto, exceto onde o JSON traz números.
-- Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.
+- Dataset `anac/aero-excluidos`, sem partições; um Parquet por arquivo de origem.
+- O conversor lê o JSON em linhas publicado junto, e não o CSV, porque o CSV da fonte traz aspas soltas nas coordenadas e desloca as colunas (correção desta versão). Sobre o JSON ele aplica o contrato de colunas: renomeia os campos, converte cada coluna para o tipo declarado e falha se aparecer uma coluna que o contrato não prevê.
+- Todas as colunas ficam `string`: o arquivo não traz número, data nem indicador, e as coordenadas estão em graus, minutos e segundos.
+
+O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes das colunas mudaram em relação ao lake anterior (por exemplo, `CIAD` virou `codigo_ciad`, `NOME` virou `nome_aerodromo`, `UF` virou `sigla_uf`, `LATITUDE` virou `latitude_dms` e `PORTARIA DE EXCLUSAO` virou `numero_portaria_exclusao`). O mapa completo de renomeações está no CHANGELOG do fetcher. Quem lê o lake antigo precisa reconstruir a fonte do zero: reconverter por cima dos arquivos antigos não basta.
 
 ## Cuidados de uso
 
-- **Texto.** Coordenadas, altitude, comprimentos e datas chegam como texto, em formatos mistos (por exemplo, coordenadas decimais com vírgula).
+- **Coordenadas em graus, minutos e segundos.** `latitude_dms` e `longitude_dms` guardam a coordenada como a ANAC publica (`23°29'06,0"S`), em texto, porque o motor ainda não lê coordenadas nesse formato.
+- **Leitura pelo JSON.** O CSV da fonte traz aspas soltas nas coordenadas, e um leitor de CSV desloca as colunas dessas linhas. Por isso o lake é construído a partir do JSON; se você ler o CSV bruto por conta própria, confira as linhas com coordenadas.
+- **Nomes de eras antigas.** Arquivos mais antigos usavam os cabeçalhos `IDENT` e `PORTARIA_EXCLUSAO`; o contrato os reconhece e grava `codigo_ciad` e `numero_portaria_exclusao`.
 - **Cadastro vigente.** O arquivo é a fotografia atual do cadastro; o lake guarda só a conversão mais recente.
 
 ## Exemplos
 
-Contagem de linhas e de valores distintos de `CIAD`:
+Contagem de aeródromos excluídos por UF, com a quantidade de CIAD distintos:
 
 ```python
 import duckdb
 
 duckdb.sql("""
-    SELECT count(*) AS linhas, count(DISTINCT CIAD) AS distintos
-    FROM read_parquet('lake/anac/aero-excluidos/*.parquet', union_by_name = true)
+    SELECT sigla_uf, count(*) AS linhas, count(DISTINCT codigo_ciad) AS distintos
+    FROM read_parquet('lake/anac/aero-excluidos/*.parquet')
+    GROUP BY ALL ORDER BY linhas DESC
 """).show()
 ```
 

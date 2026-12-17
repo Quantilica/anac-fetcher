@@ -1,14 +1,14 @@
 {
   "fonte": "anac",
   "dataset": "atrasos-cancelamentos",
-  "gerado_em": "2026-12-14T22:16:06+00:00",
+  "gerado_em": "2026-12-17T19:54:19+00:00",
   "particoes": [
     "ano",
     "mes"
   ],
   "colunas": [
     {
-      "nome": "Empresa_Aerea",
+      "nome": "descricao_empresa",
       "tipos": [
         "string"
       ],
@@ -16,7 +16,7 @@
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "N_Voo",
+      "nome": "numero_voo",
       "tipos": [
         "string"
       ],
@@ -24,7 +24,7 @@
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "Aeroporto_Origem_Designador_OACI",
+      "nome": "codigo_icao_origem",
       "tipos": [
         "string"
       ],
@@ -32,7 +32,7 @@
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "Aeroporto_Origem_Nome_UF_Pais ",
+      "nome": "descricao_aeroporto_origem",
       "tipos": [
         "string"
       ],
@@ -40,7 +40,7 @@
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "Aeroporto_Destino_Designador_OACI",
+      "nome": "codigo_icao_destino",
       "tipos": [
         "string"
       ],
@@ -48,7 +48,7 @@
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "Aeroporto_Destino_Nome_UF_Pais",
+      "nome": "descricao_aeroporto_destino",
       "tipos": [
         "string"
       ],
@@ -56,33 +56,33 @@
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "Etapas_Previstas",
+      "nome": "quantidade_etapas_previstas",
       "tipos": [
-        "string"
+        "int32"
       ],
       "periodo_inicio": "2000-01",
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "Percentuais_de_Cancelamentos",
+      "nome": "percentual_cancelamentos",
       "tipos": [
-        "string"
+        "double"
       ],
       "periodo_inicio": "2000-01",
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "Percentuais_de_Atrasos_superiores_a_30_minutos",
+      "nome": "percentual_atrasos_acima_30_minutos",
       "tipos": [
-        "string"
+        "double"
       ],
       "periodo_inicio": "2000-01",
       "periodo_fim": "2026-09"
     },
     {
-      "nome": "Percentuais_de_Atrasos_superiores_a_60_minutos",
+      "nome": "percentual_atrasos_acima_60_minutos",
       "tipos": [
-        "string"
+        "double"
       ],
       "periodo_inicio": "2000-01",
       "periodo_fim": "2026-09"
@@ -91,9 +91,7 @@
       "nome": "_origem",
       "tipos": [
         "string"
-      ],
-      "periodo_inicio": "2000-01",
-      "periodo_fim": "2026-09"
+      ]
     }
   ],
   "arquivos": 957

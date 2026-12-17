@@ -1,9 +1,11 @@
 """Prova de equivalência: o lake tem o mesmo conteúdo antes e depois do agrupamento.
 
 ``golden/lake_antes_do_agrupamento.json`` foi gerado pelo conversor de um Parquet
-por arquivo bruto (commit anterior à mudança). Aqui o conversor atual lê os mesmos
-brutos e o retrato do lake, por arquivo de origem (linhas, colunas e tipos,
-conteúdo ordenado), tem de ser o mesmo.
+por arquivo bruto (commit anterior à mudança) e guarda o lake com colunas de texto.
+Dele sai a prova de que o arquivo sem sufixo é cópia exata de um anexo.
+``golden/lake_tipado.json`` é o retrato do conversor atual, tipado pelo contrato:
+aqui o conversor lê os mesmos brutos e o retrato do lake, por arquivo de origem
+(linhas, colunas e tipos, conteúdo ordenado), tem de ser o mesmo.
 
 A única diferença admitida é a dos arquivos SEM sufixo de anexo
 (``atrasos-cancelamentos_2026-09``): as versões antigas do fetcher gravavam esse
@@ -24,7 +26,7 @@ pytest.importorskip("quantilica.analytics.lake")
 
 from anac_fetcher.lake import converter  # noqa: E402
 
-from .lake_fixtures import GOLDEN, build_raw, snapshot  # noqa: E402
+from .lake_fixtures import GOLDEN, GOLDEN_TIPADO, build_raw, snapshot  # noqa: E402
 
 _SEM_SUFIXO = re.compile(
     r"^atrasos-cancelamentos/\d{4}/\d{2}/atrasos-cancelamentos_\d{4}-\d{2}$"
@@ -58,7 +60,7 @@ def test_conteudo_do_lake_igual_ao_do_conversor_anterior(tmp_path: Path) -> None
     assert not res.errors
 
     atual = _viaje_json(snapshot(tmp_path / "lake"))
-    golden = _golden()["lake"]
+    golden = json.loads(GOLDEN_TIPADO.read_text(encoding="utf-8"))["lake"]
 
     esperadas = sorted(k for k in golden if not _SEM_SUFIXO.match(k))
     assert sorted(k for k in atual if not _SEM_SUFIXO.match(k)) == esperadas

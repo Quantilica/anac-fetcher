@@ -1,97 +1,61 @@
 {
   "fonte": "anac",
   "dataset": "aero-seguranca",
-  "gerado_em": "2026-12-14T22:16:03+00:00",
+  "gerado_em": "2026-12-17T19:54:19+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "OACI",
+      "nome": "codigo_icao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CIAD",
+      "nome": "codigo_ciad",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Nome",
+      "nome": "nome_aerodromo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Emenda RBAC107",
+      "nome": "numero_emenda_rbac_107",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Revisao IS107",
+      "nome": "letra_revisao_is_107",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Capacidade aeronave",
+      "nome": "descricao_capacidade_aeronave",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Servicos Aereos",
+      "nome": "descricao_servicos_aereos",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Número da Portaria",
+      "nome": "numero_portaria",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "Data de Publicação",
+      "nome": "data_publicacao",
       "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "EmendaRBAC107",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "RevisaodaIS107",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "Capacidadeaeronave",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "ServicosAereos",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "portaria",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "dt_publi",
-      "tipos": [
-        "large_string"
+        "date32[day]"
       ]
     }
   ],

@@ -15,7 +15,7 @@ dataset:
   lake: {estado: convertido, particoes: [], chave: [], colunas: 50}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: '2026-12-14'
+  revisado_em: '2026-12-17'
   versao_fetcher: 0.12.6
 ---
 
@@ -47,18 +47,25 @@ Características gerais de aeródromos públicos: identificação, localização
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-12-14 |
+| Revisado em | 2026-12-17 |
 | Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
 - O fetcher baixa o arquivo estático do diretório `Aerodromos/` do servidor de dados abertos da ANAC; o servidor sobrescreve o arquivo a cada atualização, sem versões anteriores.
 - Conferido em 2026-11-15: 6.881 linhas e 50 colunas (6.852 CIAD distintos e 22 vazios), do arquivo de 2023-09 que o servidor ainda publica.
-- `Tipo de Cadastro` na amostra: `Aeródromo em Terras Brasileiras` (6.655), `Aeródromo em Águas Brasileiras` (204) e `Aeródromo Estrangeiro` (22).
+- `descricao_tipo_cadastro` (antes `Tipo de Cadastro`) na amostra: `Aeródromo em Terras Brasileiras` (6.655), `Aeródromo em Águas Brasileiras` (204) e `Aeródromo Estrangeiro` (22).
 
 ## Conteúdo
 
-- Amostra local de 6.881 linhas em 1 arquivo(s) Parquet, convertida em 2026-11-15 com o fetcher 0.9.0; a amostra não cobre toda a série publicada.
+Cada linha é um aeródromo do cadastro vigente da ANAC, com as duas pistas na mesma linha (sufixos `_1` e `_2`). A amostra de 2026-11-15 tinha 6.881 linhas. As 50 colunas se agrupam assim:
+
+- identificação: `codigo_aerodromo`, `codigo_ciad` e `codigo_icao`, todos texto (o identificador numérico fica como texto, por ser um código);
+- localização: `nome_municipio`, `sigla_uf`, `nome_pais`, `nome_municipio_servido` e `sigla_uf_servido`, mais `latitude_dms` e `longitude_dms` (texto, em graus, minutos e segundos) e `altitude` (texto, com sufixo ` m`);
+- operação: `regra_voo_diurna` e `regra_voo_noturna` (texto);
+- pistas 1 e 2: código, designação, comprimento e largura (texto, com sufixo ` m`), resistência, superfície, código da aeronave crítica e operação por cabeceira, mais as flags `possui_luzes_eixo_pista_N` e `possui_luzes_borda_pista_N` (lógico);
+- classificação: `classe_rbac_153` (inteiro), `perfil_operacional_rbac_153` e `classe_rbac_107` (texto), `situacao`, `descricao_tipo_cadastro` e `amazonia_legal` (texto: `sim`, `não` ou `N/A`);
+- certificação e cadastro: `possui_certificacao_operacional` (lógico), `data_validade_cadastro` (data) e os endereços das portarias (`url_portaria_certificacao`, `url_portaria_cadastro`).
 
 ## Variáveis
 
@@ -66,78 +73,100 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (10 d
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `Id do Aeródromo` | `Id do Aeródromo` | texto | Sem descrição oficial. | — | todo |
-| `CIAD` | `CIAD` | texto | O CIAD (Código de Identificação do Aeródromo), que é definido pela Agência no caso dos aeródromos civis, é um código formado pela junção dos dois caracteres referentes à unidade da federação onde o aeródromo se localiza e um número sequencial de 4 dígitos (formato UF0000). | — | todo |
-| `Código OACI` | `Código OACI` | texto | Código de 4 letras utilizado internacionalmente para identificação de um aeródromo, conforme regras da Organização de Aviação Civil Internacional (OACI). No Brasil, são utilizados os códigos que iniciam com as letras SB, SD, SI, SJ, SN, SS e SW | — | todo |
-| `Id to Tipo de Uso` | `Id to Tipo de Uso` | texto | Sem descrição oficial. | valores nas amostras: `1`, `2` | todo |
-| `Tipo de Uso` | `Tipo de Uso` | texto | Sem descrição oficial. | valores nas amostras: `Privado`, `Público` | todo |
-| `Nome` | `Nome` | texto | Denominação do aeródromo | — | todo |
-| `Município` | `Município` | texto | Município onde se localiza o aeródromo, considerando as coordenadas de referência do mesmo. Município onde se localiza o aeródromo, considerando as coordenadas de referência do mesmo. Município onde se localiza o aeródromo, considerando as coordenadas de referência do mesmo. | — | todo |
-| `UF` | `UF` | texto | Unidade da federação do município onde se localiza o aeródromo. Unidade da federação do município onde se localiza o aeródromo. Unidade da federação do município onde se localiza o aeródromo. | — | todo |
-| `País` | `País` | texto | Sem descrição oficial. | — | todo |
-| `Município Servido` | `Município Servido` | texto | Sem descrição oficial. | — | todo |
-| `UF Servido` | `UF Servido` | texto | Sem descrição oficial. | — | todo |
-| `Latitude` | `Latitude` | texto | Latitude do ponto de referência do aeródromo. A coordenada geográfica é fornecida em graus, minutos e segundos, o sistema de referência é WGS-84 | — | todo |
-| `Longitude` | `Longitude` | texto | Longitude do ponto de referência do aeródromo. A coordenada geográfica é fornecida em graus, minutos e segundos, o sistema de referência é WGS-84 | — | todo |
-| `Altitude` | `Altitude` | texto | Altitude do ponto de referência mais elevado na área de pouso. Dado apresentado em metros. (campo `ELEVAÇÃO` da documentação) | — | todo |
-| `Operação Diurna` | `Operação Diurna` | texto | Sem descrição oficial. | valores nas amostras: `VFR`, `VFR / IFR` | todo |
-| `Operação Noturna` | `Operação Noturna` | texto | Sem descrição oficial. | valores nas amostras: `IFR`, `Sem Operação`, `VFR`, `VFR / IFR` | todo |
-| `Id da Pista 1` | `Id da Pista 1` | texto | Sem descrição oficial. | — | todo |
-| `Designação (Pista 1)` | `Designação (Pista 1)` | texto | Sem descrição oficial. | — | todo |
-| `Comprimento (Pista 1)` | `Comprimento (Pista 1)` | texto | Sem descrição oficial. | — | todo |
-| `Largura (Pista 1)` | `Largura (Pista 1)` | texto | Sem descrição oficial. | — | todo |
-| `Resistência (Pista 1)` | `Resistência (Pista 1)` | texto | Sem descrição oficial. | — | todo |
-| `Superfície (Pista 1)` | `Superfície (Pista 1)` | texto | Sem descrição oficial. | — | todo |
-| `Aeronave Crítica (Pista 1)` | `Aeronave Crítica (Pista 1)` | texto | Sem descrição oficial. | valores nas amostras: `2B`, `2C`, `3C`, `4C`, `4D`, `4E` | todo |
-| `Tipo Operação por Cabeceira (Pista 1)` | `Tipo Operação por Cabeceira (Pista 1)` | texto | Sem descrição oficial. | — | todo |
-| `Luzes de Eixo de Pista (Pista 1)` | `Luzes de Eixo de Pista (Pista 1)` | texto | Sem descrição oficial. | valores nas amostras: `0`, `1` | todo |
-| `Luzes de Borda de Pista (Pista 1)` | `Luzes de Borda de Pista (Pista 1)` | texto | Sem descrição oficial. | valores nas amostras: `0`, `1` | todo |
-| `Id da Pista 2` | `Id da Pista 2` | texto | Sem descrição oficial. | — | todo |
-| `Designação (Pista 2)` | `Designação (Pista 2)` | texto | Sem descrição oficial. | — | todo |
-| `Comprimento (Pista 2)` | `Comprimento (Pista 2)` | texto | Sem descrição oficial. | — | todo |
-| `Largura (Pista 2)` | `Largura (Pista 2)` | texto | Sem descrição oficial. | — | todo |
-| `Resistência (Pista 2)` | `Resistência (Pista 2)` | texto | Sem descrição oficial. | — | todo |
-| `Superfície (Pista 2)` | `Superfície (Pista 2)` | texto | Sem descrição oficial. | valores nas amostras: `Asfalto`, `Cascalho`, `Grama`, `Piçarra`, `Terra` | todo |
-| `Aeronave Crítica (Pista 2)` | `Aeronave Crítica (Pista 2)` | texto | Sem descrição oficial. | valores nas amostras: `3C`, `4C`, `4D`, `4E` | todo |
-| `Tipo Operação por Cabeceira (Pista 2)` | `Tipo Operação por Cabeceira (Pista 2)` | texto | Sem descrição oficial. | — | todo |
-| `Luzes de Eixo de Pista (Pista 2)` | `Luzes de Eixo de Pista (Pista 2)` | texto | Sem descrição oficial. | valores nas amostras: `0`, `1` | todo |
-| `Luzes de Borda de Pista (Pista 2)` | `Luzes de Borda de Pista (Pista 2)` | texto | Sem descrição oficial. | valores nas amostras: `0`, `1` | todo |
-| `Tipo de Cadastro` | `Tipo de Cadastro` | texto | Sem descrição oficial. | valores nas amostras: `Aeródromo Estrangeiro`, `Aeródromo em Terras Brasileiras`, `Aeródromo em Águas Brasileiras` | todo |
-| `Situação` | `Situação` | texto | Sem descrição oficial. | valores nas amostras: `Autorizado`, `Cadastrado`, `Interditado` | todo |
-| `Classe RBAC 153` | `Classe RBAC 153` | texto | Todo aeródromo civil público brasileiro é classificado pelo RBAC 153 com vistas a definir os requisitos do Regulamento que lhe são obrigatórios, baseados no processamento do número de passageiros e o tipo de voo que o aeródromo processa no ano corrente. (campo `CLASSIFICAÇÃO RBAC 153` da documentação) | valores nas amostras: `1`, `2`, `3`, `4` | todo |
-| `Perfil Operacional RBAC 153` | `Perfil Operacional RBAC 153` | texto | Sem descrição oficial. | valores nas amostras: `Outras Operações`, `RBAC 121`, `RBAC 135 Regular` | todo |
-| `Classe RBAC 107` | `Classe RBAC 107` | texto | Classificação definida pelo RBAC 107 para os aeródromos, de acordo com o tipo de serviço aéreo em operação e o número de passageiros processados. (campo `CLASSIFICAÇÃO RBAC 107` da documentação) | valores nas amostras: `AP-0`, `AP-1`, `AP-2`, `AP-3` | todo |
-| `Tipo de Operação Internacional (nomenclatura OACI)` | `Tipo de Operação Internacional (nomenclatura OACI)` | texto | Sem descrição oficial. | valores nas amostras: `Público Regular ou Charter (RS)`, `Público Táxi Aéreo e Aviação Geral (RNS)` | todo |
-| `Tipo de Operação Internacional (conforme AIP BRASIL)` | `Tipo de Operação Internacional (conforme AIP BRASIL)` | texto | Sem descrição oficial. | valores nas amostras: `INTL CARGA`, `INTL PAX`, `INTL PAX/CARGA`, `INTL PAX/CARGA.` | todo |
-| `Certificação Operacional` | `Certificação Operacional` | texto | Sem descrição oficial. | valores nas amostras: `não`, `sim` | todo |
-| `Portaria de Certificação` | `Portaria de Certificação` | texto | Sem descrição oficial. | — | todo |
-| `Validade do Cadastro` | `Validade do Cadastro` | texto | Sem descrição oficial. | — | todo |
-| `Portaria de Cadastro` | `Portaria de Cadastro` | texto | Sem descrição oficial. | — | todo |
-| `Restrição` | `Restrição` | texto | Sem descrição oficial. | — | todo |
-| `Referência Cautelar` | `Referência Cautelar` | texto | Sem descrição oficial. | — | todo |
-| `Amazônia Legal` | `Amazônia Legal` | texto | Sem descrição oficial. | valores nas amostras: `N/A`, `não`, `sim` | todo |
+| `codigo_aerodromo` | `Id do Aeródromo` | texto | Identificador numérico do aeródromo no cadastro da ANAC. | — | — |
+| `codigo_ciad` | `CIAD` | texto | CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`). | — | — |
+| `codigo_icao` | `Código OACI` | texto | Código OACI (ICAO) de quatro letras do aeródromo, usado internacionalmente. | — | — |
+| `codigo_tipo_uso` | `Id to Tipo de Uso` | texto | Código do tipo de uso do aeródromo: `1` para privado e `2` para público. | — | — |
+| `descricao_tipo_uso` | `Tipo de Uso` | texto | Tipo de uso do aeródromo (`Privado` ou `Público`). | — | — |
+| `nome_aerodromo` | `Nome` | texto | Denominação do aeródromo. | — | — |
+| `nome_municipio` | `Município` | texto | Município onde fica o aeródromo, pelas coordenadas do ponto de referência. Vazio nos aeródromos estrangeiros. | — | — |
+| `sigla_uf` | `UF` | texto | Sigla da unidade da federação do município do aeródromo. | — | — |
+| `nome_pais` | `País` | texto | País do aeródromo. | — | — |
+| `nome_municipio_servido` | `Município Servido` | texto | Município atendido pelo aeródromo, quando difere do município onde ele fica. | — | — |
+| `sigla_uf_servido` | `UF Servido` | texto | Sigla da UF do município atendido pelo aeródromo. | — | — |
+| `latitude_dms` | `Latitude` | texto | Latitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
+| `longitude_dms` | `Longitude` | texto | Longitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
+| `altitude` | `Altitude` | texto | Altitude do ponto mais elevado da área de pouso, em metros, com o sufixo ` m` (`5 m`); `m` sozinho quando a ANAC não informa. Fica como texto porque o motor ainda não lê número com sufixo de unidade. | — | — |
+| `regra_voo_diurna` | `Operação Diurna` | texto | Regra de voo da operação diurna (`VFR`, `VFR / IFR`). | — | — |
+| `regra_voo_noturna` | `Operação Noturna` | texto | Regra de voo da operação noturna (`VFR`, `IFR`, `VFR / IFR`) ou `Sem Operação`. | — | — |
+| `codigo_pista_1` | `Id da Pista 1` | texto | Identificador numérico da pista 1 no cadastro da ANAC. | — | — |
+| `designacao_pista_1` | `Designação (Pista 1)` | texto | Designação da pista 1 pelas cabeceiras (`10/28`). | — | — |
+| `comprimento_pista_1` | `Comprimento (Pista 1)` | texto | Comprimento da pista 1, em metros, com o sufixo ` m` (`1000 m`); `m` sozinho quando a pista não existe. Fica como texto porque o motor ainda não lê número com sufixo de unidade. | — | — |
+| `largura_pista_1` | `Largura (Pista 1)` | texto | Largura da pista 1, em metros, com o sufixo ` m` (`18 m`); `m` sozinho quando a pista não existe. Fica como texto pelo mesmo motivo do comprimento. | — | — |
+| `resistencia_pista_1` | `Resistência (Pista 1)` | texto | Resistência do pavimento da pista 1: o PCN (`8/F/C/Y/U`) ou a carga máxima com a pressão dos pneus (`5700 Kg /   0,50 MPa`), como a ANAC publica. | — | — |
+| `superficie_pista_1` | `Superfície (Pista 1)` | texto | Tipo de superfície da pista 1 (`Asfalto`, `Terra`, `Grama`...). | — | — |
+| `codigo_aeronave_critica_pista_1` | `Aeronave Crítica (Pista 1)` | texto | Código de referência da aeronave crítica da pista 1: número e letra do código OACI (`4C`). | — | — |
+| `operacao_por_cabeceira_pista_1` | `Tipo Operação por Cabeceira (Pista 1)` | texto | Tipo de operação de cada cabeceira da pista 1, no formato `10 - Visual; 28 - Visual`; `;` sozinho quando não há pista. | — | — |
+| `possui_luzes_eixo_pista_1` | `Luzes de Eixo de Pista (Pista 1)` | lógico | Indica se a pista 1 tem luzes de eixo. | — | — |
+| `possui_luzes_borda_pista_1` | `Luzes de Borda de Pista (Pista 1)` | lógico | Indica se a pista 1 tem luzes de borda. | — | — |
+| `codigo_pista_2` | `Id da Pista 2` | texto | Identificador numérico da pista 2 no cadastro da ANAC. | — | — |
+| `designacao_pista_2` | `Designação (Pista 2)` | texto | Designação da pista 2 pelas cabeceiras (`10/28`). | — | — |
+| `comprimento_pista_2` | `Comprimento (Pista 2)` | texto | Comprimento da pista 2, em metros, com o sufixo ` m` (`1000 m`); `m` sozinho quando a pista não existe. Fica como texto porque o motor ainda não lê número com sufixo de unidade. | — | — |
+| `largura_pista_2` | `Largura (Pista 2)` | texto | Largura da pista 2, em metros, com o sufixo ` m` (`18 m`); `m` sozinho quando a pista não existe. Fica como texto pelo mesmo motivo do comprimento. | — | — |
+| `resistencia_pista_2` | `Resistência (Pista 2)` | texto | Resistência do pavimento da pista 2: o PCN (`8/F/C/Y/U`) ou a carga máxima com a pressão dos pneus (`5700 Kg /   0,50 MPa`), como a ANAC publica. | — | — |
+| `superficie_pista_2` | `Superfície (Pista 2)` | texto | Tipo de superfície da pista 2 (`Asfalto`, `Terra`, `Grama`...). | — | — |
+| `codigo_aeronave_critica_pista_2` | `Aeronave Crítica (Pista 2)` | texto | Código de referência da aeronave crítica da pista 2: número e letra do código OACI (`4C`). | — | — |
+| `operacao_por_cabeceira_pista_2` | `Tipo Operação por Cabeceira (Pista 2)` | texto | Tipo de operação de cada cabeceira da pista 2, no formato `10 - Visual; 28 - Visual`; `;` sozinho quando não há pista. | — | — |
+| `possui_luzes_eixo_pista_2` | `Luzes de Eixo de Pista (Pista 2)` | lógico | Indica se a pista 2 tem luzes de eixo. | — | — |
+| `possui_luzes_borda_pista_2` | `Luzes de Borda de Pista (Pista 2)` | lógico | Indica se a pista 2 tem luzes de borda. | — | — |
+| `descricao_tipo_cadastro` | `Tipo de Cadastro` | texto | Tipo de cadastro do aeródromo: em terras brasileiras, em águas brasileiras ou estrangeiro. | — | — |
+| `situacao` | `Situação` | texto | Situação do aeródromo no cadastro da ANAC (`Cadastrado`, `Autorizado`, `Interditado`). | — | — |
+| `classe_rbac_153` | `Classe RBAC 153` | inteiro | Classe do aeródromo civil público no RBAC 153 (1 a 4), definida pelo movimento de passageiros e pelo tipo de voo. | — | — |
+| `perfil_operacional_rbac_153` | `Perfil Operacional RBAC 153` | texto | Perfil operacional do aeródromo no RBAC 153 (`RBAC 121`, `RBAC 135 Regular`, `Outras Operações`). | — | — |
+| `classe_rbac_107` | `Classe RBAC 107` | texto | Classificação do aeródromo no RBAC 107 (`AP-0` a `AP-3`), pelo tipo de serviço aéreo e pelo número de passageiros. | — | — |
+| `descricao_operacao_internacional_oaci` | `Tipo de Operação Internacional (nomenclatura OACI)` | texto | Tipo de operação internacional autorizada, na nomenclatura da OACI. | — | — |
+| `descricao_operacao_internacional_aip` | `Tipo de Operação Internacional (conforme AIP BRASIL)` | texto | Tipo de operação internacional conforme a AIP Brasil (`INTL PAX/CARGA`), às vezes com uma observação livre. | — | — |
+| `possui_certificacao_operacional` | `Certificação Operacional` | lógico | Indica se o aeródromo tem certificação operacional. | — | — |
+| `url_portaria_certificacao` | `Portaria de Certificação` | texto | Endereço (URL) da portaria de certificação operacional no Pergamum. | — | — |
+| `data_validade_cadastro` | `Validade do Cadastro` | data | Data de validade do cadastro do aeródromo; `31/12/9999` quando não vence. | — | — |
+| `url_portaria_cadastro` | `Portaria de Cadastro` | texto | Endereço (URL) da portaria de cadastro no Pergamum. Alguns endereços vêm repetidos ou incompletos, como a fonte os publica. | — | — |
+| `descricao_restricao` | `Restrição` | texto | Texto da restrição operacional vigente no aeródromo; sem valor quando não há. | — | — |
+| `url_referencia_cautelar` | `Referência Cautelar` | texto | Endereço (URL) do documento da medida cautelar no Pergamum. Alguns endereços vêm sem o número do documento. | — | — |
+| `amazonia_legal` | `Amazônia Legal` | texto | Indica se o aeródromo fica na Amazônia Legal: `sim`, `não` ou `N/A` (não se aplica, nos aeródromos estrangeiros). | — | — |
 ## No lake
 
-- Dataset `anac/aero-caracteristicas`, sem partições; um Parquet por arquivo de origem (1 na amostra).
-- O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e lê todas as colunas como texto, exceto onde o JSON traz números.
-- Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.
+- Dataset `anac/aero-caracteristicas`, sem partições; um Parquet por arquivo de origem.
+- O conversor lê o CSV publicado e aplica o contrato de colunas: renomeia os cabeçalhos da fonte, converte cada coluna para o tipo declarado e falha se aparecer uma coluna que o contrato não prevê.
+- Os tipos vêm do contrato: `data_validade_cadastro` vira `date` (lida como dia/mês/ano); os indicadores de luzes das pistas (`1`/`0`) e `possui_certificacao_operacional` (`sim`/`não`) viram `bool`; `classe_rbac_153` vira inteiro; códigos, identificadores e descrições ficam `string`.
+
+O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes das colunas mudaram em relação ao lake anterior (por exemplo, `Id do Aeródromo` virou `codigo_aerodromo`, `Latitude` virou `latitude_dms`, `Comprimento (Pista 1)` virou `comprimento_pista_1`, `Luzes de Eixo de Pista (Pista 1)` virou `possui_luzes_eixo_pista_1` e `Certificação Operacional` virou `possui_certificacao_operacional`). O mapa completo de renomeações está no CHANGELOG do fetcher. Quem lê o lake antigo precisa reconstruir a fonte do zero: reconverter por cima dos arquivos antigos não basta.
 
 ## Cuidados de uso
 
-- **Texto.** Coordenadas, altitude, comprimentos e datas chegam como texto, em formatos mistos (por exemplo, coordenadas decimais com vírgula).
+- **Tipos reais.** Datas, indicadores de luzes, certificação e a classe RBAC 153 chegam tipados; não é preciso converter nem comparar com `'1'` ou `'sim'`. Os códigos (`codigo_aerodromo`, `codigo_pista_1`) continuam texto.
+- **Coordenadas em graus, minutos e segundos.** `latitude_dms` e `longitude_dms` guardam a coordenada como a ANAC publica (`23°29'06,0"S`), em texto, porque o motor ainda não lê coordenadas nesse formato. Este dataset não traz coordenadas em graus decimais; `aero-lista-publicos` e `aero-lista-privados` trazem as duas formas.
+- **Medidas com sufixo de unidade.** `altitude`, `comprimento_pista_N` e `largura_pista_N` ficam em texto, com o sufixo ` m` (`5 m`), e valem `m` sozinho quando a ANAC não informa o valor ou a pista não existe. O motor ainda não lê número com sufixo de unidade; para usar como número, retire o sufixo (veja o exemplo).
+- **Validade sem vencimento.** `data_validade_cadastro` vale `9999-12-31` nos cadastros que não vencem.
 - **Cadastro vigente.** O arquivo é a fotografia atual do cadastro; o lake guarda só a conversão mais recente.
 - **Documentação desatualizada.** A página de metadados da ANAC descreve 38 campos de uma versão anterior (por exemplo `CÓDIGO POSTAL`, `FAROL DE AERÓDROMO`), e a maior parte das 50 colunas do arquivo atual não consta nela.
 
 ## Exemplos
 
-Contagem de linhas e de valores distintos de `Id do Aeródromo`:
+Aeródromos e aeródromos com certificação operacional por UF, aproveitando a coluna lógica:
 
 ```python
 import duckdb
 
 duckdb.sql("""
-    SELECT count(*) AS linhas, count(DISTINCT "Id do Aeródromo") AS distintos
-    FROM read_parquet('lake/anac/aero-caracteristicas/*.parquet', union_by_name = true)
+    SELECT sigla_uf,
+           count(*) AS aerodromos,
+           count(*) FILTER (WHERE possui_certificacao_operacional) AS certificados
+    FROM read_parquet('lake/anac/aero-caracteristicas/*.parquet')
+    GROUP BY ALL ORDER BY aerodromos DESC LIMIT 10
+""").show()
+```
+
+Comprimento da pista 1 como número, retirando o sufixo ` m`, nos aeródromos com luzes de eixo:
+
+```python
+import duckdb
+
+duckdb.sql("""
+    SELECT codigo_ciad,
+           TRY_CAST(replace(comprimento_pista_1, ' m', '') AS DOUBLE) AS comprimento_pista_1_m
+    FROM read_parquet('lake/anac/aero-caracteristicas/*.parquet')
+    WHERE possui_luzes_eixo_pista_1
+    ORDER BY comprimento_pista_1_m DESC NULLS LAST LIMIT 10
 """).show()
 ```
 

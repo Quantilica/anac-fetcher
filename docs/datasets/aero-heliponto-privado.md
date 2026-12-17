@@ -12,10 +12,10 @@ dataset:
   unidade: "um heliponto privado"
   granularidade: {espacial: "Brasil (aeródromo)", temporal: "cadastro vigente (sem série)"}
   formato_bruto: "CSV (e JSON e XLS) `Helipontos`, separador ponto e vírgula, com a primeira linha \"Criado em: AAAA-MM-DD\""
-  lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 27}
+  lake: {estado: convertido, particoes: [], chave: [codigo_ciad], colunas: 27}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-12-09
+  revisado_em: '2026-12-17'
   versao_fetcher: 0.12.1
 ---
 
@@ -42,12 +42,12 @@ Helipontos privados cadastrados, com localização, rampa, formato e dimensões 
 | Formato bruto | CSV (e JSON e XLS) `Helipontos`, separador ponto e vírgula, com a primeira linha "Criado em: AAAA-MM-DD" |
 | Estado no lake | convertido |
 | Partições | — |
-| Chave | `CIAD` |
+| Chave | `codigo_ciad` |
 | Colunas | 27 |
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-12-09 |
+| Revisado em | 2026-12-17 |
 | Versão do fetcher | 0.12.1 |
 
 ## Origem e coleta
@@ -57,7 +57,14 @@ Helipontos privados cadastrados, com localização, rampa, formato e dimensões 
 
 ## Conteúdo
 
-- Conversão de 2026-12-09 com o fetcher 0.12.1: 1.629 linhas em 1 arquivo Parquet. O arquivo é a fotografia vigente do cadastro, sem série.
+Cada linha é um heliponto privado do cadastro vigente. Na conversão de 2026-12-09 eram 1.629 linhas, com as 27 colunas do arquivo. Os grupos de colunas são:
+
+- identificação e localização: `codigo_icao`, `codigo_ciad`, `nome_aerodromo`, `nome_municipio`, `nome_uf` (nome por extenso) e `tipo_area_pouso`, todos texto;
+- coordenadas: `latitude` e `longitude` (float64, graus decimais) e `latitude_dms` e `longitude_dms` (texto, graus, minutos e segundos);
+- altitude e resistência: `altitude_m` (metros) e `resistencia_t` (toneladas), ambas float64;
+- operação e área de pouso: `regra_voo_diurna`, `regra_voo_noturna`, `rampa_aproximacao`, `formato_area_pouso`, `dimensoes` (texto, com sufixo ` m`) e `superficie`;
+- sinalização: `possui_luzes_aproximacao`, `possui_luzes_tlof`, `possui_indicador_visual_rampa`, `possui_luzes_fato`, `possui_luzes_obstaculo` e `possui_luzes_ponto_visada` (lógico);
+- registro: `numero_portaria_registro`, `url_portaria` e `descricao_tipo_uso` (texto). O arquivo é a fotografia vigente do cadastro, sem série.
 
 ## Variáveis
 
@@ -65,56 +72,62 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (17 d
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `Código OACI` | `Código OACI` | texto | Código de 4 letras utilizado internacionalmente para identificação de um aeródromo, conforme regras da Organização de Aviação Civil Internacional (OACI). No Brasil, são utilizados os códigos que iniciam com as letras SB, SD, SI, SJ, SN, SS e SW. | — | todo |
-| `CIAD` | `CIAD` | texto | O Código de Identificação do Aeródromo se trata de um identificador único de aeródromos civis, e é formado pela junção de dois caracteres e quatro dígitos, sendo que os caracteres são referentes à unidade da federação onde o aeródromo se localiza e os dígitos são atribuídos de forma sequencial (formato UF0000). | — | todo |
-| `Nome` | `Nome` | texto | Denominação do aeródromo. | — | todo |
-| `Município` | `Município` | texto | Município onde se localiza o aeródromo, considerando as coordenadas de referência do mesmo. | — | todo |
-| `UF` | `UF` | texto | Unidade da federação do município onde se localiza o aeródromo. | — | todo |
-| `Tipo` | `Tipo` | texto | O tipo de área de pouso e decolagem de helicópteros indica se está no nível do solo ou elevada. Área elevada significa que permite o trânsito de pessoas abaixo de sua estrutura ou no entorno imediatamente subjacente à projeção de sua estrutura sobre o solo. | — | todo |
-| `LATGEOPOINT` | `LATGEOPOINT` | texto | Sem descrição oficial. | — | todo |
-| `LONGEOPOINT` | `LONGEOPOINT` | texto | Sem descrição oficial. | — | todo |
-| `Latitude` | `Latitude` | texto | Latitude do ponto de referência do aeródromo. A coordenada geográfica é fornecida em graus, minutos e segundos, o sistema de referência é WGS-84. | — | todo |
-| `Longitude` | `Longitude` | texto | Longitude do ponto de referência do aeródromo. A coordenada geográfica é fornecida em graus, minutos e segundos, o sistema de referência é WGS-84. | — | todo |
-| `Altitude` | `Altitude` | texto | Altitude do ponto de referência mais elevado na área de pouso, em metros. | — | todo |
-| `Operação Diurna` | `Operação Diurna` | texto | Tipo de operação do período diurno para o qual o aeródromo está habilitado, considerando as regras de voo (VFR – Visual, IFR – Instrumento). | — | todo |
-| `Operação Noturna` | `Operação Noturna` | texto | Tipo de operação do período noturno para o qual o aeródromo está habilitado, considerando as regras de voo (VFR – Visual, IFR – Instrumento). | — | todo |
-| `Rampa de Aproximação` | `Rampa de Aproximação` | texto | Identificação da orientação para pouso e decolagem na área de pouso exclusiva de helicópteros, que é definida conforme orientação magnética da superfície de aproximação, representada por número de dois dígitos, sendo o número inteiro mais próximo de um décimo do azimute magnético. | — | todo |
-| `Formato da Área de Pouso` | `Formato da Área de Pouso` | texto | Forma geométrica que representa a área de aproximação final e decolagem de helicópteros (área de pouso). | — | todo |
-| `Dimensões` | `Dimensões` | texto | Comprimento e largura da área de aproximação final e decolagem de helicópteros. Deve ser o diâmetro inscrito na área, caso o formato do heliponto seja circular, ou um polígono irregular. | — | todo |
-| `Resistência do Pavimento` | `Resistência do Pavimento` | texto | Sem descrição oficial. | — | todo |
-| `Superfície` | `Superfície` | texto | Tipo de material da superfície do pavimento da área de pouso e decolagem de helicópteros. | — | todo |
-| `Portaria de Registro` | `Portaria de Registro` | texto | Número e ano da última Portaria de cadastro do aeródromo dentro da validade, ou seja, o ato que dá regularidade cadastral à infraestrutura. A Portaria é indicada no formato PAxxxx-yyyy, onde PA representa Portaria ANAC, xxxx é o ano de publicação e yyyy é o número da Portaria. | — | todo |
-| `Link Portaria` | `Link Portaria` | texto | Link para acesso direto ao arquivo .pdf da portaria de cadastro do aeródromo. Helidecks | — | todo |
-| `Luzes de Aproximação` | `Luzes de Aproximação` | texto | Sem descrição oficial. | — | todo |
-| `Luzes de Área de Toque e Elevação Inicial (TLOF)` | `Luzes de Área de Toque e Elevação Inicial (TLOF)` | texto | Sem descrição oficial. | — | todo |
-| `Indicador Visual de Rampa de Aproximação` | `Indicador Visual de Rampa de Aproximação` | texto | Sem descrição oficial. | — | todo |
-| `Luzes Indicadoras de Área de Aproximação Final de Decolagem (FATO)` | `Luzes Indicadoras de Área de Aproximação Final de Decolagem (FATO)` | texto | Sem descrição oficial. | — | todo |
-| `Luzes de Obstáculo` | `Luzes de Obstáculo` | texto | Sem descrição oficial. | — | todo |
-| `Luzes de Ponto de Visada de Heliponto` | `Luzes de Ponto de Visada de Heliponto` | texto | Sem descrição oficial. | — | todo |
-| `TIPO_USO` | `TIPO_USO` | texto | Sem descrição oficial. | — | todo |
+| `codigo_icao` | `Código OACI` | texto | Código OACI (ICAO) de quatro letras do aeródromo, usado internacionalmente. | — | — |
+| `codigo_ciad` | `CIAD` | texto | CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`). | — | — |
+| `nome_aerodromo` | `Nome` | texto | Denominação do heliponto. | — | — |
+| `nome_municipio` | `Município` | texto | Município do heliponto, pelas coordenadas do ponto de referência. | — | — |
+| `nome_uf` | `UF` | texto | Nome (por extenso) da unidade da federação do heliponto. | — | — |
+| `tipo_area_pouso` | `Tipo` | texto | Tipo da área de pouso e decolagem: `No solo` ou `Elevado` (estrutura que permite passagem de pessoas por baixo). | — | — |
+| `latitude` | `LATGEOPOINT` | número | Latitude do ponto de referência do heliponto, em graus decimais. | graus | — |
+| `longitude` | `LONGEOPOINT` | número | Longitude do ponto de referência do heliponto, em graus decimais. | graus | — |
+| `latitude_dms` | `Latitude (graus, minutos e segundos)` | texto | Latitude do ponto de referência do heliponto. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
+| `longitude_dms` | `Longitude (graus, minutos e segundos)` | texto | Longitude do ponto de referência do heliponto. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
+| `altitude_m` | `Altitude` | número | Altitude do ponto de referência mais elevado da área de pouso, em metros. | m | — |
+| `regra_voo_diurna` | `Operação Diurna` | texto | Regra de voo da operação diurna (`VFR`, `IFR / VFR`) ou `Sem Operação`. | — | — |
+| `regra_voo_noturna` | `Operação Noturna` | texto | Regra de voo da operação noturna (`VFR`, `IFR`) ou `Sem Operação`. | — | — |
+| `rampa_aproximacao` | `Rampa de Aproximação` | texto | Orientação da rampa de aproximação para pouso e decolagem: número de dois dígitos (décimo do azimute magnético); alguns registros trazem mais de uma rampa ou texto livre. | — | — |
+| `formato_area_pouso` | `Formato da Área de Pouso` | texto | Forma da área de aproximação final e decolagem (`Quadrado`, `Circular`, `Retangular`). | — | — |
+| `dimensoes` | `Dimensões` | texto | Dimensões da área de aproximação final e decolagem, em metros, com o sufixo ` m` (`21 m`, `19,5 m`). Fica como texto porque o motor ainda não lê número com sufixo de unidade. | — | — |
+| `resistencia_t` | `Resistência do Pavimento` | número | Resistência do pavimento da área de pouso, pelo peso máximo permitido do helicóptero, em toneladas. | t | — |
+| `superficie` | `Superfície` | texto | Material da superfície do pavimento da área de pouso (`Concreto`, `Grama`, `Metálico`...). | — | — |
+| `numero_portaria_registro` | `Portaria de Registro` | texto | Número da última portaria de cadastro do heliponto dentro da validade. | — | — |
+| `url_portaria` | `Link Portaria` | texto | Endereço (URL) do documento no sistema Pergamum da ANAC. | — | — |
+| `possui_luzes_aproximacao` | `Luzes de Aproximação` | lógico | Indica se o heliponto tem luzes de aproximação. | — | — |
+| `possui_luzes_tlof` | `Luzes de Área de Toque e Elevação Inicial (TLOF)` / `Luzes_de_Area_de_Toque_Elevacao_Inicial_TLOF` | lógico | Indica se o heliponto tem luzes da área de toque e elevação inicial (TLOF). | — | — |
+| `possui_indicador_visual_rampa` | `Indicador Visual de Rampa de Aproximação` | lógico | Indica se o heliponto tem indicador visual da rampa de aproximação. | — | — |
+| `possui_luzes_fato` | `Luzes Indicadoras de Área de Aproximação Final de Decolagem (FATO)` | lógico | Indica se o heliponto tem luzes indicadoras da área de aproximação final e decolagem (FATO). | — | — |
+| `possui_luzes_obstaculo` | `Luzes de Obstáculo` | lógico | Indica se o heliponto tem luzes de obstáculo. | — | — |
+| `possui_luzes_ponto_visada` | `Luzes de Ponto de Visada de Heliponto` | lógico | Indica se o heliponto tem luzes de ponto de visada. | — | — |
+| `descricao_tipo_uso` | `TIPO_USO` | texto | Tipo de uso do heliponto (`Privado`). | — | — |
 
 ## No lake
 
-- Dataset `anac/aero-heliponto-privado`, sem partições. Estado: **convertido**, com as 27 colunas do arquivo e `CIAD` como chave (um por linha).
-- O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e lê todas as colunas como texto, exceto onde o JSON traz números.
-- Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.
+- Dataset `anac/aero-heliponto-privado`, sem partições. Estado: **convertido**, com as 27 colunas do arquivo e `codigo_ciad` como chave (um por linha).
+- O conversor lê o CSV publicado e aplica o contrato de colunas: renomeia os cabeçalhos da fonte, converte cada coluna para o tipo declarado e falha se aparecer uma coluna que o contrato não prevê. A primeira linha do CSV (`Criado em: AAAA-MM-DD`) é descartada antes do cabeçalho.
+- Os tipos vêm do contrato: `latitude`, `longitude`, `altitude_m` e `resistencia_t` viram float64; os seis indicadores de sinalização (`Sim`/`Não`) viram `bool`; códigos, descrições, `dimensoes` e `rampa_aproximacao` ficam `string`.
+
+O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes das colunas mudaram em relação ao lake anterior (por exemplo, `LATGEOPOINT` virou `latitude`, `Latitude` virou `latitude_dms`, `Altitude` virou `altitude_m`, `Luzes de Aproximação` virou `possui_luzes_aproximacao` e `UF` virou `nome_uf`). O mapa completo de renomeações está no CHANGELOG do fetcher. Quem lê o lake antigo precisa reconstruir a fonte do zero: reconverter por cima dos arquivos antigos não basta.
 
 ## Cuidados de uso
 
-- **Texto.** Coordenadas, altitude, comprimentos e datas chegam como texto, em formatos mistos (por exemplo, coordenadas decimais com vírgula).
+- **Tipos reais.** Coordenadas decimais, altitude e resistência são float64 e as luzes são `bool`; não é preciso converter texto.
+- **Coordenadas em dois formatos.** `latitude` e `longitude` são float64, em graus decimais, e servem para mapas e distâncias. `latitude_dms` e `longitude_dms` guardam a coordenada em graus, minutos e segundos como a ANAC publica (`23°29'06,0"S`), em texto, porque o motor ainda não lê coordenadas nesse formato.
+- **Medidas com sufixo de unidade.** `dimensoes` fica em texto, com o sufixo ` m` (`21 m`, `19,5 m`), porque o motor ainda não lê número com sufixo de unidade. `rampa_aproximacao` também é texto: alguns registros trazem mais de uma rampa ou texto livre.
 - **Cadastro vigente.** O arquivo é a fotografia atual do cadastro; o lake guarda só a conversão mais recente.
 - **Linha de data.** A primeira linha do CSV (`Criado em: AAAA-MM-DD`) é descartada na leitura; o cabeçalho real é a segunda.
 - **Versões anteriores.** Antes da versão 0.11.0 o conversor não reconhecia essa linha e gravava o arquivo com uma única coluna; a partir dela, a conversão traz as 27 colunas e regrava o arquivo antigo.
 
 ## Exemplos
 
-Contagem de helipontos por UF:
+Helipontos por UF, com a quantidade que tem luzes de área de toque (TLOF), aproveitando a coluna lógica:
 
 ```python
 import duckdb
 
 duckdb.sql("""
-    SELECT UF, count(*) AS helipontos
+    SELECT nome_uf,
+           count(*) AS helipontos,
+           count(*) FILTER (WHERE possui_luzes_tlof) AS com_luzes_tlof
     FROM read_parquet('lake/anac/aero-heliponto-privado/*.parquet')
     GROUP BY ALL ORDER BY helipontos DESC
 """).show()

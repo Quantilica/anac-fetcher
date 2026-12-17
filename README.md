@@ -222,6 +222,16 @@ for entry in list_datasets(group="vra"):
     print(entry["id"], entry["url"])
 ```
 
+## Contrato de colunas do lake
+
+O Parquet do lake é **tipado** e tem nomes descritivos em português (`ICAO Empresa Aérea` → `codigo_icao_empresa`; `Partida Real` → `data_hora_partida_real`; `NR_PMD` → `peso_maximo_decolagem_kg`). Cada dataset tem um contrato de colunas, o arquivo `contratos/<dataset_id>.columns.toml` empacotado com o fetcher e lido por `anac_fetcher.lake.contrato(dataset_id)`. Ele é a fonte única de nomes e tipos: diz o nome da coluna no lake, o nome na fonte de cada era, o tipo, a descrição e a unidade que alimentam a documentação. O rodapé do Parquet registra `quantilica.schema_version`, `quantilica.contract.version` e a contagem de valores que viraram nulo por falha de conversão (`quantilica.cast_nulls`).
+
+- Datas viram `date`, instantes viram `timestamp` (horário de Brasília sem fuso, ou UTC onde a fonte traz o fuso), horas viram `time`, contagens viram inteiro, medidas viram `float64`, tarifas viram `decimal(12,2)` e códigos e identificadores ficam como texto.
+- Uma coluna da fonte que o contrato não declara **faz a conversão do arquivo falhar**, com o nome da coluna na mensagem: declare-a no contrato (e suba `contract_version`) antes de reconverter.
+- Um valor que não converte para o tipo derruba o arquivo quando passa de 0,1% das linhas; abaixo disso vira nulo e é contado no rodapé.
+- Mudar o contrato (versão ou conteúdo) faz o próximo `convert` reconverter os arquivos, sem `--force`.
+- O que o motor ainda não lê fica como texto, com a nota na descrição da coluna: coordenadas em graus, minutos e segundos, números com sufixo de unidade (`18 m`), datas `ddmmaaaa` do RAB e datas com ponto final (`2019-02-01 00:00:00.`).
+
 ## Desenvolvimento
 
 ```bash

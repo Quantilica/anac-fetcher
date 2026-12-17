@@ -1,88 +1,88 @@
 {
   "fonte": "anac",
   "dataset": "drones",
-  "gerado_em": "2026-12-14T22:16:07+00:00",
+  "gerado_em": "2026-12-17T19:54:20+00:00",
   "particoes": [
     "ano",
     "mes"
   ],
   "colunas": [
     {
-      "nome": "CODIGO_AERONAVE",
+      "nome": "codigo_aeronave",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2022-08",
       "periodo_fim": "2026-11"
     },
     {
-      "nome": "DATA_VALIDADE",
+      "nome": "data_validade",
       "tipos": [
-        "large_string"
+        "date32[day]"
       ],
       "periodo_inicio": "2022-08",
       "periodo_fim": "2026-11"
     },
     {
-      "nome": "OPERADOR",
+      "nome": "nome_operador",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2022-08",
       "periodo_fim": "2026-11"
     },
     {
-      "nome": "CPF_CNPJ",
+      "nome": "cpf_cnpj_operador",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2022-08",
       "periodo_fim": "2026-11"
     },
     {
-      "nome": "TIPO_USO",
+      "nome": "descricao_tipo_uso",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2022-08",
       "periodo_fim": "2026-11"
     },
     {
-      "nome": "FABRICANTE",
+      "nome": "nome_fabricante",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2022-08",
       "periodo_fim": "2026-11"
     },
     {
-      "nome": "MODELO",
+      "nome": "modelo_aeronave",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2022-08",
       "periodo_fim": "2026-11"
     },
     {
-      "nome": "NUMERO_SERIE",
+      "nome": "numero_serie",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2022-08",
       "periodo_fim": "2026-11"
     },
     {
-      "nome": "PESO_MAXIMO_DECOLAGEM_KG",
+      "nome": "peso_maximo_decolagem_kg",
       "tipos": [
-        "large_string"
+        "double"
       ],
       "periodo_inicio": "2022-08",
       "periodo_fim": "2026-11"
     },
     {
-      "nome": "RAMO_ATIVIDADE",
+      "nome": "descricao_ramo_atividade",
       "tipos": [
-        "large_string"
+        "string"
       ],
       "periodo_inicio": "2022-08",
       "periodo_fim": "2026-11"

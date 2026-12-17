@@ -12,10 +12,10 @@ dataset:
   unidade: "um helideck"
   granularidade: {espacial: "Brasil (aeródromo)", temporal: "cadastro vigente (sem série)"}
   formato_bruto: "CSV (e JSON e XLS) `Helidecks`, separador ponto e vírgula"
-  lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 9}
+  lake: {estado: convertido, particoes: [], chave: [codigo_ciad], colunas: 9}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: '2026-12-14'
+  revisado_em: '2026-12-17'
   versao_fetcher: 0.12.6
 ---
 
@@ -42,12 +42,12 @@ Helidecks cadastrados, com código OACI, CIAD, altitude, resistência, maior hel
 | Formato bruto | CSV (e JSON e XLS) `Helidecks`, separador ponto e vírgula |
 | Estado no lake | convertido |
 | Partições | — |
-| Chave | `CIAD` |
+| Chave | `codigo_ciad` |
 | Colunas | 9 |
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-12-14 |
+| Revisado em | 2026-12-17 |
 | Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
@@ -57,7 +57,7 @@ Helidecks cadastrados, com código OACI, CIAD, altitude, resistência, maior hel
 
 ## Conteúdo
 
-- Amostra local de 208 linhas em 1 arquivo(s) Parquet, convertida em 2026-11-15 com o fetcher 0.9.0; a amostra não cobre toda a série publicada.
+Cada linha é um helideck cadastrado. A amostra de 2026-11-15 tinha 208 linhas. As 9 colunas são: `codigo_icao`, `codigo_ciad`, `nome_aerodromo`, `numero_portaria_registro` e `url_portaria` (texto); `altitude_m` (metros), `resistencia_t` (toneladas) e `comprimento_maior_helicoptero_m` (metros), todas float64; e `data_validade_cadastro` (data).
 
 ## Variáveis
 
@@ -65,36 +65,42 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (9 de
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `CÓDIGO OACI` | `CÓDIGO OACI` | texto | Código de 4 letras utilizado internacionalmente para identificação de um aeródromo, conforme regras da Organização de Aviação Civil Internacional (OACI). No Brasil, são utilizados os códigos que iniciam com as letras SB, SD, SI, SJ, SN, SS e SW. | — | todo |
-| `CIAD` | `CIAD` | texto | O Código de Identificação do Aeródromo se trata de um identificador único de aeródromos civis, e é formado pela junção de dois caracteres e quatro dígitos, sendo que os caracteres são referentes à unidade da federação onde o aeródromo se localiza e os dígitos são atribuídos de forma sequencial (formato UF0000). | — | todo |
-| `NOME` | `NOME` | texto | Denominação do aeródromo. | — | todo |
-| `ALTITUDE` | `ALTITUDE` | texto | Altitude do ponto de referência mais elevado na área de pouso, em metros. | — | todo |
-| `RESISTÊNCIA` | `RESISTÊNCIA` | texto | Capacidade de suporte da superfície e estrutura do helideck, que é referência para que um piloto ou operador defina se o heliponto é adequado para a operação de seu helicóptero. É notificada pelo peso máximo permitido do helicóptero, em toneladas. | — | todo |
-| `COMPRIMENTO DO MAIOR HELICÓPTERO A OPERAR` | `COMPRIMENTO DO MAIOR HELICÓPTERO A OPERAR` | texto | Maior dimensão do maior helicóptero cuja operação é prevista no helideck. Dado apresentado em metros. | — | todo |
-| `VALIDADE DO CADASTRO` | `VALIDADE DO CADASTRO` | texto | Data de validade do cadastro do helideck, que pode ser renovada mediante requerimento prévio, desde que estejam mantidas as condições técnicas para as quais o aeródromo foi aberto ao tráfego aéreo. | — | todo |
-| `PORTARIA DE REGISTRO` | `PORTARIA DE REGISTRO` | texto | Número e ano da última Portaria de cadastro do aeródromo dentro da validade, ou seja, o ato que dá regularidade cadastral à infraestrutura. A Portaria é indicada no formato PAxxxx-yyyy, onde PA representa Portaria ANAC, xxxx é o ano de publicação e yyyy é o número da Portaria. | — | todo |
-| `LINK PORTARIA` | `LINK PORTARIA` | texto | Link para acesso direto ao arquivo .pdf da portaria de cadastro do aeródromo. Helidecks | — | todo |
+| `codigo_icao` | `CÓDIGO OACI` | texto | Código OACI (ICAO) de quatro letras do aeródromo, usado internacionalmente. Os helidecks (plataformas marítimas) têm códigos iniciados por `9`. | — | — |
+| `codigo_ciad` | `CIAD` | texto | CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`). | — | — |
+| `nome_aerodromo` | `NOME` | texto | Denominação do helideck (plataforma ou unidade marítima). | — | — |
+| `altitude_m` | `ALTITUDE` | número | Altitude do ponto de referência mais elevado da área de pouso, em metros. | m | — |
+| `resistencia_t` | `RESISTÊNCIA` | número | Capacidade de suporte do helideck, notificada pelo peso máximo permitido do helicóptero, em toneladas. | t | — |
+| `comprimento_maior_helicoptero_m` | `COMPRIMENTO DO MAIOR HELICÓPTERO A OPERAR` | número | Maior dimensão do maior helicóptero cuja operação é prevista no helideck, em metros. | m | — |
+| `data_validade_cadastro` | `VALIDADE DO CADASTRO` | data | Data de validade do cadastro do helideck; sem valor quando a ANAC publica o texto `null`. | — | — |
+| `numero_portaria_registro` | `PORTARIA DE REGISTRO` | texto | Número da última portaria de cadastro do helideck dentro da validade (`PA2024-13.947`); sem valor quando a ANAC publica o texto `null`. | — | — |
+| `url_portaria` | `LINK PORTARIA` | texto | Endereço (URL) do documento no sistema Pergamum da ANAC. Sem valor quando a ANAC publica o texto `null`. | — | — |
 ## No lake
 
-- Dataset `anac/aero-helideck`, sem partições; um Parquet por arquivo de origem (1 na amostra).
-- O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e lê todas as colunas como texto, exceto onde o JSON traz números.
-- Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.
+- Dataset `anac/aero-helideck`, sem partições; um Parquet por arquivo de origem.
+- O conversor lê o CSV publicado e aplica o contrato de colunas: renomeia os cabeçalhos da fonte, converte cada coluna para o tipo declarado e falha se aparecer uma coluna que o contrato não prevê.
+- Os tipos vêm do contrato: `altitude_m`, `resistencia_t` e `comprimento_maior_helicoptero_m` viram float64 (a fonte usa vírgula como separador decimal); `data_validade_cadastro` vira `date` (dia/mês/ano); códigos, nome e portaria ficam `string`.
+
+O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes das colunas mudaram em relação ao lake anterior (por exemplo, `CÓDIGO OACI` virou `codigo_icao`, `ALTITUDE` virou `altitude_m`, `RESISTÊNCIA` virou `resistencia_t`, `COMPRIMENTO DO MAIOR HELICÓPTERO A OPERAR` virou `comprimento_maior_helicoptero_m` e `VALIDADE DO CADASTRO` virou `data_validade_cadastro`). O mapa completo de renomeações está no CHANGELOG do fetcher. Quem lê o lake antigo precisa reconstruir a fonte do zero: reconverter por cima dos arquivos antigos não basta.
 
 ## Cuidados de uso
 
-- **Texto.** Coordenadas, altitude, comprimentos e datas chegam como texto, em formatos mistos (por exemplo, coordenadas decimais com vírgula).
+- **Números e datas tipados.** Altitude, resistência e comprimento chegam como float64 e a validade como `date`; é possível filtrar e ordenar sem converter. O sufixo da unidade fica no nome da coluna (`_m` para metros, `_t` para toneladas).
+- **Cadastros vencidos.** `data_validade_cadastro` permite achar helidecks com o cadastro vencido; datas passadas não indicam, por si só, que o helideck deixou de operar.
 - **Cadastro vigente.** O arquivo é a fotografia atual do cadastro; o lake guarda só a conversão mais recente.
 
 ## Exemplos
 
-Contagem de linhas e de valores distintos de `CÓDIGO OACI`:
+Helidecks com cadastro vencido, do maior para o menor helicóptero que podem receber:
 
 ```python
 import duckdb
 
 duckdb.sql("""
-    SELECT count(*) AS linhas, count(DISTINCT "CÓDIGO OACI") AS distintos
-    FROM read_parquet('lake/anac/aero-helideck/*.parquet', union_by_name = true)
+    SELECT codigo_ciad, nome_aerodromo, data_validade_cadastro,
+           comprimento_maior_helicoptero_m
+    FROM read_parquet('lake/anac/aero-helideck/*.parquet')
+    WHERE data_validade_cadastro < current_date
+    ORDER BY comprimento_maior_helicoptero_m DESC NULLS LAST
 """).show()
 ```
 

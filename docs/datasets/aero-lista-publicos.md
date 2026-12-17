@@ -12,10 +12,10 @@ dataset:
   unidade: "um registro do cadastro de aeródromos vigente"
   granularidade: {espacial: "Brasil (aeródromo)", temporal: "cadastro vigente (sem série)"}
   formato_bruto: "CSV (e JSON e XLS) `AerodromosPublicos`, separador ponto e vírgula"
-  lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 18}
+  lake: {estado: convertido, particoes: [], chave: [codigo_ciad], colunas: 18}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: '2026-12-14'
+  revisado_em: '2026-12-17'
   versao_fetcher: 0.12.6
 ---
 
@@ -42,12 +42,12 @@ Lista de aeródromos públicos registrados na ANAC, com código OACI, CIAD, loca
 | Formato bruto | CSV (e JSON e XLS) `AerodromosPublicos`, separador ponto e vírgula |
 | Estado no lake | convertido |
 | Partições | — |
-| Chave | `CIAD` |
+| Chave | `codigo_ciad` |
 | Colunas | 18 |
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-12-14 |
+| Revisado em | 2026-12-17 |
 | Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
@@ -57,7 +57,7 @@ Lista de aeródromos públicos registrados na ANAC, com código OACI, CIAD, loca
 
 ## Conteúdo
 
-- Amostra local de 496 linhas em 1 arquivo(s) Parquet, convertida em 2026-11-15 com o fetcher 0.9.0; a amostra não cobre toda a série publicada.
+Cada linha é um aeródromo público. A amostra de 2026-11-15 tinha 496 linhas. As 18 colunas são: `codigo_icao`, `codigo_ciad`, `nome_aerodromo`, `nome_municipio`, `nome_uf`, `nome_municipio_servido`, `nome_uf_servido`, `regra_voo_diurna`, `regra_voo_noturna`, `situacao`, `numero_portaria_registro` e `url_portaria` (texto); `latitude`, `longitude` e `altitude_m` (float64); `latitude_dms` e `longitude_dms` (texto, graus, minutos e segundos); e `data_validade_registro` (data).
 
 ## Variáveis
 
@@ -65,45 +65,52 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (16 d
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `Código OACI` | `Código OACI` | texto | Código de 4 letras utilizado internacionalmente para identificação de um aeródromo, conforme regras da Organização de Aviação Civil Internacional (OACI). No Brasil, são utilizados os códigos que iniciam com as letras SB, SD, SI, SJ, SN, SS e SW. | — | todo |
-| `CIAD` | `CIAD` | texto | O Código de Identificação do Aeródromo se trata de um identificador único de aeródromos civis, e é formado pela junção de dois caracteres e quatro dígitos, sendo que os caracteres são referentes à unidade da federação onde o aeródromo se localiza e os dígitos são atribuídos de forma sequencial (formato UF0000). | — | todo |
-| `Nome` | `Nome` | texto | Denominação do aeródromo. | — | todo |
-| `Município` | `Município` | texto | Município onde se localiza o aeródromo, considerando as coordenadas de referência do mesmo. | — | todo |
-| `UF` | `UF` | texto | Unidade da federação do município onde se localiza o aeródromo. | — | todo |
-| `Município Servido` | `Município Servido` | texto | Município principal servido pelo aeródromo. | — | todo |
-| `UF Servido` | `UF Servido` | texto | Unidade da federação do município servido. | — | todo |
-| `LATGEOPOINT` | `LATGEOPOINT` | texto | Sem descrição oficial. | — | todo |
-| `LONGEOPOINT` | `LONGEOPOINT` | texto | Sem descrição oficial. | — | todo |
-| `Latitude` | `Latitude` | texto | Latitude do ponto de referência do aeródromo. A coordenada geográfica é fornecida em graus, minutos e segundos, o sistema de referência é WGS-84. | — | todo |
-| `Longitude` | `Longitude` | texto | Longitude do ponto de referência do aeródromo. A coordenada geográfica é fornecida em graus, minutos e segundos, o sistema de referência é WGS-84. | — | todo |
-| `Altitude` | `Altitude` | texto | Altitude do ponto de referência mais elevado na área de pouso, em metros. | — | todo |
-| `Operação Diurna` | `Operação Diurna` | texto | Tipo de operação do período diurno para o qual o aeródromo está habilitado, considerando as regras de voo (VFR – Visual, IFR – Instrumento). | valores nas amostras: `VFR`, `VFR / IFR - CAT I`, `VFR / IFR - CAT II`, `VFR / IFR - CAT III A`, `VFR / IFR Não Precisão` | todo |
-| `Operação Noturna` | `Operação Noturna` | texto | Tipo de operação do período noturno para o qual o aeródromo está habilitado, considerando as regras de voo (VFR – Visual, IFR – Instrumento). | valores nas amostras: `IFR Não Precisão`, `Sem Operação`, `VFR`, `VFR / IFR - CAT I`, `VFR / IFR - CAT II`, `VFR / IFR - CAT III A`, `VFR / IFR Não Precisão` | todo |
-| `Situação` | `Situação` | texto | Indicação de eventual medida administrativa aplicada pela ANAC ao aeródromo, em geral constituindo-se em algum tipo de restrição operacional. | valores nas amostras: `Cadastrado`, `Interditado` | todo |
-| `Validade do Registro` | `Validade do Registro` | texto | Data de validade do cadastro do aeródromo, que pode ser renovada mediante requerimento prévio, desde que estejam mantidas as condições técnicas para as quais o aeródromo foi aberto ao tráfego aéreo. (campo `VALIDADE DO CADASTRO` da documentação) | — | todo |
-| `Portaria de Registro` | `Portaria de Registro` | texto | Número e ano da última Portaria de cadastro do aeródromo dentro da validade, ou seja, o ato que dá regularidade cadastral à infraestrutura. A Portaria é indicada no formato PAxxxx-yyyy, onde PA representa Portaria ANAC, xxxx é o ano de publicação e yyyy é o número da Portaria. (campo `PORTARIA DE CADASTRO` da documentação) | — | todo |
-| `Link Portaria` | `Link Portaria` | texto | Link para acesso direto ao arquivo .pdf da portaria de cadastro do aeródromo. | — | todo |
+| `codigo_icao` | `Código OACI` | texto | Código OACI (ICAO) de quatro letras do aeródromo, usado internacionalmente. | — | — |
+| `codigo_ciad` | `CIAD` | texto | CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`). | — | — |
+| `nome_aerodromo` | `Nome` | texto | Denominação do aeródromo público. | — | — |
+| `nome_municipio` | `Município` | texto | Município do aeródromo, pelas coordenadas do ponto de referência. | — | — |
+| `nome_uf` | `UF` | texto | Nome (por extenso) da unidade da federação do aeródromo. | — | — |
+| `nome_municipio_servido` | `Município Servido` | texto | Município atendido pelo aeródromo. | — | — |
+| `nome_uf_servido` | `UF Servido` | texto | Nome (por extenso) da unidade da federação do município atendido. | — | — |
+| `latitude` | `LATGEOPOINT` | número | Latitude do ponto de referência do aeródromo, em graus decimais. | graus | — |
+| `longitude` | `LONGEOPOINT` | número | Longitude do ponto de referência do aeródromo, em graus decimais. | graus | — |
+| `latitude_dms` | `Latitude (graus, minutos e segundos)` | texto | Latitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
+| `longitude_dms` | `Longitude (graus, minutos e segundos)` | texto | Longitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
+| `altitude_m` | `Altitude` | número | Altitude do ponto de referência mais elevado da área de pouso, em metros. | m | — |
+| `regra_voo_diurna` | `Operação Diurna` | texto | Regra de voo da operação diurna (`VFR`, `VFR / IFR Não Precisão`, `VFR / IFR - CAT I`...). | — | — |
+| `regra_voo_noturna` | `Operação Noturna` | texto | Regra de voo da operação noturna, ou `Sem Operação`. | — | — |
+| `situacao` | `Situação` | texto | Situação do aeródromo no cadastro (`Cadastrado`, `Interditado`). | — | — |
+| `data_validade_registro` | `Validade do Registro` | data | Data de validade do registro do aeródromo. | — | — |
+| `numero_portaria_registro` | `Portaria de Registro` | texto | Número da última portaria de registro do aeródromo (`PA2021-6071`). | — | — |
+| `url_portaria` | `Link Portaria` | texto | Endereço (URL) do documento no sistema Pergamum da ANAC. | — | — |
 ## No lake
 
-- Dataset `anac/aero-lista-publicos`, sem partições; um Parquet por arquivo de origem (1 na amostra).
-- O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e lê todas as colunas como texto, exceto onde o JSON traz números.
-- Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.
+- Dataset `anac/aero-lista-publicos`, sem partições; um Parquet por arquivo de origem.
+- O conversor lê o CSV publicado e aplica o contrato de colunas: renomeia os cabeçalhos da fonte, converte cada coluna para o tipo declarado e falha se aparecer uma coluna que o contrato não prevê.
+- Os tipos vêm do contrato: `latitude`, `longitude` e `altitude_m` viram float64; `data_validade_registro` vira `date` (dia/mês/ano); códigos, nomes e portaria ficam `string`.
+
+O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes das colunas mudaram em relação ao lake anterior (por exemplo, `LATGEOPOINT` virou `latitude`, `Latitude` virou `latitude_dms`, `Altitude` virou `altitude_m`, `UF` virou `nome_uf` e `Validade do Registro` virou `data_validade_registro`). O mapa completo de renomeações está no CHANGELOG do fetcher. Quem lê o lake antigo precisa reconstruir a fonte do zero: reconverter por cima dos arquivos antigos não basta.
 
 ## Cuidados de uso
 
-- **Texto.** Coordenadas, altitude, comprimentos e datas chegam como texto, em formatos mistos (por exemplo, coordenadas decimais com vírgula).
+- **Tipos reais.** Coordenadas decimais e altitude são float64 e a validade é `date`; é possível filtrar e ordenar sem converter.
+- **Coordenadas em dois formatos.** `latitude` e `longitude` são float64, em graus decimais, e servem para mapas e distâncias. `latitude_dms` e `longitude_dms` guardam a coordenada em graus, minutos e segundos como a ANAC publica (`23°29'06,0"S`), em texto, porque o motor ainda não lê coordenadas nesse formato.
+- **Validade ausente.** `data_validade_registro` fica nula em parte dos registros; um filtro como `< current_date` ignora os nulos.
+- **UF por extenso.** `nome_uf` e `nome_uf_servido` trazem o nome da unidade da federação por extenso, e não a sigla.
 - **Cadastro vigente.** O arquivo é a fotografia atual do cadastro; o lake guarda só a conversão mais recente.
 
 ## Exemplos
 
-Contagem de linhas e de valores distintos de `Código OACI`:
+Aeródromos públicos com o registro vencido, por UF:
 
 ```python
 import duckdb
 
 duckdb.sql("""
-    SELECT count(*) AS linhas, count(DISTINCT "Código OACI") AS distintos
-    FROM read_parquet('lake/anac/aero-lista-publicos/*.parquet', union_by_name = true)
+    SELECT nome_uf, count(*) AS vencidos
+    FROM read_parquet('lake/anac/aero-lista-publicos/*.parquet')
+    WHERE data_validade_registro < current_date
+    GROUP BY ALL ORDER BY vencidos DESC
 """).show()
 ```
 

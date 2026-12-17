@@ -12,10 +12,10 @@ dataset:
   unidade: "um registro do cadastro de aeródromos vigente"
   granularidade: {espacial: "Brasil (aeródromo)", temporal: "cadastro vigente (sem série)"}
   formato_bruto: "CSV (e JSON) `Psa`, separador ponto e vírgula"
-  lake: {estado: convertido, particoes: [], chave: [CIAD], colunas: 15}
+  lake: {estado: convertido, particoes: [], chave: [codigo_ciad], colunas: 9}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: '2026-12-14'
+  revisado_em: '2026-12-17'
   versao_fetcher: 0.12.6
 ---
 
@@ -42,22 +42,22 @@ Aeródromos com Programa de Segurança Aeroportuária, com emenda do RBAC 107, r
 | Formato bruto | CSV (e JSON) `Psa`, separador ponto e vírgula |
 | Estado no lake | convertido |
 | Partições | — |
-| Chave | `CIAD` |
-| Colunas | 15 |
+| Chave | `codigo_ciad` |
+| Colunas | 9 |
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-12-14 |
+| Revisado em | 2026-12-17 |
 | Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
 
 - O fetcher baixa o arquivo estático do diretório `Aerodromos/` do servidor de dados abertos da ANAC; o servidor sobrescreve o arquivo a cada atualização, sem versões anteriores.
-- Conferido em 2026-11-15: 103 linhas e 9 colunas. A ANAC não publica página de metadados para este arquivo. O esquema de referência vem do lake inteiro (todos os arquivos e eras), e por isso traz 15 colunas: as dos arquivos de outras eras constam no dicionário com o período em que aparecem.
+- Conferido em 2026-11-15: 103 linhas e 9 colunas. A ANAC não publica página de metadados para este arquivo. O contrato de colunas reconhece também os cabeçalhos de arquivos de outras eras (`RevisaodaIS107`, `portaria`, `dt_publi`), que viram as mesmas 9 colunas.
 
 ## Conteúdo
 
-- Amostra local de 103 linhas em 1 arquivo(s) Parquet, convertida em 2026-11-15 com o fetcher 0.9.0; a amostra não cobre toda a série publicada.
+Cada linha é um aeródromo com programa de segurança aeroportuária aprovado por portaria. A amostra de 2026-11-15 tinha 103 linhas. As 9 colunas são: `codigo_icao`, `codigo_ciad`, `nome_aerodromo`, `numero_emenda_rbac_107`, `letra_revisao_is_107`, `descricao_capacidade_aeronave`, `descricao_servicos_aereos` e `numero_portaria` (texto) e `data_publicacao` (data da portaria).
 
 ## Variáveis
 
@@ -65,42 +65,41 @@ A ANAC não publica página de metadados nem dicionário para este arquivo; as c
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `OACI` | `OACI` | texto | Sem descrição oficial. | — | todo |
-| `CIAD` | `CIAD` | texto | Sem descrição oficial. | — | todo |
-| `Nome` | `Nome` | texto | Sem descrição oficial. | — | todo |
-| `Emenda RBAC107` | `Emenda RBAC107` | texto | Sem descrição oficial. | valores nas amostras: `02`, `04`, `05`, `07`, `08`, `09`, `10` | todo |
-| `Revisao IS107` | `Revisao IS107` | texto | Sem descrição oficial. | valores nas amostras: `D`, `E`, `F`, `H`, `I`, `J`, `K`, `L` | todo |
-| `Capacidade aeronave` | `Capacidade aeronave` | texto | Sem descrição oficial. | valores nas amostras: `Superior a 60 assentos`, `null` | todo |
-| `Servicos Aereos` | `Servicos Aereos` | texto | Sem descrição oficial. | valores nas amostras: `voos domésticos`, `voos domésticos e internacionais` | todo |
-| `Número da Portaria` | `Número da Portaria` | texto | Sem descrição oficial. | — | todo |
-| `Data de Publicação` | `Data de Publicação` | texto | Sem descrição oficial. | — | todo |
-| `EmendaRBAC107` | `EmendaRBAC107` | texto | Mesma informação de `Emenda RBAC107`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `02`, `04`, `05`, `07`, `08`, `09`, `10` | — |
-| `RevisaodaIS107` | `RevisaodaIS107` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
-| `Capacidadeaeronave` | `Capacidadeaeronave` | texto | Mesma informação de `Capacidade aeronave`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `Superior a 60 assentos`, `null` | — |
-| `ServicosAereos` | `ServicosAereos` | texto | Mesma informação de `Servicos Aereos`, com o nome escrito de outro modo nos arquivos de —. Sem descrição oficial. | valores nas amostras: `voos domésticos`, `voos domésticos e internacionais` | — |
-| `portaria` | `portaria` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
-| `dt_publi` | `dt_publi` | texto | Sem descrição oficial; coluna dos arquivos de — (descrição deduzida do nome). | — | — |
+| `codigo_icao` | `OACI` | texto | Código OACI (ICAO) de quatro letras do aeródromo, usado internacionalmente. | — | — |
+| `codigo_ciad` | `CIAD` | texto | CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`). | — | — |
+| `nome_aerodromo` | `Nome` | texto | Denominação do aeródromo. | — | — |
+| `numero_emenda_rbac_107` | `Emenda RBAC107` | texto | Número da emenda do RBAC 107 a que o programa de segurança do aeródromo se refere (`10`, `09`); os zeros à esquerda são parte do valor. | — | — |
+| `letra_revisao_is_107` | `Revisao IS107` / `RevisaodaIS107` | texto | Letra da revisão da instrução suplementar IS 107 a que o programa se refere (`L`, `K`...). | — | — |
+| `descricao_capacidade_aeronave` | `Capacidade aeronave` | texto | Capacidade das aeronaves do aeródromo (`Superior a 60 assentos`); sem valor quando a ANAC publica o texto `null`. | — | — |
+| `descricao_servicos_aereos` | `Servicos Aereos` | texto | Serviços aéreos do aeródromo (`voos domésticos`, `voos domésticos e internacionais`). | — | — |
+| `numero_portaria` | `Número da Portaria` / `portaria` | texto | Número da portaria que aprovou o programa de segurança do aeródromo. | — | — |
+| `data_publicacao` | `Data de Publicação` / `dt_publi` | data | Data de publicação da portaria. | — | — |
 ## No lake
 
-- Dataset `anac/aero-seguranca`, sem partições; um Parquet por arquivo de origem (1 na amostra).
-- O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e lê todas as colunas como texto, exceto onde o JSON traz números.
-- Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.
+- Dataset `anac/aero-seguranca`, sem partições; um Parquet por arquivo de origem.
+- O conversor lê o CSV publicado e aplica o contrato de colunas: renomeia os cabeçalhos da fonte, converte cada coluna para o tipo declarado e falha se aparecer uma coluna que o contrato não prevê.
+- Os tipos vêm do contrato: `data_publicacao` vira `date` (dia/mês/ano); o resto fica `string`, e o texto `null` da fonte vira valor ausente.
+
+O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes das colunas mudaram em relação ao lake anterior (por exemplo, `OACI` virou `codigo_icao`, `Emenda RBAC107` virou `numero_emenda_rbac_107`, `Revisao IS107` virou `letra_revisao_is_107`, `Servicos Aereos` virou `descricao_servicos_aereos` e `Data de Publicação` virou `data_publicacao`). O mapa completo de renomeações está no CHANGELOG do fetcher. Quem lê o lake antigo precisa reconstruir a fonte do zero: reconverter por cima dos arquivos antigos não basta.
 
 ## Cuidados de uso
 
-- **Texto.** Coordenadas, altitude, comprimentos e datas chegam como texto, em formatos mistos (por exemplo, coordenadas decimais com vírgula).
+- **Data tipada.** `data_publicacao` é `date`; é possível filtrar por ano ou intervalo sem converter.
+- **Zeros à esquerda.** `numero_emenda_rbac_107` fica como texto (`09`, `10`), porque os zeros à esquerda fazem parte do valor.
+- **Nomes de eras antigas.** Arquivos mais antigos usavam cabeçalhos como `RevisaodaIS107`, `portaria` e `dt_publi`; o contrato os reconhece e grava as mesmas colunas.
 - **Cadastro vigente.** O arquivo é a fotografia atual do cadastro; o lake guarda só a conversão mais recente.
 
 ## Exemplos
 
-Contagem de linhas e de valores distintos de `OACI`:
+Portarias publicadas por ano:
 
 ```python
 import duckdb
 
 duckdb.sql("""
-    SELECT count(*) AS linhas, count(DISTINCT OACI) AS distintos
-    FROM read_parquet('lake/anac/aero-seguranca/*.parquet', union_by_name = true)
+    SELECT year(data_publicacao) AS ano, count(*) AS portarias
+    FROM read_parquet('lake/anac/aero-seguranca/*.parquet')
+    GROUP BY ALL ORDER BY ano
 """).show()
 ```
 

@@ -1,91 +1,91 @@
 {
   "fonte": "anac",
   "dataset": "aero-pistas-taxi",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-17T19:54:19+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "ID_AERODROMO",
+      "nome": "codigo_aerodromo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "ID_PISTA",
+      "nome": "codigo_pista",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "NM_PISTA",
+      "nome": "designacao_pista",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "QT_COMPRIMENTO",
+      "nome": "comprimento_m",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "QT_LARGURA",
+      "nome": "largura_m",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "DS_RESISTENCIA",
+      "nome": "resistencia",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "NM_PAVIMENTO_TIPO",
+      "nome": "superficie",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CODIGO_REFERENCIA",
+      "nome": "codigo_referencia",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "ID_PISTA_CABECEIRA_MENOR",
+      "nome": "codigo_cabeceira_menor",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CAB_MENOR_REGRA_VOO",
+      "nome": "regra_voo_cabeceira_menor",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "ID_PISTA_CABECEIRA_MAIOR",
+      "nome": "codigo_cabeceira_maior",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "CAB_MAIOR_REGRA_VOO",
+      "nome": "regra_voo_cabeceira_maior",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "FG_LUZ_EIXO_PISTA",
+      "nome": "possui_luzes_eixo_pista",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "FG_LUZ_BORDA_PISTA",
+      "nome": "possui_luzes_borda_pista",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     }
   ],

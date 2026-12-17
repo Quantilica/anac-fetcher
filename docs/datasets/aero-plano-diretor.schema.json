@@ -1,49 +1,49 @@
 {
   "fonte": "anac",
   "dataset": "aero-plano-diretor",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-17T19:54:19+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "CIAD",
+      "nome": "codigo_ciad",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "OACI",
+      "nome": "codigo_icao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "AERODROMO",
+      "nome": "nome_aerodromo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "MUNICIPIO",
+      "nome": "nome_municipio",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "UF",
+      "nome": "sigla_uf",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "LINK",
+      "nome": "url_plano_diretor",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "PORTARIA",
+      "nome": "numero_portaria",
       "tipos": [
-        "large_string"
+        "string"
       ]
     }
   ],

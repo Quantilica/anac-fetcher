@@ -12,17 +12,17 @@ dataset:
   unidade: "uma etapa de uma frequência de voo registrada no SIROS, no retrato de um dia"
   granularidade: {espacial: "Brasil e exterior (etapa entre dois aeródromos)", temporal: "dia (o retrato do registro nesse dia)"}
   formato_bruto: "CSV diário (`REGISTROS_AAAA-MM-DD.CSV`) extraído do ZIP do portal DataSAS, separador ponto e vírgula, UTF-8 com BOM, uma linha de aviso antes do cabeçalho, sem aspas"
-  lake: {estado: convertido, particoes: [ano, mes], chave: [dt_arquivo, cd_siros, nr_etapa], colunas: 29}
+  lake: {estado: convertido, particoes: [ano, mes], chave: [data_arquivo, codigo_siros, numero_etapa], colunas: 29}
   unidades_de_medida:
-    seg: "dia da semana (1 a 7) se opera, 0 se não"
-    ter: "dia da semana (1 a 7) se opera, 0 se não"
-    qua: "dia da semana (1 a 7) se opera, 0 se não"
-    qui: "dia da semana (1 a 7) se opera, 0 se não"
-    sex: "dia da semana (1 a 7) se opera, 0 se não"
-    sab: "dia da semana (1 a 7) se opera, 0 se não"
-    dom: "dia da semana (1 a 7) se opera, 0 se não"
-    nr_assentos: "assentos"
-    nr_etapa: "número da etapa"
+    opera_segunda_feira: "verdadeiro se a frequência opera nesse dia da semana"
+    opera_terca_feira: "verdadeiro se a frequência opera nesse dia da semana"
+    opera_quarta_feira: "verdadeiro se a frequência opera nesse dia da semana"
+    opera_quinta_feira: "verdadeiro se a frequência opera nesse dia da semana"
+    opera_sexta_feira: "verdadeiro se a frequência opera nesse dia da semana"
+    opera_sabado: "verdadeiro se a frequência opera nesse dia da semana"
+    opera_domingo: "verdadeiro se a frequência opera nesse dia da semana"
+    quantidade_assentos: "assentos"
+    numero_etapa: "número da etapa"
   dados_pessoais: nenhum
   eras: []
   revisado_em: '2026-12-17'
@@ -52,9 +52,9 @@ O retrato diário do registro de serviços aéreos (SIROS) da ANAC: cada linha �
 | Formato bruto | CSV diário (`REGISTROS_AAAA-MM-DD.CSV`) extraído do ZIP do portal DataSAS, separador ponto e vírgula, UTF-8 com BOM, uma linha de aviso antes do cabeçalho, sem aspas |
 | Estado no lake | convertido |
 | Partições | `ano`, `mes` |
-| Chave | `dt_arquivo`, `cd_siros`, `nr_etapa` |
+| Chave | `data_arquivo`, `codigo_siros`, `numero_etapa` |
 | Colunas | 29 |
-| Unidades de medida | `seg`: dia da semana (1 a 7) se opera, 0 se não; `ter`: dia da semana (1 a 7) se opera, 0 se não; `qua`: dia da semana (1 a 7) se opera, 0 se não; `qui`: dia da semana (1 a 7) se opera, 0 se não; `sex`: dia da semana (1 a 7) se opera, 0 se não; `sab`: dia da semana (1 a 7) se opera, 0 se não; `dom`: dia da semana (1 a 7) se opera, 0 se não; `nr_assentos`: assentos; `nr_etapa`: número da etapa |
+| Unidades de medida | `opera_segunda_feira`: verdadeiro se a frequência opera nesse dia da semana; `opera_terca_feira`: verdadeiro se a frequência opera nesse dia da semana; `opera_quarta_feira`: verdadeiro se a frequência opera nesse dia da semana; `opera_quinta_feira`: verdadeiro se a frequência opera nesse dia da semana; `opera_sexta_feira`: verdadeiro se a frequência opera nesse dia da semana; `opera_sabado`: verdadeiro se a frequência opera nesse dia da semana; `opera_domingo`: verdadeiro se a frequência opera nesse dia da semana; `quantidade_assentos`: assentos; `numero_etapa`: número da etapa |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
 | Revisado em | 2026-12-17 |
@@ -71,10 +71,12 @@ O retrato diário do registro de serviços aéreos (SIROS) da ANAC: cada linha �
 
 ## Conteúdo
 
-- Conferido em 2026-12-17 com 8 dias de 2024 a 2026 (de 45 mil a 66 mil linhas por dia, 28 colunas, o mesmo cabeçalho): `(cd_siros, nr_etapa)` não se repete dentro de um dia, e não há linhas repetidas. Os dias de 2024-06-15 e 2026-06-15 têm 53.073 e 65.730 linhas.
-- O registro muda bastante entre dias: 2024-01-01 e 2024-01-15 têm só 6% dos pares `(cd_siros, nr_etapa)` em comum. Cada dia é o retrato do dia, não um acúmulo.
-- Cerca de metade das linhas tem `ds_codeshare` (voos em codeshare); o resto vem vazio. `Seg` a `Dom` valem `0` ou o número do dia da semana (1 a 7).
-- Um mesmo dia tem frequências com início de operação meses antes e fim meses depois; só uma fração (cerca de 8% em 2026-06-15) tem a data do dia dentro do período de operação.
+- Conferido em 2026-12-17 com 8 dias de 2024 a 2026 (de 45 mil a 66 mil linhas por dia, 28 colunas na fonte, o mesmo cabeçalho): `(codigo_siros, numero_etapa)` não se repete dentro de um dia, e não há linhas repetidas. Os dias de 2024-06-15 e 2026-06-15 têm 53.073 e 65.730 linhas. O contrato de colunas foi conferido com recortes reais de cada tema.
+- O registro muda bastante entre dias: 2024-01-01 e 2024-01-15 têm só 6% dos pares `(codigo_siros, numero_etapa)` em comum. Cada dia é o retrato do dia, não um acúmulo.
+- Cerca de metade das linhas tem `descricao_codeshare` (voos em codeshare); o resto vem vazio (nulo).
+- Os dias da semana viram sete colunas booleanas, `opera_segunda_feira` a `opera_domingo`. A fonte grava, em cada coluna, o número do dia da semana (1 para segunda, 2 para terça, e assim até 7 para domingo) quando a frequência opera nesse dia e `0` quando não opera; o conversor transforma isso em verdadeiro ou falso.
+- Os horários de partida e de chegada (`hora_partida`, `hora_chegada`) são hora do dia (`time`, sem data), em UTC. `data_arquivo` (o dia do retrato, tirado do nome do arquivo), `data_inicio_operacao` e `data_fim_operacao` são `date`; `data_hora_registro` é `timestamp`; `quantidade_assentos` e `numero_etapa` são inteiros de 32 bits; as demais colunas são texto (`numero_voo` fica texto, para preservar os zeros à esquerda).
+- Um mesmo dia tem frequências com início de operação meses antes e fim meses depois; só uma fração (cerca de 8% em 2026-06-15) tem a data do dia dentro do período de operação (`data_inicio_operacao` a `data_fim_operacao`).
 
 ## Variáveis
 
@@ -82,49 +84,51 @@ As descrições abaixo são do próprio nome das colunas e do conteúdo observad
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `dt_arquivo` | `(nome do arquivo)` | data | Dia do arquivo de origem (`REGISTROS_AAAA-MM-DD.CSV`): o retrato do registro nesse dia. Coluna do conversor. | data | todo |
-| `sg_empresa_icao` | `Cód. Empresa` | texto | Sigla ICAO da empresa aérea. | — | todo |
-| `nm_empresa` | `Empresa` | texto | Nome da empresa aérea. | — | todo |
-| `nr_voo` | `Nº Voo` | texto | Número do voo (texto: preserva os zeros à esquerda). | — | todo |
-| `sg_equipamento_icao` | `Equip.` | texto | Designador ICAO do equipamento (modelo de aeronave). | — | todo |
-| `seg` | `Seg` | inteiro | Segunda-feira: `1` se o voo opera nesse dia da semana, `0` se não. | 1 ou 0 | todo |
-| `ter` | `Ter` | inteiro | Terça-feira: `2` se opera, `0` se não. | 2 ou 0 | todo |
-| `qua` | `Qua` | inteiro | Quarta-feira: `3` se opera, `0` se não. | 3 ou 0 | todo |
-| `qui` | `Qui` | inteiro | Quinta-feira: `4` se opera, `0` se não. | 4 ou 0 | todo |
-| `sex` | `Sex` | inteiro | Sexta-feira: `5` se opera, `0` se não. | 5 ou 0 | todo |
-| `sab` | `Sáb` | inteiro | Sábado: `6` se opera, `0` se não. | 6 ou 0 | todo |
-| `dom` | `Dom` | inteiro | Domingo: `7` se opera, `0` se não. | 7 ou 0 | todo |
-| `nr_assentos` | `Quant. Assentos` | inteiro | Assentos da aeronave na frequência. | assentos | todo |
-| `cd_siros` | `Nº SIROS` | texto | Número do registro no SIROS (sistema de registro de serviços aéreos). | — | todo |
-| `ds_situacao_siros` | `Situação SIROS` | texto | Situação do registro: `Em Operação` ou `A Operar`. | `Em Operação`, `A Operar` | todo |
-| `dt_registro` | `Data Registro` | data e hora | Data e hora em que a frequência foi registrada. | data e hora, sem fuso | todo |
-| `dt_inicio_operacao` | `Início Operação` | data | Primeiro dia do período de operação. | — | todo |
-| `dt_fim_operacao` | `Fim Operação` | data | Último dia do período de operação. | — | todo |
-| `ds_natureza_operacao` | `Natureza Operação` | texto | Natureza da operação: doméstica ou internacional. | `DOMÉSTICA`, `INTERNACIONAL` | todo |
-| `nr_etapa` | `Nº Etapa` | inteiro | Número da etapa dentro do voo. | — | todo |
-| `sg_icao_origem` | `Cód. Origem` | texto | Código ICAO do aeródromo de origem da etapa. | — | todo |
-| `ds_aeroporto_origem` | `Arpt Origem` | texto | Nome, município, UF e país do aeródromo de origem, em um só texto. | — | todo |
-| `sg_icao_destino` | `Cód Destino` | texto | Código ICAO do aeródromo de destino da etapa. | — | todo |
-| `ds_aeroporto_destino` | `Arpt Destino` | texto | Nome, município, UF e país do aeródromo de destino, em um só texto. | — | todo |
-| `hr_partida` | `Horário Partida` | hora (HH:MM) | Horário previsto de partida. | HH:MM, UTC | todo |
-| `hr_chegada` | `Horário Chegada` | hora (HH:MM) | Horário previsto de chegada. | HH:MM, UTC | todo |
-| `ds_tipo_servico` | `Tipo Serviço` | texto | Tipo de serviço: regular de passageiros, de carga, não regular, sobrevoos... | — | todo |
-| `ds_objeto_transporte` | `Objeto Transporte` | texto | O que o voo transporta: `PASSAGEIROS`, `CARGA` ou `NÃO APLICADO`. | `PASSAGEIROS`, `CARGA`, `NÃO APLICADO` | todo |
-| `ds_codeshare` | `Codeshare` | texto | Voos em codeshare (empresa/número, com o período de cada um); nulo quando não há. | — | todo |
+| `data_arquivo` | `dt_arquivo` | data | Dia do arquivo de origem (`REGISTROS_AAAA-MM-DD.CSV`): o retrato do registro nesse dia. Coluna do conversor, tirada do nome do arquivo (a fonte não a traz). | — | — |
+| `codigo_icao_empresa` | `Cód. Empresa` | texto | Sigla ICAO da empresa aérea. | — | — |
+| `nome_empresa` | `Empresa` | texto | Nome da empresa aérea. | — | — |
+| `numero_voo` | `Nº Voo` | texto | Número do voo, como texto: os zeros à esquerda são parte do valor. | — | — |
+| `codigo_icao_equipamento` | `Equip.` | texto | Designador ICAO do equipamento (modelo de aeronave). | — | — |
+| `opera_segunda_feira` | `Seg` | lógico | Indica se o voo opera na segunda-feira: a fonte grava `1` quando opera e `0` quando não. | — | — |
+| `opera_terca_feira` | `Ter` | lógico | Indica se o voo opera na terça-feira: a fonte grava `2` quando opera e `0` quando não. | — | — |
+| `opera_quarta_feira` | `Qua` | lógico | Indica se o voo opera na quarta-feira: a fonte grava `3` quando opera e `0` quando não. | — | — |
+| `opera_quinta_feira` | `Qui` | lógico | Indica se o voo opera na quinta-feira: a fonte grava `4` quando opera e `0` quando não. | — | — |
+| `opera_sexta_feira` | `Sex` | lógico | Indica se o voo opera na sexta-feira: a fonte grava `5` quando opera e `0` quando não. | — | — |
+| `opera_sabado` | `Sáb` | lógico | Indica se o voo opera no sábado: a fonte grava `6` quando opera e `0` quando não. | — | — |
+| `opera_domingo` | `Dom` | lógico | Indica se o voo opera no domingo: a fonte grava `7` quando opera e `0` quando não. | — | — |
+| `quantidade_assentos` | `Quant. Assentos` | inteiro | Assentos da aeronave na frequência. | assentos | — |
+| `codigo_siros` | `Nº SIROS` | texto | Número do registro no SIROS (sistema de registro de serviços aéreos). | — | — |
+| `descricao_situacao_siros` | `Situação SIROS` | texto | Situação do registro: `Em Operação` ou `A Operar`. | — | — |
+| `data_hora_registro` | `Data Registro` | data e hora | Instante em que a frequência foi registrada, como `DD/MM/AAAA HH:MM:SS`; a fonte não informa o fuso. | — | — |
+| `data_inicio_operacao` | `Início Operação` | data | Primeiro dia do período de operação. | — | — |
+| `data_fim_operacao` | `Fim Operação` | data | Último dia do período de operação. | — | — |
+| `descricao_natureza_operacao` | `Natureza Operação` | texto | Natureza da operação: `DOMÉSTICA` ou `INTERNACIONAL`. | — | — |
+| `numero_etapa` | `Nº Etapa` | inteiro | Número da etapa dentro do voo. | — | — |
+| `codigo_icao_origem` | `Cód. Origem` | texto | Código ICAO do aeródromo de origem da etapa. | — | — |
+| `nome_aeroporto_origem` | `Arpt Origem` | texto | Nome, município, UF e país do aeródromo de origem, em um só texto. | — | — |
+| `codigo_icao_destino` | `Cód Destino` | texto | Código ICAO do aeródromo de destino da etapa. | — | — |
+| `nome_aeroporto_destino` | `Arpt Destino` | texto | Nome, município, UF e país do aeródromo de destino, em um só texto. | — | — |
+| `hora_partida` | `Horário Partida` | hora | Horário previsto de partida da etapa. Horário em UTC, como o aviso na primeira linha de cada arquivo. | — | — |
+| `hora_chegada` | `Horário Chegada` | hora | Horário previsto de chegada da etapa. Horário em UTC, como o aviso na primeira linha de cada arquivo. | — | — |
+| `descricao_tipo_servico` | `Tipo Serviço` | texto | Tipo de serviço: regular de passageiros, de carga, não regular, sobrevoos... | — | — |
+| `descricao_objeto_transporte` | `Objeto Transporte` | texto | O que o voo transporta: `PASSAGEIROS`, `CARGA` ou `NÃO APLICADO`. | — | — |
+| `descricao_codeshare` | `Codeshare` | texto | Voos em codeshare (empresa e número, com o período de cada um); sem valor quando não há. | — | — |
 
 ## No lake
 
 - Dataset `anac/registro-servicos-aereos-frequencias`, particionado por `ano`, `mes`; um Parquet por mês, com um membro por dia (a coluna `_origem` e o rodapé dizem de que arquivo veio cada linha). A leitura é dia a dia, e só o dia novo ou alterado é relido ao reconverter; o pico de memória medido é de cerca de 1,3 GB num mês de 30 dias com 65 mil linhas por dia (0,35 GB para um dia).
-- Colunas tipadas: números inteiros de 32 bits, datas, `dt_registro` como data e hora, os horários como hora; textos como a fonte os publica (`nr_voo` fica texto: preserva os zeros à esquerda). `dt_arquivo` é uma coluna do conversor (o dia do arquivo, do nome). Um valor que não cabe no tipo recusa o mês, nomeando o dia.
-- O campo vazio é nulo. O BOM e a linha de aviso não entram no dado. A chave `(cd_siros, nr_etapa)` é conferida na leitura: uma repetição dentro do dia recusa o arquivo, com a contagem e um exemplo.
+- Colunas tipadas pelo contrato: 7 booleanas (`opera_*`), 2 inteiros de 32 bits, 3 datas, `data_hora_registro` como data e hora, 2 horas e 14 de texto. `data_arquivo` é uma coluna do conversor (o dia do arquivo, do nome). Um valor que não cabe no tipo recusa o mês, nomeando o dia.
+- O campo vazio é nulo. O BOM e a linha de aviso não entram no dado. A chave `(codigo_siros, numero_etapa)` é conferida na leitura: uma repetição dentro do dia recusa o arquivo, com a contagem e um exemplo.
+- O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes das colunas mudaram em relação ao esquema anterior do fetcher: por exemplo, `sg_empresa_icao` virou `codigo_icao_empresa`, `nr_voo` virou `numero_voo`, `seg` virou `opera_segunda_feira`, `cd_siros` virou `codigo_siros` e `hr_partida` virou `hora_partida`. O mapa completo está no CHANGELOG do fetcher. Quem lê um lake com os nomes antigos precisa reconstruir a fonte: não basta reconverter por cima.
 
 ## Cuidados de uso
 
 - **A linha é uma frequência registrada, não um voo realizado.** Para o que voou, use `vra` (voo regular ativo) ou os microdados; este conjunto diz o que estava registrado, com dias da semana e período de operação.
-- **Retratos diários empilhados.** Cada dia traz o registro desse dia: filtre `dt_arquivo` para um dia; somar vários dias conta de novo as frequências que aparecem em mais de um.
+- **Retratos diários empilhados.** Cada dia traz o registro desse dia: filtre `data_arquivo` para um dia; somar vários dias conta de novo as frequências que aparecem em mais de um.
 - **Lacunas.** 2018 a 2023 não têm dado (o portal entrega arquivos vazios), nem 2025-02-15 a 2025-06-12; a coleta marca os vazios e não os repete.
-- **Horários em UTC.** `hr_partida` e `hr_chegada` não são horário de Brasília.
-- **Valores da fonte, sem tratamento.** `ds_aeroporto_*` junta nome, município, UF e país num texto só.
+- **Horários em UTC.** `hora_partida` e `hora_chegada` não são horário de Brasília; para obter o horário local, some a diferença do fuso do aeroporto à hora do dia (Brasília é UTC-3).
+- **Dias da semana são booleanos.** Use `opera_segunda_feira` e as demais como filtros; o número do dia que a fonte grava (1 a 7) não é guardado, só o fato de a frequência operar ou não naquele dia.
+- **Valores da fonte, sem tratamento.** `nome_aeroporto_origem` e `nome_aeroporto_destino` juntam nome, município, UF e país num texto só.
 
 ## Exemplos
 
@@ -134,9 +138,26 @@ Frequências registradas em 2024-06-15, por empresa e natureza:
 import duckdb
 
 duckdb.sql("""
-    SELECT sg_empresa_icao, ds_natureza_operacao, count(*) AS etapas
+    SELECT codigo_icao_empresa, descricao_natureza_operacao, count(*) AS etapas
     FROM read_parquet('lake/anac/registro-servicos-aereos-frequencias/**/*.parquet', hive_partitioning = true, union_by_name = true)
-    WHERE dt_arquivo = DATE '2024-06-15'
+    WHERE data_arquivo = DATE '2024-06-15'
+    GROUP BY ALL ORDER BY etapas DESC
+""").show()
+```
+
+Frequências que operam aos sábados e aos domingos no retrato de 2026-06-15, com os assentos registrados:
+
+```python
+import duckdb
+
+duckdb.sql("""
+    SELECT codigo_icao_empresa,
+           count(*) AS etapas,
+           sum(quantidade_assentos) AS assentos
+    FROM read_parquet('lake/anac/registro-servicos-aereos-frequencias/**/*.parquet', hive_partitioning = true, union_by_name = true)
+    WHERE data_arquivo = DATE '2026-06-15'
+      AND opera_sabado AND opera_domingo
+      AND data_inicio_operacao <= data_arquivo AND data_fim_operacao >= data_arquivo
     GROUP BY ALL ORDER BY etapas DESC
 """).show()
 ```

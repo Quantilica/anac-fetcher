@@ -14,17 +14,17 @@ dataset:
   formato_bruto: "JSON em linhas (NDJSON) `pda_aerodromos_publicos_pistas_pouso_decolagem`; o CSV da fonte vem sem cabeçalho e não é usado"
   lake: {estado: convertido, particoes: [], chave: [], colunas: 16}
   unidades_de_medida:
-    id_aerodromo: "sem unidade (identificador)"
-    qt_comprimento: "m"
-    fg_luz_borda_pista: "indicador 0 ou 1"
-    qt_largura: "m"
-    fg_luz_eixo_pista: "indicador 0 ou 1"
-    id_pista: "sem unidade (identificador)"
-    id_pista_cabeceira_menor: "sem unidade (identificador)"
-    id_pista_cabeceira_maior: "sem unidade (identificador)"
+    codigo_aerodromo: "sem unidade (identificador)"
+    comprimento_m: "m"
+    possui_luzes_borda_pista: "indicador lógico"
+    largura_m: "m"
+    possui_luzes_eixo_pista: "indicador lógico"
+    codigo_pista: "sem unidade (identificador)"
+    codigo_cabeceira_menor: "sem unidade (identificador)"
+    codigo_cabeceira_maior: "sem unidade (identificador)"
   dados_pessoais: nenhum
   eras: []
-  revisado_em: '2026-12-14'
+  revisado_em: '2026-12-17'
   versao_fetcher: 0.12.6
 ---
 
@@ -53,10 +53,10 @@ Pistas de pouso e decolagem de aeródromos públicos, com dimensões, pavimento,
 | Partições | — |
 | Chave | — |
 | Colunas | 16 |
-| Unidades de medida | `id_aerodromo`: sem unidade (identificador); `qt_comprimento`: m; `fg_luz_borda_pista`: indicador 0 ou 1; `qt_largura`: m; `fg_luz_eixo_pista`: indicador 0 ou 1; `id_pista`: sem unidade (identificador); `id_pista_cabeceira_menor`: sem unidade (identificador); `id_pista_cabeceira_maior`: sem unidade (identificador) |
+| Unidades de medida | `codigo_aerodromo`: sem unidade (identificador); `comprimento_m`: m; `possui_luzes_borda_pista`: indicador lógico; `largura_m`: m; `possui_luzes_eixo_pista`: indicador lógico; `codigo_pista`: sem unidade (identificador); `codigo_cabeceira_menor`: sem unidade (identificador); `codigo_cabeceira_maior`: sem unidade (identificador) |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-12-14 |
+| Revisado em | 2026-12-17 |
 | Versão do fetcher | 0.12.6 |
 
 ## Origem e coleta
@@ -66,7 +66,7 @@ Pistas de pouso e decolagem de aeródromos públicos, com dimensões, pavimento,
 
 ## Conteúdo
 
-- Amostra local de 31.806 linhas em 1 arquivo(s) Parquet, convertida em 2026-11-15 com o fetcher 0.9.0; a amostra não cobre toda a série publicada.
+Cada linha é um registro de pista de pouso e decolagem de um aeródromo; a amostra de 2026-11-15 tinha 31.806 registros. As 16 colunas são: `mcda` e `nome_conjunto_dado` (rótulos do cadastro), `codigo_aerodromo`, `codigo_pista`, `designacao_pista`, `resistencia`, `superficie`, `codigo_referencia`, `codigo_cabeceira_menor`, `regra_voo_cabeceira_menor`, `codigo_cabeceira_maior` e `regra_voo_cabeceira_maior` (texto); `comprimento_m` (inteiro, metros) e `largura_m` (float64, metros); e `possui_luzes_eixo_pista` e `possui_luzes_borda_pista` (lógico).
 
 ## Variáveis
 
@@ -74,46 +74,53 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (7 de
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `ds_resistencia` | `ds_resistencia` | texto | Sem descrição oficial. | — | todo |
-| `cab_maior_regra_voo` | `cab_maior_regra_voo` | texto | Operação por Regras de Voo Visual (VFR) e/ou Regras de Voo por Instrumentos (IFR), diurno e/ou noturno, por cabeceira. (campo `TIPO DE OPERAÇÃO (CABECEIRA MAIOR)` da documentação) | — | todo |
-| `MCDA` | `MCDA` | texto | Sem descrição oficial. | valores nas amostras: `Aeródromos` | todo |
-| `codigo_referencia` | `codigo_referencia` | texto | Sem descrição oficial. | valores nas amostras: `2B`, `2C`, `3C`, `4C`, `4D`, `4E` | todo |
-| `id_aerodromo` | `id_aerodromo` | inteiro | Sem descrição oficial. | — | todo |
-| `qt_comprimento` | `qt_comprimento` | inteiro | Comprimento da pista de pouso e decolagem, considerando a porção desta disponível para passagem trânsito das aeronaves em condições normais. Dado apresentado em metros. (campo `COMPRIMENTO` da documentação) | — | todo |
-| `cab_menor_regra_voo` | `cab_menor_regra_voo` | texto | Operação por Regras de Voo Visual (VFR) e/ou Regras de Voo por Instrumentos (IFR), diurno e/ou noturno, por cabeceira. (campo `TIPO DE OPERAÇÃO (CABECEIRA MENOR)` da documentação) | — | todo |
-| `fg_luz_borda_pista` | `fg_luz_borda_pista` | inteiro | Indicação se existe ou não (Sim/Não) Sinalização Luminosa localizada ao longo dos limites laterais da pista de pouso e decolagem. (campo `LUZ BORDA DE PISTA` da documentação) | — | todo |
-| `ConjuntoDado` | `ConjuntoDado` | texto | Sem descrição oficial. | — | todo |
-| `qt_largura` | `qt_largura` | decimal | Largura da pista de pouso e decolagem, considerando a distância lateral na qual uma aeronave pode transitar em condições normais de operação. Dado apresentado em metros. (campo `LARGURA` da documentação) | — | todo |
-| `nm_pavimento_tipo` | `nm_pavimento_tipo` | texto | Natureza ou tipo da superfície da pista de pouso e decolagem (campo `SUPERFICIE PAVIMENTO` da documentação) | — | todo |
-| `nm_pista` | `nm_pista` | texto | Sem descrição oficial. | — | todo |
-| `fg_luz_eixo_pista` | `fg_luz_eixo_pista` | inteiro | Indicação se existe ou não (Sim/Não) Sinalização Luminosa de eixo de pista de pouso e decolagem, sendo embutida no pavimento por toda a extensão. (campo `LUZ EIXO DE PISTA` da documentação) | — | todo |
-| `id_pista` | `id_pista` | inteiro | Sem descrição oficial. | — | todo |
-| `id_pista_cabeceira_menor` | `id_pista_cabeceira_menor` | inteiro | Sem descrição oficial. | — | todo |
-| `id_pista_cabeceira_maior` | `id_pista_cabeceira_maior` | inteiro | Sem descrição oficial. | — | todo |
+| `mcda` | `MCDA` | texto | Campo `MCDA` do cadastro da ANAC; vale `Aeródromos` em todas as linhas. | — | — |
+| `nome_conjunto_dado` | `ConjuntoDado` | texto | Nome do conjunto de dados de origem na ANAC (`Aeródromos privados - pistas de pouso e decolagem`). | — | — |
+| `codigo_aerodromo` | `id_aerodromo` | texto | Identificador numérico do aeródromo no cadastro da ANAC. | — | — |
+| `codigo_pista` | `id_pista` | texto | Identificador numérico da pista no cadastro da ANAC. | — | — |
+| `designacao_pista` | `nm_pista` | texto | Designação da pista pelas cabeceiras (`10/28`). | — | — |
+| `comprimento_m` | `qt_comprimento` | inteiro | Comprimento da pista, em metros. | m | — |
+| `largura_m` | `qt_largura` | número | Largura da pista, em metros. | m | — |
+| `resistencia` | `ds_resistencia` | texto | Resistência do pavimento: o PCN (`8/F/C/Y/U`) ou a carga máxima com a pressão dos pneus (`5700 Kg /   0.50 MPa`), como a ANAC publica. | — | — |
+| `superficie` | `nm_pavimento_tipo` | texto | Tipo de superfície da pista (`Terra`, `Asfalto`, `Cascalho`...). | — | — |
+| `codigo_referencia` | `codigo_referencia` | texto | Código de referência da aeronave crítica da pista: número e letra do código OACI (`4C`); preenchido em poucas pistas. | — | — |
+| `codigo_cabeceira_menor` | `id_pista_cabeceira_menor` | texto | Identificador numérico da cabeceira de numeração menor da pista. | — | — |
+| `regra_voo_cabeceira_menor` | `cab_menor_regra_voo` | texto | Tipo de operação (regra de voo, diurna e noturna) da cabeceira de numeração menor, como `10 - Visual`. | — | — |
+| `codigo_cabeceira_maior` | `id_pista_cabeceira_maior` | texto | Identificador numérico da cabeceira de numeração maior da pista. | — | — |
+| `regra_voo_cabeceira_maior` | `cab_maior_regra_voo` | texto | Tipo de operação (regra de voo, diurna e noturna) da cabeceira de numeração maior, como `28 - Visual`. | — | — |
+| `possui_luzes_eixo_pista` | `fg_luz_eixo_pista` | lógico | Indica se a pista tem sinalização luminosa de eixo. | — | — |
+| `possui_luzes_borda_pista` | `fg_luz_borda_pista` | lógico | Indica se a pista tem sinalização luminosa de borda. | — | — |
 ## No lake
 
-- Dataset `anac/aero-pistas-pouso`, sem partições; um Parquet por arquivo de origem (1 na amostra).
-- O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e lê todas as colunas como texto, exceto onde o JSON traz números.
-- Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.
+- Dataset `anac/aero-pistas-pouso`, sem partições; um Parquet por arquivo de origem.
+- O conversor lê o JSON em linhas publicado junto, e não o CSV, porque o CSV da fonte não tem linha de cabeçalho. Sobre o JSON ele aplica o contrato de colunas: renomeia os campos, converte cada coluna para o tipo declarado e falha se aparecer uma coluna que o contrato não prevê.
+- Os tipos vêm do contrato: `comprimento_m` vira int32, `largura_m` vira float64, as flags de luzes de eixo e de borda (`1`/`0`) viram `bool`; identificadores, designações e regras de voo ficam `string`.
+
+O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes das colunas mudaram em relação ao lake anterior (por exemplo, `qt_comprimento` virou `comprimento_m`, `fg_luz_eixo_pista` virou `possui_luzes_eixo_pista`, `nm_pavimento_tipo` virou `superficie`, `id_aerodromo` virou `codigo_aerodromo` e `ds_resistencia` virou `resistencia`). O mapa completo de renomeações está no CHANGELOG do fetcher. Quem lê o lake antigo precisa reconstruir a fonte do zero: reconverter por cima dos arquivos antigos não basta.
 
 ## Cuidados de uso
 
-- **Texto.** Coordenadas, altitude, comprimentos e datas chegam como texto, em formatos mistos (por exemplo, coordenadas decimais com vírgula).
+- **Tipos reais.** Comprimento e largura são numéricos (o nome já traz a unidade, `_m`) e as luzes são `bool`, no lugar dos indicadores `0` e `1`; é possível filtrar e somar sem converter. Os identificadores (`codigo_aerodromo`, `codigo_pista`, `codigo_cabeceira_*`) continuam texto.
+- **Leitura pelo JSON.** O CSV da fonte é publicado sem linha de cabeçalho; por isso o lake é construído a partir do JSON, que traz os nomes dos campos.
 - **Cadastro vigente.** O arquivo é a fotografia atual do cadastro; o lake guarda só a conversão mais recente.
-- **Documentação desatualizada.** A página de metadados descreve cerca de 60 campos com nomes como `TORA (CABECEIRA MENOR)`, mas o JSON publica 16 campos com nomes técnicos (`qt_comprimento`, `fg_luz_eixo_pista`); só os de equivalência evidente têm descrição oficial aqui.
-- **Muitos registros por pista.** 31.806 registros para 4.001 `id_pista` distintos: cada pista aparece cerca de oito vezes; `id_pista` não é chave, e a fonte não explica a repetição.
-- **Rótulo contraditório.** `ConjuntoDado` vale `Aeródromos privados - pistas de pouso e decolagem` em todas as linhas, embora o arquivo esteja na pasta de aeródromos públicos.
+- **Documentação desatualizada.** A página de metadados descreve cerca de 60 campos com nomes como `TORA (CABECEIRA MENOR)`, mas o JSON publica 16 campos com nomes técnicos (`qt_comprimento`, `fg_luz_eixo_pista`, hoje `comprimento_m` e `possui_luzes_eixo_pista` no lake); só os de equivalência evidente têm descrição oficial aqui.
+- **Muitos registros por pista.** 31.806 registros para 4.001 pistas distintas (`codigo_pista`): cada pista aparece cerca de oito vezes; `codigo_pista` não é chave, e a fonte não explica a repetição.
+- **Rótulo contraditório.** `nome_conjunto_dado` vale `Aeródromos privados - pistas de pouso e decolagem` em todas as linhas, embora o arquivo esteja na pasta de aeródromos públicos.
 
 ## Exemplos
 
-Contagem de linhas e de valores distintos de `ds_resistencia`:
+Pistas distintas por tipo de superfície, com a quantidade que tem luzes de eixo e o comprimento médio:
 
 ```python
 import duckdb
 
 duckdb.sql("""
-    SELECT count(*) AS linhas, count(DISTINCT ds_resistencia) AS distintos
-    FROM read_parquet('lake/anac/aero-pistas-pouso/*.parquet', union_by_name = true)
+    SELECT superficie,
+           count(DISTINCT codigo_pista) AS pistas,
+           count(DISTINCT codigo_pista) FILTER (WHERE possui_luzes_eixo_pista) AS com_luzes_eixo,
+           round(avg(comprimento_m)) AS comprimento_medio_m
+    FROM read_parquet('lake/anac/aero-pistas-pouso/*.parquet')
+    GROUP BY ALL ORDER BY pistas DESC
 """).show()
 ```
 

@@ -1,61 +1,61 @@
 {
   "fonte": "anac",
   "dataset": "aero-posicoes-estacionamento",
-  "gerado_em": "2026-11-15T17:54:49+00:00",
+  "gerado_em": "2026-12-17T19:54:19+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "MCDA",
+      "nome": "mcda",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "id_aerodromo",
+      "nome": "nome_conjunto_dado",
       "tipos": [
-        "int64"
+        "string"
       ]
     },
     {
-      "nome": "nm_sistema_orientacao_estacionamento",
+      "nome": "codigo_aerodromo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "nm_codigo_referencia",
+      "nome": "codigo_pista",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "ConjuntoDado",
+      "nome": "codigo_configuracao_estacionamento",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "id_pista",
+      "nome": "codigo_posicao_estacionamento",
       "tipos": [
-        "int64"
+        "string"
       ]
     },
     {
-      "nome": "id_estacionamento_aeronaves_configuracao",
+      "nome": "identificacao_posicao",
       "tipos": [
-        "int64"
+        "string"
       ]
     },
     {
-      "nome": "id_estacionamento_aeronaves_posicao",
+      "nome": "sistema_orientacao_estacionamento",
       "tipos": [
-        "int64"
+        "string"
       ]
     },
     {
-      "nome": "nm_identificacao",
+      "nome": "codigo_referencia_aeronave_critica",
       "tipos": [
-        "large_string"
+        "string"
       ]
     }
   ],
