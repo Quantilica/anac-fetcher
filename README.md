@@ -159,6 +159,11 @@ um tem de próprio:
   `anac-fetcher sync registro-servicos-aereos-frequencias@2024 -o ./dados/anac`
   (ou `@2024-06` e, nos voos em frequências, `@2024-06-15`; vale para o apelido,
   `microdados@2019`, e para o `check` e o `--dry-run`). Sem período, o `sync` do grupo baixa o catálogo inteiro.
+- **Execução padrão:** o `sync`, o `check` e o `--dry-run` sem grupos **não incluem**
+  os grupos do portal DataSAS (tarifas, resumo anual, microdados e voos em
+  frequências), porque a carga inicial deles é de milhares de arquivos. Para
+  carregá-los, nomeie o grupo, o apelido (`datasas`, `tarifas`) ou o período; para
+  tê-los também na execução padrão, defina `ANAC_DATASAS_PADRAO=1` no ambiente.
 
 Ordem de grandeza da carga inicial (1 requisição por segundo, uma sessão): resumo
 anual, 27 arquivos de cerca de 10 MB (alguns minutos); microdados, 640 arquivos de

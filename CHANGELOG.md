@@ -9,6 +9,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### Alterado
 
+- **A execução padrão (`sync`, `check` e `--dry-run` sem grupos) não inclui os grupos do portal DataSAS** (as tarifas e os três temas novos: resumo anual, microdados e voos em frequências) até que `ANAC_DATASAS_PADRAO=1` esteja no ambiente: a carga inicial deles passa de dois mil arquivos e de 25 GB, e se faz por `--groups`, por apelido (`datasas`, `tarifas`) ou por período (`grupo@AAAA`). Com grupo, apelido ou período explícitos o comportamento é o de sempre, com ou sem a variável.
 - O plugin pede `quantilica-cli>=0.33.0` (antes 0.30.2) e não carrega com um host anterior, dizendo isso. A 0.33.0 é a primeira versão com o gancho `download_skip_reason`, de que o descarte de cópia regerada (0.13.0) e o motivo `plan-outdated` das tarifas dependem (com a 0.30.2 a 0.32.x o descarte nunca rodava e a entrada pulada contava como baixada); a lista de falhas do `check` (`listing-error`) e a data do plano vêm da 0.31.0, e as opções `probe_*` da 0.30.2. O fetcher continua sem declarar o `quantilica-cli` como dependência.
 - O piso do `quantilica-core` sobe de 0.26.0 para **0.29.0** (o sidecar das tarifas usa `SourceMetadata` com `modified_source`, `content_type`, `content_length` e `requested_url`, e `last_modified_at`, que só existem desde a 0.29.0), e o `httpx2>=2.12.0` (importado direto pelo cliente do DataSAS, mesmo piso do core) passa a constar entre as dependências.
 

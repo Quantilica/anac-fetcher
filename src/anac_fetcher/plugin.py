@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import inspect
 import logging
+import os
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any, cast
@@ -68,6 +69,19 @@ _ALIASES_ANY = cast(
 resolve_groups = make_resolve_groups(_GROUPS_ANY, _ALIASES_ANY)
 
 
+#: Variável de ambiente que põe os grupos do portal DataSAS na execução padrão.
+DATASAS_PADRAO_ENV = "ANAC_DATASAS_PADRAO"
+
+
+def _datasas_no_padrao() -> bool:
+    return os.environ.get(DATASAS_PADRAO_ENV, "").strip().lower() in {
+        "1",
+        "true",
+        "sim",
+        "yes",
+    }
+
+
 def resolve_groups_com_periodo(keys: Iterable[str] | None) -> list[str]:
     """Como ``resolve_groups``, com ``grupo@AAAA``, ``@AAAA-MM`` e ``@AAAA-MM-DD``.
 
@@ -77,14 +91,25 @@ def resolve_groups_com_periodo(keys: Iterable[str] | None) -> list[str]:
     de grupo também vale (``microdados@2019``). O resultado leva o período
     (``grupo@2019``), que ``list_datasets`` filtra.
 
+    **Execução padrão** (sem grupos): os grupos do portal DataSAS (tarifas, resumo
+    anual, microdados e voos em frequências) ficam de fora, porque a carga inicial
+    deles é de milhares de arquivos e se faz por grupo e por período. Entram com
+    ``ANAC_DATASAS_PADRAO=1`` no ambiente. Grupo, apelido (``datasas``,
+    ``tarifas``) e período explícitos valem sempre, sem depender da variável.
+
     Raises:
         ValueError: Grupo desconhecido ou período que não é uma data válida em
             um desses formatos.
     """
-    if keys is None:
-        return resolve_groups(None)
+    chaves = None if keys is None else list(keys)
+    if not chaves:
+        todos = resolve_groups(None)
+        if _datasas_no_padrao():
+            return todos
+        portal = set(expand_group("datasas"))
+        return [g for g in todos if g not in portal]
     resolvidos: list[str] = []
-    for key in keys:
+    for key in chaves:
         grupo, periodo = split_periodo(key)
         for canon in resolve_groups([grupo]):
             item = canon if periodo is None else f"{canon}@{periodo}"

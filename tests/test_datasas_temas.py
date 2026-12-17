@@ -171,7 +171,6 @@ def test_sync_resolve_grupo_com_periodo_e_lista_sem_rede(tmp_path: Path) -> None
         f"{COMBINADA}@2019",
         VOOS,
     ]
-    assert plugin.resolve_groups_com_periodo(None) == list(GROUPS)
     corredor = CliRunner()
     saida = corredor.invoke(
         plugin.app, ["sync", f"{VOOS}@2024-02", "--dry-run", "-o", str(tmp_path)]
@@ -601,3 +600,70 @@ def test_o_dia_de_hoje_nao_esta_no_catalogo_mesmo_com_a_grade_cheia() -> None:
     assert f"{VOOS}_{hoje:%Y-%m-%d}" not in ids
     ontem = hoje - dt.timedelta(days=1)
     assert f"{VOOS}_{ontem:%Y-%m-%d}" in ids
+
+
+# --- salvaguarda: o DataSAS fica fora da execução padrão ----------------------
+
+PORTAL = catalog.expand_group("datasas")
+
+
+def test_execucao_padrao_nao_inclui_os_grupos_do_datasas(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv(plugin.DATASAS_PADRAO_ENV, raising=False)
+    padrao = plugin.resolve_groups_com_periodo(None)
+    assert not set(PORTAL) & set(padrao)
+    assert padrao == [g for g in GROUPS if g not in PORTAL]
+    assert plugin.resolve_groups_com_periodo([]) == padrao
+    assert "tarifas-aereas-domesticas" not in padrao and "vra" in padrao
+    assert len(PORTAL) == 6
+
+
+@pytest.mark.parametrize("valor", ["1", "true", "SIM"])
+def test_variavel_poe_o_datasas_no_padrao(
+    monkeypatch: pytest.MonkeyPatch, valor: str
+) -> None:
+    monkeypatch.setenv(plugin.DATASAS_PADRAO_ENV, valor)
+    assert plugin.resolve_groups_com_periodo(None) == list(GROUPS)
+
+
+@pytest.mark.parametrize("valor", ["0", "", "nao"])
+def test_variavel_desligada_mantem_o_datasas_fora(
+    monkeypatch: pytest.MonkeyPatch, valor: str
+) -> None:
+    monkeypatch.setenv(plugin.DATASAS_PADRAO_ENV, valor)
+    assert not set(PORTAL) & set(plugin.resolve_groups_com_periodo(None))
+
+
+@pytest.mark.parametrize("ligada", [None, "1"])
+def test_grupo_explicito_nao_depende_da_variavel(
+    monkeypatch: pytest.MonkeyPatch, ligada: str | None
+) -> None:
+    if ligada is None:
+        monkeypatch.delenv(plugin.DATASAS_PADRAO_ENV, raising=False)
+    else:
+        monkeypatch.setenv(plugin.DATASAS_PADRAO_ENV, ligada)
+    assert plugin.resolve_groups_com_periodo(["datasas"]) == PORTAL
+    assert plugin.resolve_groups_com_periodo(["tarifas"]) == PORTAL[:2]
+    assert plugin.resolve_groups_com_periodo(["tarifas-aereas-domesticas"]) == [
+        "tarifas-aereas-domesticas"
+    ]
+    assert plugin.resolve_groups_com_periodo([f"{VOOS}@2025", "vra"]) == [
+        f"{VOOS}@2025",
+        "vra",
+    ]
+
+
+def test_sync_e_check_padrao_nao_listam_o_datasas(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from typer.testing import CliRunner
+
+    monkeypatch.delenv(plugin.DATASAS_PADRAO_ENV, raising=False)
+    corredor = CliRunner()
+    saida = corredor.invoke(plugin.app, ["sync", "--dry-run", "-o", str(tmp_path)])
+    assert saida.exit_code == 0, saida.output
+    assert "tarifas-aereas" not in saida.output and VOOS not in saida.output
+    monkeypatch.setenv(plugin.DATASAS_PADRAO_ENV, "1")
+    ligada = corredor.invoke(plugin.app, ["sync", "--dry-run", "-o", str(tmp_path)])
+    assert ligada.exit_code == 0 and "tarifas-aereas" in ligada.output
