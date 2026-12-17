@@ -1,0 +1,54 @@
+# Contrato de colunas do dataset anac/aero-pzr.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# A ANAC publica dois arquivos: o PBZR (com `CLASSE PBZR`) e o PEZR (com `LINK`).
+
+[dataset]
+id = "aero-pzr"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_icao"
+nome_na_fonte = ["OACI"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código OACI (ICAO) de quatro letras do aeródromo, usado internacionalmente."
+
+[[coluna]]
+nome = "codigo_ciad"
+nome_na_fonte = ["CIAD"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`)."
+
+[[coluna]]
+nome = "nome_aerodromo"
+nome_na_fonte = ["AERÓDROMO"]
+tipo = "string"
+descricao = "Denominação do aeródromo."
+
+[[coluna]]
+nome = "nome_municipio"
+nome_na_fonte = ["MUNICÍPIO"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Município do aeródromo; sem valor quando a ANAC publica o texto `null`."
+
+[[coluna]]
+nome = "sigla_uf"
+nome_na_fonte = ["UF"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Sigla da unidade da federação do aeródromo; sem valor quando a ANAC publica o texto `null`."
+
+[[coluna]]
+nome = "classe_pbzr"
+nome_na_fonte = ["CLASSE PBZR"]
+tipo = "int32"
+descricao = "Classe do aeródromo no Plano Básico de Zoneamento de Ruído (PBZR), de 1 a 4; só o arquivo do PBZR a traz."
+
+[[coluna]]
+nome = "url_pezr"
+nome_na_fonte = ["LINK"]
+tipo = "string"
+descricao = "Endereço (URL) do Plano Específico de Zoneamento de Ruído (PEZR) do aeródromo; só o arquivo do PEZR o traz."

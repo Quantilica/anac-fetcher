@@ -1,0 +1,323 @@
+# Contrato de colunas do dataset anac/aero-caracteristicas.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# O CSV vem com as colunas das duas pistas na mesma linha; a descrição vem da página de metadados da ANAC.
+
+[dataset]
+id = "aero-caracteristicas"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_aerodromo"
+nome_na_fonte = ["Id do Aeródromo"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Identificador numérico do aeródromo no cadastro da ANAC."
+
+[[coluna]]
+nome = "codigo_ciad"
+nome_na_fonte = ["CIAD"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`)."
+
+[[coluna]]
+nome = "codigo_icao"
+nome_na_fonte = ["Código OACI"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código OACI (ICAO) de quatro letras do aeródromo, usado internacionalmente."
+
+[[coluna]]
+nome = "codigo_tipo_uso"
+nome_na_fonte = ["Id to Tipo de Uso"]
+tipo = "string"
+descricao = "Código do tipo de uso do aeródromo: `1` para privado e `2` para público."
+
+[[coluna]]
+nome = "descricao_tipo_uso"
+nome_na_fonte = ["Tipo de Uso"]
+tipo = "string"
+descricao = "Tipo de uso do aeródromo (`Privado` ou `Público`)."
+
+[[coluna]]
+nome = "nome_aerodromo"
+nome_na_fonte = ["Nome"]
+tipo = "string"
+descricao = "Denominação do aeródromo."
+
+[[coluna]]
+nome = "nome_municipio"
+nome_na_fonte = ["Município"]
+tipo = "string"
+descricao = "Município onde fica o aeródromo, pelas coordenadas do ponto de referência. Vazio nos aeródromos estrangeiros."
+
+[[coluna]]
+nome = "sigla_uf"
+nome_na_fonte = ["UF"]
+tipo = "string"
+descricao = "Sigla da unidade da federação do município do aeródromo."
+
+[[coluna]]
+nome = "nome_pais"
+nome_na_fonte = ["País"]
+tipo = "string"
+descricao = "País do aeródromo."
+
+[[coluna]]
+nome = "nome_municipio_servido"
+nome_na_fonte = ["Município Servido"]
+tipo = "string"
+descricao = "Município atendido pelo aeródromo, quando difere do município onde ele fica."
+
+[[coluna]]
+nome = "sigla_uf_servido"
+nome_na_fonte = ["UF Servido"]
+tipo = "string"
+descricao = "Sigla da UF do município atendido pelo aeródromo."
+
+[[coluna]]
+nome = "latitude_dms"
+nome_na_fonte = ["Latitude"]
+tipo = "string"
+descricao = "Latitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0\"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato."
+
+[[coluna]]
+nome = "longitude_dms"
+nome_na_fonte = ["Longitude"]
+tipo = "string"
+descricao = "Longitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0\"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato."
+
+[[coluna]]
+nome = "altitude"
+nome_na_fonte = ["Altitude"]
+tipo = "string"
+descricao = "Altitude do ponto mais elevado da área de pouso, em metros, com o sufixo ` m` (`5 m`); `m` sozinho quando a ANAC não informa. Fica como texto porque o motor ainda não lê número com sufixo de unidade."
+
+[[coluna]]
+nome = "regra_voo_diurna"
+nome_na_fonte = ["Operação Diurna"]
+tipo = "string"
+descricao = "Regra de voo da operação diurna (`VFR`, `VFR / IFR`)."
+
+[[coluna]]
+nome = "regra_voo_noturna"
+nome_na_fonte = ["Operação Noturna"]
+tipo = "string"
+descricao = "Regra de voo da operação noturna (`VFR`, `IFR`, `VFR / IFR`) ou `Sem Operação`."
+
+[[coluna]]
+nome = "codigo_pista_1"
+nome_na_fonte = ["Id da Pista 1"]
+tipo = "string"
+descricao = "Identificador numérico da pista 1 no cadastro da ANAC."
+
+[[coluna]]
+nome = "designacao_pista_1"
+nome_na_fonte = ["Designação (Pista 1)"]
+tipo = "string"
+descricao = "Designação da pista 1 pelas cabeceiras (`10/28`)."
+
+[[coluna]]
+nome = "comprimento_pista_1"
+nome_na_fonte = ["Comprimento (Pista 1)"]
+tipo = "string"
+descricao = "Comprimento da pista 1, em metros, com o sufixo ` m` (`1000 m`); `m` sozinho quando a pista não existe. Fica como texto porque o motor ainda não lê número com sufixo de unidade."
+
+[[coluna]]
+nome = "largura_pista_1"
+nome_na_fonte = ["Largura (Pista 1)"]
+tipo = "string"
+descricao = "Largura da pista 1, em metros, com o sufixo ` m` (`18 m`); `m` sozinho quando a pista não existe. Fica como texto pelo mesmo motivo do comprimento."
+
+[[coluna]]
+nome = "resistencia_pista_1"
+nome_na_fonte = ["Resistência (Pista 1)"]
+tipo = "string"
+descricao = "Resistência do pavimento da pista 1: o PCN (`8/F/C/Y/U`) ou a carga máxima com a pressão dos pneus (`5700 Kg /   0,50 MPa`), como a ANAC publica."
+
+[[coluna]]
+nome = "superficie_pista_1"
+nome_na_fonte = ["Superfície (Pista 1)"]
+tipo = "string"
+descricao = "Tipo de superfície da pista 1 (`Asfalto`, `Terra`, `Grama`...)."
+
+[[coluna]]
+nome = "codigo_aeronave_critica_pista_1"
+nome_na_fonte = ["Aeronave Crítica (Pista 1)"]
+tipo = "string"
+descricao = "Código de referência da aeronave crítica da pista 1: número e letra do código OACI (`4C`)."
+
+[[coluna]]
+nome = "operacao_por_cabeceira_pista_1"
+nome_na_fonte = ["Tipo Operação por Cabeceira (Pista 1)"]
+tipo = "string"
+descricao = "Tipo de operação de cada cabeceira da pista 1, no formato `10 - Visual; 28 - Visual`; `;` sozinho quando não há pista."
+
+[[coluna]]
+nome = "possui_luzes_eixo_pista_1"
+nome_na_fonte = ["Luzes de Eixo de Pista (Pista 1)"]
+tipo = "bool"
+verdadeiro = ["1"]
+falso = ["0"]
+descricao = "Indica se a pista 1 tem luzes de eixo."
+
+[[coluna]]
+nome = "possui_luzes_borda_pista_1"
+nome_na_fonte = ["Luzes de Borda de Pista (Pista 1)"]
+tipo = "bool"
+verdadeiro = ["1"]
+falso = ["0"]
+descricao = "Indica se a pista 1 tem luzes de borda."
+
+[[coluna]]
+nome = "codigo_pista_2"
+nome_na_fonte = ["Id da Pista 2"]
+tipo = "string"
+descricao = "Identificador numérico da pista 2 no cadastro da ANAC."
+
+[[coluna]]
+nome = "designacao_pista_2"
+nome_na_fonte = ["Designação (Pista 2)"]
+tipo = "string"
+descricao = "Designação da pista 2 pelas cabeceiras (`10/28`)."
+
+[[coluna]]
+nome = "comprimento_pista_2"
+nome_na_fonte = ["Comprimento (Pista 2)"]
+tipo = "string"
+descricao = "Comprimento da pista 2, em metros, com o sufixo ` m` (`1000 m`); `m` sozinho quando a pista não existe. Fica como texto porque o motor ainda não lê número com sufixo de unidade."
+
+[[coluna]]
+nome = "largura_pista_2"
+nome_na_fonte = ["Largura (Pista 2)"]
+tipo = "string"
+descricao = "Largura da pista 2, em metros, com o sufixo ` m` (`18 m`); `m` sozinho quando a pista não existe. Fica como texto pelo mesmo motivo do comprimento."
+
+[[coluna]]
+nome = "resistencia_pista_2"
+nome_na_fonte = ["Resistência (Pista 2)"]
+tipo = "string"
+descricao = "Resistência do pavimento da pista 2: o PCN (`8/F/C/Y/U`) ou a carga máxima com a pressão dos pneus (`5700 Kg /   0,50 MPa`), como a ANAC publica."
+
+[[coluna]]
+nome = "superficie_pista_2"
+nome_na_fonte = ["Superfície (Pista 2)"]
+tipo = "string"
+descricao = "Tipo de superfície da pista 2 (`Asfalto`, `Terra`, `Grama`...)."
+
+[[coluna]]
+nome = "codigo_aeronave_critica_pista_2"
+nome_na_fonte = ["Aeronave Crítica (Pista 2)"]
+tipo = "string"
+descricao = "Código de referência da aeronave crítica da pista 2: número e letra do código OACI (`4C`)."
+
+[[coluna]]
+nome = "operacao_por_cabeceira_pista_2"
+nome_na_fonte = ["Tipo Operação por Cabeceira (Pista 2)"]
+tipo = "string"
+descricao = "Tipo de operação de cada cabeceira da pista 2, no formato `10 - Visual; 28 - Visual`; `;` sozinho quando não há pista."
+
+[[coluna]]
+nome = "possui_luzes_eixo_pista_2"
+nome_na_fonte = ["Luzes de Eixo de Pista (Pista 2)"]
+tipo = "bool"
+verdadeiro = ["1"]
+falso = ["0"]
+descricao = "Indica se a pista 2 tem luzes de eixo."
+
+[[coluna]]
+nome = "possui_luzes_borda_pista_2"
+nome_na_fonte = ["Luzes de Borda de Pista (Pista 2)"]
+tipo = "bool"
+verdadeiro = ["1"]
+falso = ["0"]
+descricao = "Indica se a pista 2 tem luzes de borda."
+
+[[coluna]]
+nome = "descricao_tipo_cadastro"
+nome_na_fonte = ["Tipo de Cadastro"]
+tipo = "string"
+descricao = "Tipo de cadastro do aeródromo: em terras brasileiras, em águas brasileiras ou estrangeiro."
+
+[[coluna]]
+nome = "situacao"
+nome_na_fonte = ["Situação"]
+tipo = "string"
+descricao = "Situação do aeródromo no cadastro da ANAC (`Cadastrado`, `Autorizado`, `Interditado`)."
+
+[[coluna]]
+nome = "classe_rbac_153"
+nome_na_fonte = ["Classe RBAC 153"]
+tipo = "int32"
+descricao = "Classe do aeródromo civil público no RBAC 153 (1 a 4), definida pelo movimento de passageiros e pelo tipo de voo."
+
+[[coluna]]
+nome = "perfil_operacional_rbac_153"
+nome_na_fonte = ["Perfil Operacional RBAC 153"]
+tipo = "string"
+descricao = "Perfil operacional do aeródromo no RBAC 153 (`RBAC 121`, `RBAC 135 Regular`, `Outras Operações`)."
+
+[[coluna]]
+nome = "classe_rbac_107"
+nome_na_fonte = ["Classe RBAC 107"]
+tipo = "string"
+descricao = "Classificação do aeródromo no RBAC 107 (`AP-0` a `AP-3`), pelo tipo de serviço aéreo e pelo número de passageiros."
+
+[[coluna]]
+nome = "descricao_operacao_internacional_oaci"
+nome_na_fonte = ["Tipo de Operação Internacional (nomenclatura OACI)"]
+tipo = "string"
+descricao = "Tipo de operação internacional autorizada, na nomenclatura da OACI."
+
+[[coluna]]
+nome = "descricao_operacao_internacional_aip"
+nome_na_fonte = ["Tipo de Operação Internacional (conforme AIP BRASIL)"]
+tipo = "string"
+descricao = "Tipo de operação internacional conforme a AIP Brasil (`INTL PAX/CARGA`), às vezes com uma observação livre."
+
+[[coluna]]
+nome = "possui_certificacao_operacional"
+nome_na_fonte = ["Certificação Operacional"]
+tipo = "bool"
+verdadeiro = ["sim"]
+falso = ["não"]
+descricao = "Indica se o aeródromo tem certificação operacional."
+
+[[coluna]]
+nome = "url_portaria_certificacao"
+nome_na_fonte = ["Portaria de Certificação"]
+tipo = "string"
+descricao = "Endereço (URL) da portaria de certificação operacional no Pergamum."
+
+[[coluna]]
+nome = "data_validade_cadastro"
+nome_na_fonte = ["Validade do Cadastro"]
+tipo = "date"
+formato = "dmy"
+descricao = "Data de validade do cadastro do aeródromo; `31/12/9999` quando não vence."
+
+[[coluna]]
+nome = "url_portaria_cadastro"
+nome_na_fonte = ["Portaria de Cadastro"]
+tipo = "string"
+descricao = "Endereço (URL) da portaria de cadastro no Pergamum. Alguns endereços vêm repetidos ou incompletos, como a fonte os publica."
+
+[[coluna]]
+nome = "descricao_restricao"
+nome_na_fonte = ["Restrição"]
+tipo = "string"
+sentinelas = [""]
+descricao = "Texto da restrição operacional vigente no aeródromo; sem valor quando não há."
+
+[[coluna]]
+nome = "url_referencia_cautelar"
+nome_na_fonte = ["Referência Cautelar"]
+tipo = "string"
+descricao = "Endereço (URL) do documento da medida cautelar no Pergamum. Alguns endereços vêm sem o número do documento."
+
+[[coluna]]
+nome = "amazonia_legal"
+nome_na_fonte = ["Amazônia Legal"]
+tipo = "string"
+descricao = "Indica se o aeródromo fica na Amazônia Legal: `sim`, `não` ou `N/A` (não se aplica, nos aeródromos estrangeiros)."

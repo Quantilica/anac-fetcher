@@ -1,0 +1,171 @@
+# Contrato de colunas do dataset anac/aero-lista-privados.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# As colunas de coordenada em graus, minutos e segundos entram no contrato com os rótulos
+# `Latitude (graus, minutos e segundos)` e `Longitude (graus, minutos e segundos)`: o conversor renomeia
+# os cabeçalhos `Latitude` e `Longitude` do arquivo antes de aplicar o contrato, porque `latitude` e
+# `longitude` (graus decimais) são os nomes das colunas LATGEOPOINT e LONGEOPOINT.
+
+[dataset]
+id = "aero-lista-privados"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_icao"
+nome_na_fonte = ["Código OACI"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código OACI (ICAO) de quatro letras do aeródromo, usado internacionalmente."
+
+[[coluna]]
+nome = "codigo_ciad"
+nome_na_fonte = ["CIAD"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`)."
+
+[[coluna]]
+nome = "nome_aerodromo"
+nome_na_fonte = ["Nome"]
+tipo = "string"
+descricao = "Denominação do aeródromo privado."
+
+[[coluna]]
+nome = "nome_municipio"
+nome_na_fonte = ["Município"]
+tipo = "string"
+descricao = "Município do aeródromo, pelas coordenadas do ponto de referência."
+
+[[coluna]]
+nome = "sigla_uf"
+nome_na_fonte = ["UF"]
+tipo = "string"
+descricao = "Sigla da unidade da federação do aeródromo."
+
+[[coluna]]
+nome = "longitude_dms"
+nome_na_fonte = ["Longitude (graus, minutos e segundos)"]
+tipo = "string"
+descricao = "Longitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0\"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato."
+
+[[coluna]]
+nome = "latitude_dms"
+nome_na_fonte = ["Latitude (graus, minutos e segundos)"]
+tipo = "string"
+descricao = "Latitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0\"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato."
+
+[[coluna]]
+nome = "altitude_m"
+nome_na_fonte = ["Altitude"]
+tipo = "float64"
+separador_decimal = ","
+descricao = "Altitude do ponto de referência mais elevado da área de pouso, em metros."
+unidade = "m"
+
+[[coluna]]
+nome = "regra_voo_diurna"
+nome_na_fonte = ["Operação Diurna"]
+tipo = "string"
+descricao = "Regra de voo da operação diurna (`VFR`, `VFR / IFR`)."
+
+[[coluna]]
+nome = "regra_voo_noturna"
+nome_na_fonte = ["Operação Noturna"]
+tipo = "string"
+descricao = "Regra de voo da operação noturna (`VFR`, `VFR / IFR`) ou `Sem Operação`."
+
+[[coluna]]
+nome = "designacao_pista_1"
+nome_na_fonte = ["Designação 1"]
+tipo = "string"
+descricao = "Designação das cabeceiras da pista 1 (`10/28`)."
+
+[[coluna]]
+nome = "comprimento_pista_1_m"
+nome_na_fonte = ["Comprimento 1"]
+tipo = "float64"
+separador_decimal = ","
+descricao = "Comprimento da pista 1, em metros."
+unidade = "m"
+
+[[coluna]]
+nome = "largura_pista_1_m"
+nome_na_fonte = ["Largura 1"]
+tipo = "float64"
+separador_decimal = ","
+descricao = "Largura da pista 1, em metros."
+unidade = "m"
+
+[[coluna]]
+nome = "resistencia_pista_1"
+nome_na_fonte = ["Resistência 1"]
+tipo = "string"
+descricao = "Resistência do pavimento da pista 1: o PCN (`8/F/C/Y/U`) ou a carga máxima com a pressão dos pneus (`5700 Kg /   0,50 MPa`), como a ANAC publica."
+
+[[coluna]]
+nome = "superficie_pista_1"
+nome_na_fonte = ["Superfície 1"]
+tipo = "string"
+descricao = "Tipo de superfície da pista 1."
+
+[[coluna]]
+nome = "designacao_pista_2"
+nome_na_fonte = ["Designação 2"]
+tipo = "string"
+descricao = "Designação das cabeceiras da pista 2 (`10/28`)."
+
+[[coluna]]
+nome = "comprimento_pista_2_m"
+nome_na_fonte = ["Comprimento 2"]
+tipo = "float64"
+separador_decimal = ","
+descricao = "Comprimento da pista 2, em metros."
+unidade = "m"
+
+[[coluna]]
+nome = "largura_pista_2_m"
+nome_na_fonte = ["Largura 2"]
+tipo = "float64"
+separador_decimal = ","
+descricao = "Largura da pista 2, em metros."
+unidade = "m"
+
+[[coluna]]
+nome = "resistencia_pista_2"
+nome_na_fonte = ["Resistência 2"]
+tipo = "string"
+descricao = "Resistência do pavimento da pista 2: o PCN (`8/F/C/Y/U`) ou a carga máxima com a pressão dos pneus (`5700 Kg /   0,50 MPa`), como a ANAC publica."
+
+[[coluna]]
+nome = "superficie_pista_2"
+nome_na_fonte = ["Superfície 2"]
+tipo = "string"
+descricao = "Tipo de superfície da pista 2."
+
+[[coluna]]
+nome = "numero_portaria_registro"
+nome_na_fonte = ["Portaria de Registro"]
+tipo = "string"
+descricao = "Número da última portaria de cadastro do aeródromo dentro da validade (`PA2021-6071`)."
+
+[[coluna]]
+nome = "url_portaria"
+nome_na_fonte = ["Link Portaria"]
+tipo = "string"
+descricao = "Endereço (URL) do documento no sistema Pergamum da ANAC."
+
+[[coluna]]
+nome = "latitude"
+nome_na_fonte = ["LATGEOPOINT"]
+tipo = "float64"
+separador_decimal = ","
+descricao = "Latitude do ponto de referência do aeródromo, em graus decimais."
+unidade = "graus"
+
+[[coluna]]
+nome = "longitude"
+nome_na_fonte = ["LONGEOPOINT"]
+tipo = "float64"
+separador_decimal = ","
+descricao = "Longitude do ponto de referência do aeródromo, em graus decimais."
+unidade = "graus"

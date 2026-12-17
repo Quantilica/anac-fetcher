@@ -1,0 +1,65 @@
+# Contrato de colunas do dataset anac/aero-seguranca.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+
+[dataset]
+id = "aero-seguranca"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_icao"
+nome_na_fonte = ["OACI"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código OACI (ICAO) de quatro letras do aeródromo, usado internacionalmente."
+
+[[coluna]]
+nome = "codigo_ciad"
+nome_na_fonte = ["CIAD"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`)."
+
+[[coluna]]
+nome = "nome_aerodromo"
+nome_na_fonte = ["Nome"]
+tipo = "string"
+descricao = "Denominação do aeródromo."
+
+[[coluna]]
+nome = "numero_emenda_rbac_107"
+nome_na_fonte = ["Emenda RBAC107"]
+tipo = "string"
+descricao = "Número da emenda do RBAC 107 a que o programa de segurança do aeródromo se refere (`10`, `09`); os zeros à esquerda são parte do valor."
+
+[[coluna]]
+nome = "letra_revisao_is_107"
+nome_na_fonte = ["Revisao IS107", "RevisaodaIS107"]
+tipo = "string"
+descricao = "Letra da revisão da instrução suplementar IS 107 a que o programa se refere (`L`, `K`...)."
+
+[[coluna]]
+nome = "descricao_capacidade_aeronave"
+nome_na_fonte = ["Capacidade aeronave"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Capacidade das aeronaves do aeródromo (`Superior a 60 assentos`); sem valor quando a ANAC publica o texto `null`."
+
+[[coluna]]
+nome = "descricao_servicos_aereos"
+nome_na_fonte = ["Servicos Aereos"]
+tipo = "string"
+descricao = "Serviços aéreos do aeródromo (`voos domésticos`, `voos domésticos e internacionais`)."
+
+[[coluna]]
+nome = "numero_portaria"
+nome_na_fonte = ["Número da Portaria", "portaria"]
+tipo = "string"
+descricao = "Número da portaria que aprovou o programa de segurança do aeródromo."
+
+[[coluna]]
+nome = "data_publicacao"
+nome_na_fonte = ["Data de Publicação", "dt_publi"]
+tipo = "date"
+formato = "dmy"
+descricao = "Data de publicação da portaria."

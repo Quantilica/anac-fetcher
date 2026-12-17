@@ -4,7 +4,16 @@ Each raw file lands in
 ``<lake>/anac/<group>/[ano=<ano>/][mes=<mes>/]<file_key>.parquet``.
 Files with monthly partition (e.g. VRA, Dados Estatísticos) are partitioned by
 ``ano=/mes=``; annual files by ``ano=``; and static datasets (e.g. RAB, Aeródromos)
-are stored unpartitioned. Data contracts are validated when available.
+are stored unpartitioned.
+
+The Parquet is typed (``quantilica.schema_version`` 2). Each dataset has a column
+contract, packaged as ``contratos/<dataset_id>.columns.toml`` and read by
+:func:`contrato`: it names the lake columns, matches them to the headers of the raw
+file (``nome_na_fonte``, in every era; the match ignores case, accents and
+punctuation) and says how each one is parsed. A column of the raw file that the
+contract does not declare is an error, and so is a value that does not parse beyond
+the contract's tolerance. The raw file is read as text; the types come from the
+contract.
 
 The groups in ``_GRUPOS_POR_TABELA`` (``atrasos-cancelamentos``) have several raw
 files per month, one per table (the three annexes, each with its own columns).
@@ -23,8 +32,11 @@ import glob
 import logging
 import re
 from collections import defaultdict
+from collections.abc import Callable
 from contextlib import ExitStack
 from dataclasses import dataclass, field, replace
+from functools import cache
+from importlib import resources
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -41,7 +53,10 @@ try:
         output_id,
         sha256_file,
     )
+    from quantilica.analytics.lake_tipos import Conformed, conform_polars
+    from quantilica.analytics.schema import DataContract
     from quantilica.core.lake import (
+        SCHEMA_VERSION,
         DatasetDescriptor,
         composite_file_key,
         dataset_lock,
@@ -57,7 +72,6 @@ except ImportError as exc:
 
 from anac_fetcher import __version__
 from anac_fetcher.catalog import ALL_GROUP_KEYS, resolve_group
-from anac_fetcher.catalog_microdados import GRUPO_BASICA, GRUPO_COMBINADA
 from anac_fetcher.catalog_movimentacao import archive_only_slugs
 from anac_fetcher.catalog_resumo_anual import GRUPO_RESUMO_ANUAL
 from anac_fetcher.catalog_voos_frequencias import GRUPO_VOOS_FREQUENCIAS
@@ -68,6 +82,7 @@ from anac_fetcher.leitura_datasas import (
     ler_voos_frequencias,
     txt_do_zip,
 )
+from anac_fetcher.preparo import renomear_cabecalhos
 from anac_fetcher.reader import (
     _descrever_erro,
     extracted_data,
@@ -77,7 +92,7 @@ from anac_fetcher.reader import (
 )
 from anac_fetcher.storage import _GROUP_DIRS
 from anac_fetcher.tarifas_leitura import GRUPOS_TARIFAS, ler_tarifas
-from anac_fetcher.wrangling import _apply_contract, spec_for
+from anac_fetcher.wrangling import spec_for
 
 if TYPE_CHECKING:  # só tipagem: o core publicado antes do contrato não tem Planned
     from quantilica.core.lake import Planned
@@ -86,46 +101,59 @@ logger = logging.getLogger(__name__)
 
 SOURCE_ID = "anac"
 
+CONTRACTS_PACKAGE = "anac_fetcher"
+CONTRACTS_DIR = "contratos"
+CONTRACT_SUFFIX = ".columns.toml"
+
 # Grupos com vários arquivos brutos por mês, um por tabela (anexo): cada tabela
-# vira um Parquet por mês, por ``write_group``. Versões gravadas nos membros do
-# rodapé: suba CONTRACT_VERSION se a normalização das colunas mudar e
-# CONVERTER_VERSION se mudar a leitura; o mês é reconvertido.
+# vira um Parquet por mês, por ``write_group``. Os conjuntos de tarifas de passagem,
+# o resumo anual, os microdados e os voos em frequências também gravam por
+# ``write_group``, um Parquet por mês (ou por ano) com um membro por arquivo bruto.
+# A ``contract_version`` do membro é a do contrato do dataset; suba
+# CONVERTER_VERSION se mudar a leitura (o mês é reconvertido).
 _GRUPOS_POR_TABELA = frozenset({"atrasos-cancelamentos"})
-CONTRACT_VERSION = 1
-CONVERTER_VERSION = "1"
-
-# Um Parquet por mês (``write_group``, um membro por arquivo bruto) nos conjuntos de
-# tarifas de passagem, com a revisão do conversor de cada dataset: a próxima mudança
-# de contrato ou de leitura de um deles sobe só a revisão dele e o lake reconverte só
-# aquele dataset. Revisão 1: tipos (decimal de 2 casas, inteiro de 32 bits), nomes de
-# coluna canônicos de todas as eras e decimal decidido por arquivo.
-REVISAO_TARIFAS: dict[str, int] = {
-    "tarifas-aereas-domesticas": 1,
-    "tarifas-aereas-internacionais": 1,
-}
+CONVERTER_VERSION = "2"
 
 
-# Os demais temas do DataSAS, também com a revisão própria de cada dataset. O resumo
-# anual e os microdados têm um Parquet por arquivo (ano; mês) e os voos em frequências
-# um por mês, com um membro por dia (um ``write_group`` de até 31 arquivos brutos).
-# Revisão 1: tipos (inteiros, decimais, datas e horas), nomes de coluna do lake e
-# conferência estrita do cabeçalho e do período.
-REVISAO_DATASAS: dict[str, int] = {
-    GRUPO_RESUMO_ANUAL: 1,
-    GRUPO_BASICA: 1,
-    GRUPO_COMBINADA: 1,
-    GRUPO_VOOS_FREQUENCIAS: 1,
-}
+@cache
+def contrato(dataset_id: str) -> DataContract:
+    """Return the packaged column contract of ``dataset_id`` (cached).
+
+    The contract is ``contratos/<dataset_id>.columns.toml`` inside the package,
+    read through :mod:`importlib.resources` so it also works from a wheel.
+
+    Raises:
+        FileNotFoundError: The dataset has no packaged contract.
+        ContratoInvalido: The contract breaks the rules of a typed contract.
+    """
+    resource = (
+        resources.files(CONTRACTS_PACKAGE)
+        / CONTRACTS_DIR
+        / f"{dataset_id}{CONTRACT_SUFFIX}"
+    )
+    if not resource.is_file():
+        raise FileNotFoundError(
+            f"sem contrato de colunas empacotado para {dataset_id!r}"
+        )
+    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
+
+
+def _uma_linha(exc: BaseException, limit: int = 1500) -> str:
+    """The error message on one line, so a cast failure keeps its column and examples.
+
+    The engine lists the columns after the first line of the message; keeping only
+    the first would hide which column broke.
+    """
+    message = _descrever_erro(exc) if isinstance(exc, Exception) else str(exc)
+    parts = [line.strip() for line in message.splitlines() if line.strip()]
+    text = " ".join(parts) if parts else repr(exc)
+    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 def _versoes(group: str) -> dict[str, Any]:
     """``contract_version`` e ``converter_version`` do ``write_group`` do grupo."""
-    revisoes = {**REVISAO_TARIFAS, **REVISAO_DATASAS}
-    if group in revisoes:
-        revisao = revisoes[group]
-        return {"contract_version": revisao, "converter_version": str(revisao)}
     return {
-        "contract_version": CONTRACT_VERSION,
+        "contract_version": contrato(group).version,
         "converter_version": CONVERTER_VERSION,
     }
 
@@ -595,10 +623,12 @@ def _read_table(
     part_keys: list[str],
     partitions: dict[str, str] | None = None,
 ) -> pl.DataFrame:
-    """O arquivo bruto de uma tabela como DataFrame pronto para o Parquet.
+    """O arquivo bruto de uma tabela como texto, com os cabeçalhos da fonte.
 
-    Os mesmos passos de :meth:`LakeConverter.convert` para os outros grupos:
-    leitura, tipos, contrato e retirada das colunas de partição.
+    Os mesmos passos de :meth:`LakeConverter.convert` para os outros grupos: leitura,
+    conferência estrutural (cabeçalho conhecido, período do nome) e retirada das
+    colunas de partição. Os nomes e os tipos finais são do contrato do dataset
+    (:func:`conformar`).
     """
     with ExitStack() as stack:
         source_path = raw_file
@@ -611,14 +641,11 @@ def _read_table(
             data = ler_tarifas(
                 source_path, group, int(period["ano"]), int(period["mes"]), spec
             )
-            return drop_partition_columns(
-                _apply_contract(group, data, raw_file.name), part_keys
-            )
+            return drop_partition_columns(data, part_keys)
         data = read_file(source_path, spec)
         if isinstance(data, dict):
             raise LakeError(f"{raw_file.name}: várias abas não cabem numa tabela só")
-        norm = normalize_dtypes(data, spec)
-        norm = _apply_contract(group, norm, raw_file.name)
+        norm = renomear_cabecalhos(group, normalize_dtypes(data, spec))
         return drop_partition_columns(norm, part_keys)
 
 
@@ -629,7 +656,7 @@ def _read_datasas(
     part_keys: list[str],
     partitions: dict[str, str],
 ) -> pl.DataFrame:
-    """O arquivo bruto de um tema do DataSAS como DataFrame pronto para o Parquet.
+    """O arquivo bruto de um tema do DataSAS como texto, com os cabeçalhos da fonte.
 
     Resumo anual: um CSV por ano. Microdados: um ZIP por mês (o ``.txt`` é extraído
     para uma pasta que some ao fim da leitura). Voos em frequências: um CSV por dia,
@@ -656,8 +683,56 @@ def _read_datasas(
                 spec,
                 nome=raw_file.name,
             )
-    return drop_partition_columns(
-        _apply_contract(group, data, raw_file.name), part_keys
+    return drop_partition_columns(data, part_keys)
+
+
+def conformar(dataset_id: str, frame: pl.DataFrame, part_keys: list[str]) -> Conformed:
+    """Tipa e renomeia ``frame`` (texto, cabeçalhos da fonte) pelo contrato do dataset.
+
+    Raises:
+        TiposError: Coluna da fonte que o contrato não declara, ou valor que não
+            converte além da tolerância do contrato (mensagem do motor, completa).
+    """
+    return conform_polars(frame, contrato(dataset_id), partition_keys=part_keys)
+
+
+def _membro(
+    dataset_id: str,
+    raw_file: Path,
+    digest: str,
+    leitura: Callable[[], pl.DataFrame],
+    part_keys: list[str],
+    *,
+    key: str | None = None,
+) -> GroupMember:
+    """O membro de um grupo com os dados já tipados pelo contrato do dataset.
+
+    ``leitura`` devolve o arquivo como texto (:func:`_read_table`); o contrato casa os
+    cabeçalhos, converte os tipos e conta o que virou nulo por falha de cast.
+    """
+    conformado = conformar(dataset_id, leitura(), part_keys)
+    return GroupMember(
+        raw_file,
+        conformado.data,
+        key=key,
+        sha256=digest,
+        contract=contrato(dataset_id),
+        cast_nulls=conformado.cast_nulls,
+        cast_report=conformado.cast_report,
+        missing_columns=conformado.missing,
+    )
+
+
+def _membro_leve(
+    dataset_id: str, raw_file: Path, digest: str, *, key: str | None = None
+) -> GroupMember:
+    """Um membro sem dados, só para conferir se o grupo está em dia (sem ler nada)."""
+    return GroupMember(
+        raw_file,
+        pl.DataFrame(),
+        key=key,
+        sha256=digest,
+        contract=contrato(dataset_id),
     )
 
 
@@ -759,6 +834,7 @@ class LakeConverter:
                             alias=dataset_id,
                             partition_keys=part_keys,
                             partition_types=partition_types_for(part_keys),
+                            schema_version=SCHEMA_VERSION,
                         ),
                         force=force,
                     )
@@ -772,6 +848,7 @@ class LakeConverter:
                         raw_file,
                         partitions=part_vals,
                         origin_outputs=_saidas_declaradas(group, raw_file, part_vals),
+                        contract=contrato(dataset_id),
                     )
                 except Exception as exc:  # noqa: BLE001
                     # sha256 ou rodapé ilegível (E/S de montagem de rede): o caminho
@@ -809,7 +886,7 @@ class LakeConverter:
 
                         for sheet, frame in frames:
                             norm = normalize_dtypes(frame, spec)
-                            norm = _apply_contract(group, norm, raw_file.name)
+                            norm = renomear_cabecalhos(dataset_id, norm)
                             norm = drop_partition_columns(norm, part_keys)
                             # Use sheet as file_key suffix if multi-sheet
                             file_key_override = None
@@ -821,6 +898,7 @@ class LakeConverter:
                                 raw_file,
                                 partitions=part_vals,
                                 file_key_name=file_key_override,
+                                contract=contrato(dataset_id),
                                 converter=f"anac-fetcher {__version__}",
                                 origin_outputs=_saidas_declaradas(
                                     group, raw_file, part_vals, file_key_override
@@ -837,9 +915,7 @@ class LakeConverter:
                         pl.exceptions.PolarsError,
                         Exception,
                     ) as exc:
-                        message = _descrever_erro(exc).strip()
-                        first_line = message.splitlines()[0] if message else repr(exc)
-                        result.errors.append(f"{raw_file.name}: {first_line}")
+                        result.errors.append(f"{raw_file.name}: {_uma_linha(exc)}")
                         continue
 
                 # Só aqui o Parquet do escolhido está gravado: o do gêmeo sai.
@@ -889,6 +965,7 @@ class LakeConverter:
                             partition_types=partition_types_for(
                                 primeiro.partition_keys
                             ),
+                            schema_version=SCHEMA_VERSION,
                         ),
                         force=force,
                     )
@@ -896,29 +973,44 @@ class LakeConverter:
                 writer = writers[writer_key]
                 periodo = "".join(primeiro.partition_values.values())
                 group_key = f"{primeiro.dataset_id}_{periodo}"
-                membros: list[GroupMember] = []
+                leves: list[tuple[Routed, str]] = []
                 for item in sorted(itens, key=lambda i: i.path):
                     try:
                         digest = item.sha256 or sha256_file(item.path)
                     except OSError as exc:
                         result.errors.append(f"{item.path.name}: {exc}")
                         continue
-
-                    def frame(raw: Path = item.path, partes: Routed = item):
-                        return _read_table(
-                            group,
-                            spec,
-                            raw,
-                            partes.partition_keys,
-                            partes.partition_values,
-                        )
-
-                    membros.append(GroupMember(item.path, frame, sha256=digest))
-                if not membros:
+                    leves.append((item, digest))
+                if not leves:
                     continue
                 options = {"partitions": primeiro.partition_values, **_versoes(group)}
                 try:
-                    current = writer.is_current_group(group_key, membros, **options)
+                    # Antes de ler qualquer CSV: o mês que já está no lake com os mesmos
+                    # brutos e o mesmo contrato é pulado sem tipar nada.
+                    current = writer.is_current_group(
+                        group_key,
+                        [_membro_leve(group, i.path, d) for i, d in leves],
+                        **options,
+                    )
+                    if current:
+                        result.skipped += len(leves)
+                        continue
+                    membros = [
+                        _membro(
+                            group,
+                            i.path,
+                            d,
+                            lambda i=i: _read_table(
+                                group,
+                                spec,
+                                i.path,
+                                i.partition_keys,
+                                i.partition_values,
+                            ),
+                            i.partition_keys,
+                        )
+                        for i, d in leves
+                    ]
                     written = writer.write_group(
                         group_key,
                         membros,
@@ -926,12 +1018,10 @@ class LakeConverter:
                         **options,
                     )
                 except Exception as exc:
-                    message = _descrever_erro(exc).strip()
-                    first_line = message.splitlines()[0] if message else repr(exc)
-                    result.errors.append(f"{group_key}: {first_line}")
+                    result.errors.append(f"{group_key}: {_uma_linha(exc)}")
                     continue
-                if current or written.status == "skipped":
-                    result.skipped += len(membros)
+                if written.status == "skipped":
+                    result.skipped += len(leves)
                 else:
                     result.converted += len(written.written)
                     result.skipped += len(written.kept)
@@ -968,6 +1058,7 @@ class LakeConverter:
                             alias=item.dataset_id,
                             partition_keys=item.partition_keys,
                             partition_types=partition_types_for(item.partition_keys),
+                            schema_version=SCHEMA_VERSION,
                         ),
                         force=force,
                     )
@@ -1006,20 +1097,30 @@ class LakeConverter:
                         (folder, meta, set()),
                     )[2].add(digest)
 
-                def frame(raw_file: Path = raw_file, item: Routed = item):
-                    return _read_table(
-                        group,
-                        spec,
-                        raw_file,
-                        item.partition_keys,
-                        item.partition_values,
-                    )
-
-                member = GroupMember(raw_file, frame, sha256=digest)
                 options = {"partitions": item.partition_values, **_versoes(group)}
                 try:
                     # Sem decodificar nada quando o mês já está no lake.
-                    current = writer.is_current_group(group_key, [member], **options)
+                    current = writer.is_current_group(
+                        group_key,
+                        [_membro_leve(group, raw_file, digest)],
+                        **options,
+                    )
+                    if current:
+                        member = _membro_leve(group, raw_file, digest)
+                    else:
+                        member = _membro(
+                            group,
+                            raw_file,
+                            digest,
+                            lambda raw_file=raw_file, item=item: _read_table(
+                                group,
+                                spec,
+                                raw_file,
+                                item.partition_keys,
+                                item.partition_values,
+                            ),
+                            item.partition_keys,
+                        )
                     written = writer.write_group(
                         group_key,
                         [member],
@@ -1028,9 +1129,7 @@ class LakeConverter:
                         **options,
                     )
                 except Exception as exc:
-                    message = _descrever_erro(exc).strip()
-                    first_line = message.splitlines()[0] if message else repr(exc)
-                    result.errors.append(f"{raw_file.name}: {first_line}")
+                    result.errors.append(f"{raw_file.name}: {_uma_linha(exc)}")
                     continue
                 for kept in written.not_replaced:
                     result.errors.append(

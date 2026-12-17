@@ -1,0 +1,73 @@
+# Contrato de colunas do dataset anac/aero-helideck.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+
+[dataset]
+id = "aero-helideck"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_icao"
+nome_na_fonte = ["CÓDIGO OACI"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código OACI (ICAO) de quatro letras do aeródromo, usado internacionalmente. Os helidecks (plataformas marítimas) têm códigos iniciados por `9`."
+
+[[coluna]]
+nome = "codigo_ciad"
+nome_na_fonte = ["CIAD"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`)."
+
+[[coluna]]
+nome = "nome_aerodromo"
+nome_na_fonte = ["NOME"]
+tipo = "string"
+descricao = "Denominação do helideck (plataforma ou unidade marítima)."
+
+[[coluna]]
+nome = "altitude_m"
+nome_na_fonte = ["ALTITUDE"]
+tipo = "float64"
+separador_decimal = ","
+descricao = "Altitude do ponto de referência mais elevado da área de pouso, em metros."
+unidade = "m"
+
+[[coluna]]
+nome = "resistencia_t"
+nome_na_fonte = ["RESISTÊNCIA"]
+tipo = "float64"
+separador_decimal = ","
+descricao = "Capacidade de suporte do helideck, notificada pelo peso máximo permitido do helicóptero, em toneladas."
+unidade = "t"
+
+[[coluna]]
+nome = "comprimento_maior_helicoptero_m"
+nome_na_fonte = ["COMPRIMENTO DO MAIOR HELICÓPTERO A OPERAR"]
+tipo = "float64"
+separador_decimal = ","
+descricao = "Maior dimensão do maior helicóptero cuja operação é prevista no helideck, em metros."
+unidade = "m"
+
+[[coluna]]
+nome = "data_validade_cadastro"
+nome_na_fonte = ["VALIDADE DO CADASTRO"]
+tipo = "date"
+formato = "dmy"
+sentinelas = ["null"]
+descricao = "Data de validade do cadastro do helideck; sem valor quando a ANAC publica o texto `null`."
+
+[[coluna]]
+nome = "numero_portaria_registro"
+nome_na_fonte = ["PORTARIA DE REGISTRO"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Número da última portaria de cadastro do helideck dentro da validade (`PA2024-13.947`); sem valor quando a ANAC publica o texto `null`."
+
+[[coluna]]
+nome = "url_portaria"
+nome_na_fonte = ["LINK PORTARIA"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Endereço (URL) do documento no sistema Pergamum da ANAC. Sem valor quando a ANAC publica o texto `null`."

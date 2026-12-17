@@ -1,0 +1,113 @@
+# Contrato de colunas do dataset anac/aero-pistas-pouso.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# O conversor lê o JSON deste dataset: o CSV é publicado sem linha de cabeçalho.
+
+[dataset]
+id = "aero-pistas-pouso"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "mcda"
+nome_na_fonte = ["MCDA"]
+tipo = "string"
+descricao = "Campo `MCDA` do cadastro da ANAC; vale `Aeródromos` em todas as linhas."
+
+[[coluna]]
+nome = "nome_conjunto_dado"
+nome_na_fonte = ["ConjuntoDado"]
+tipo = "string"
+descricao = "Nome do conjunto de dados de origem na ANAC (`Aeródromos privados - pistas de pouso e decolagem`)."
+
+[[coluna]]
+nome = "codigo_aerodromo"
+nome_na_fonte = ["id_aerodromo"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Identificador numérico do aeródromo no cadastro da ANAC."
+
+[[coluna]]
+nome = "codigo_pista"
+nome_na_fonte = ["id_pista"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Identificador numérico da pista no cadastro da ANAC."
+
+[[coluna]]
+nome = "designacao_pista"
+nome_na_fonte = ["nm_pista"]
+tipo = "string"
+descricao = "Designação da pista pelas cabeceiras (`10/28`)."
+
+[[coluna]]
+nome = "comprimento_m"
+nome_na_fonte = ["qt_comprimento"]
+tipo = "int32"
+descricao = "Comprimento da pista, em metros."
+unidade = "m"
+
+[[coluna]]
+nome = "largura_m"
+nome_na_fonte = ["qt_largura"]
+tipo = "float64"
+separador_decimal = "."
+descricao = "Largura da pista, em metros."
+unidade = "m"
+
+[[coluna]]
+nome = "resistencia"
+nome_na_fonte = ["ds_resistencia"]
+tipo = "string"
+descricao = "Resistência do pavimento: o PCN (`8/F/C/Y/U`) ou a carga máxima com a pressão dos pneus (`5700 Kg /   0.50 MPa`), como a ANAC publica."
+
+[[coluna]]
+nome = "superficie"
+nome_na_fonte = ["nm_pavimento_tipo"]
+tipo = "string"
+descricao = "Tipo de superfície da pista (`Terra`, `Asfalto`, `Cascalho`...)."
+
+[[coluna]]
+nome = "codigo_referencia"
+nome_na_fonte = ["codigo_referencia"]
+tipo = "string"
+descricao = "Código de referência da aeronave crítica da pista: número e letra do código OACI (`4C`); preenchido em poucas pistas."
+
+[[coluna]]
+nome = "codigo_cabeceira_menor"
+nome_na_fonte = ["id_pista_cabeceira_menor"]
+tipo = "string"
+descricao = "Identificador numérico da cabeceira de numeração menor da pista."
+
+[[coluna]]
+nome = "regra_voo_cabeceira_menor"
+nome_na_fonte = ["cab_menor_regra_voo"]
+tipo = "string"
+descricao = "Tipo de operação (regra de voo, diurna e noturna) da cabeceira de numeração menor, como `10 - Visual`."
+
+[[coluna]]
+nome = "codigo_cabeceira_maior"
+nome_na_fonte = ["id_pista_cabeceira_maior"]
+tipo = "string"
+descricao = "Identificador numérico da cabeceira de numeração maior da pista."
+
+[[coluna]]
+nome = "regra_voo_cabeceira_maior"
+nome_na_fonte = ["cab_maior_regra_voo"]
+tipo = "string"
+descricao = "Tipo de operação (regra de voo, diurna e noturna) da cabeceira de numeração maior, como `28 - Visual`."
+
+[[coluna]]
+nome = "possui_luzes_eixo_pista"
+nome_na_fonte = ["fg_luz_eixo_pista"]
+tipo = "bool"
+verdadeiro = ["1"]
+falso = ["0"]
+descricao = "Indica se a pista tem sinalização luminosa de eixo."
+
+[[coluna]]
+nome = "possui_luzes_borda_pista"
+nome_na_fonte = ["fg_luz_borda_pista"]
+tipo = "bool"
+verdadeiro = ["1"]
+falso = ["0"]
+descricao = "Indica se a pista tem sinalização luminosa de borda."

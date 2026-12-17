@@ -1,0 +1,195 @@
+# Contrato de colunas do dataset anac/aero-heliponto-privado.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# As colunas de coordenada em graus, minutos e segundos entram no contrato com os rótulos
+# `Latitude (graus, minutos e segundos)` e `Longitude (graus, minutos e segundos)`: o conversor renomeia
+# os cabeçalhos `Latitude` e `Longitude` do arquivo antes de aplicar o contrato, porque `latitude` e
+# `longitude` (graus decimais) são os nomes das colunas LATGEOPOINT e LONGEOPOINT.
+
+[dataset]
+id = "aero-heliponto-privado"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_icao"
+nome_na_fonte = ["Código OACI"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código OACI (ICAO) de quatro letras do aeródromo, usado internacionalmente."
+
+[[coluna]]
+nome = "codigo_ciad"
+nome_na_fonte = ["CIAD"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`)."
+
+[[coluna]]
+nome = "nome_aerodromo"
+nome_na_fonte = ["Nome"]
+tipo = "string"
+descricao = "Denominação do heliponto."
+
+[[coluna]]
+nome = "nome_municipio"
+nome_na_fonte = ["Município"]
+tipo = "string"
+descricao = "Município do heliponto, pelas coordenadas do ponto de referência."
+
+[[coluna]]
+nome = "nome_uf"
+nome_na_fonte = ["UF"]
+tipo = "string"
+descricao = "Nome (por extenso) da unidade da federação do heliponto."
+
+[[coluna]]
+nome = "tipo_area_pouso"
+nome_na_fonte = ["Tipo"]
+tipo = "string"
+descricao = "Tipo da área de pouso e decolagem: `No solo` ou `Elevado` (estrutura que permite passagem de pessoas por baixo)."
+
+[[coluna]]
+nome = "latitude"
+nome_na_fonte = ["LATGEOPOINT"]
+tipo = "float64"
+separador_decimal = ","
+descricao = "Latitude do ponto de referência do heliponto, em graus decimais."
+unidade = "graus"
+
+[[coluna]]
+nome = "longitude"
+nome_na_fonte = ["LONGEOPOINT"]
+tipo = "float64"
+separador_decimal = ","
+descricao = "Longitude do ponto de referência do heliponto, em graus decimais."
+unidade = "graus"
+
+[[coluna]]
+nome = "latitude_dms"
+nome_na_fonte = ["Latitude (graus, minutos e segundos)"]
+tipo = "string"
+descricao = "Latitude do ponto de referência do heliponto. Coordenada em graus, minutos e segundos (`23°29'06,0\"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato."
+
+[[coluna]]
+nome = "longitude_dms"
+nome_na_fonte = ["Longitude (graus, minutos e segundos)"]
+tipo = "string"
+descricao = "Longitude do ponto de referência do heliponto. Coordenada em graus, minutos e segundos (`23°29'06,0\"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato."
+
+[[coluna]]
+nome = "altitude_m"
+nome_na_fonte = ["Altitude"]
+tipo = "float64"
+separador_decimal = ","
+descricao = "Altitude do ponto de referência mais elevado da área de pouso, em metros."
+unidade = "m"
+
+[[coluna]]
+nome = "regra_voo_diurna"
+nome_na_fonte = ["Operação Diurna"]
+tipo = "string"
+descricao = "Regra de voo da operação diurna (`VFR`, `IFR / VFR`) ou `Sem Operação`."
+
+[[coluna]]
+nome = "regra_voo_noturna"
+nome_na_fonte = ["Operação Noturna"]
+tipo = "string"
+descricao = "Regra de voo da operação noturna (`VFR`, `IFR`) ou `Sem Operação`."
+
+[[coluna]]
+nome = "rampa_aproximacao"
+nome_na_fonte = ["Rampa de Aproximação"]
+tipo = "string"
+descricao = "Orientação da rampa de aproximação para pouso e decolagem: número de dois dígitos (décimo do azimute magnético); alguns registros trazem mais de uma rampa ou texto livre."
+
+[[coluna]]
+nome = "formato_area_pouso"
+nome_na_fonte = ["Formato da Área de Pouso"]
+tipo = "string"
+descricao = "Forma da área de aproximação final e decolagem (`Quadrado`, `Circular`, `Retangular`)."
+
+[[coluna]]
+nome = "dimensoes"
+nome_na_fonte = ["Dimensões"]
+tipo = "string"
+descricao = "Dimensões da área de aproximação final e decolagem, em metros, com o sufixo ` m` (`21 m`, `19,5 m`). Fica como texto porque o motor ainda não lê número com sufixo de unidade."
+
+[[coluna]]
+nome = "resistencia_t"
+nome_na_fonte = ["Resistência do Pavimento"]
+tipo = "float64"
+separador_decimal = ","
+descricao = "Resistência do pavimento da área de pouso, pelo peso máximo permitido do helicóptero, em toneladas."
+unidade = "t"
+
+[[coluna]]
+nome = "superficie"
+nome_na_fonte = ["Superfície"]
+tipo = "string"
+descricao = "Material da superfície do pavimento da área de pouso (`Concreto`, `Grama`, `Metálico`...)."
+
+[[coluna]]
+nome = "numero_portaria_registro"
+nome_na_fonte = ["Portaria de Registro"]
+tipo = "string"
+descricao = "Número da última portaria de cadastro do heliponto dentro da validade."
+
+[[coluna]]
+nome = "url_portaria"
+nome_na_fonte = ["Link Portaria"]
+tipo = "string"
+descricao = "Endereço (URL) do documento no sistema Pergamum da ANAC."
+
+[[coluna]]
+nome = "possui_luzes_aproximacao"
+nome_na_fonte = ["Luzes de Aproximação"]
+tipo = "bool"
+verdadeiro = ["Sim"]
+falso = ["Não"]
+descricao = "Indica se o heliponto tem luzes de aproximação."
+
+[[coluna]]
+nome = "possui_luzes_tlof"
+nome_na_fonte = ["Luzes de Área de Toque e Elevação Inicial (TLOF)", "Luzes_de_Area_de_Toque_Elevacao_Inicial_TLOF"]
+tipo = "bool"
+verdadeiro = ["Sim"]
+falso = ["Não"]
+descricao = "Indica se o heliponto tem luzes da área de toque e elevação inicial (TLOF)."
+
+[[coluna]]
+nome = "possui_indicador_visual_rampa"
+nome_na_fonte = ["Indicador Visual de Rampa de Aproximação"]
+tipo = "bool"
+verdadeiro = ["Sim"]
+falso = ["Não"]
+descricao = "Indica se o heliponto tem indicador visual da rampa de aproximação."
+
+[[coluna]]
+nome = "possui_luzes_fato"
+nome_na_fonte = ["Luzes Indicadoras de Área de Aproximação Final de Decolagem (FATO)"]
+tipo = "bool"
+verdadeiro = ["Sim"]
+falso = ["Não"]
+descricao = "Indica se o heliponto tem luzes indicadoras da área de aproximação final e decolagem (FATO)."
+
+[[coluna]]
+nome = "possui_luzes_obstaculo"
+nome_na_fonte = ["Luzes de Obstáculo"]
+tipo = "bool"
+verdadeiro = ["Sim"]
+falso = ["Não"]
+descricao = "Indica se o heliponto tem luzes de obstáculo."
+
+[[coluna]]
+nome = "possui_luzes_ponto_visada"
+nome_na_fonte = ["Luzes de Ponto de Visada de Heliponto"]
+tipo = "bool"
+verdadeiro = ["Sim"]
+falso = ["Não"]
+descricao = "Indica se o heliponto tem luzes de ponto de visada."
+
+[[coluna]]
+nome = "descricao_tipo_uso"
+nome_na_fonte = ["TIPO_USO"]
+tipo = "string"
+descricao = "Tipo de uso do heliponto (`Privado`)."

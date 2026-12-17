@@ -1,0 +1,39 @@
+# Contrato de colunas do dataset anac/aero-patio.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+
+[dataset]
+id = "aero-patio"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_ciad"
+nome_na_fonte = ["CIAD"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`)."
+
+[[coluna]]
+nome = "nome_aerodromo"
+nome_na_fonte = ["NMAERODROMO"]
+tipo = "string"
+descricao = "Denominação do aeródromo."
+
+[[coluna]]
+nome = "identificacao_patio"
+nome_na_fonte = ["IDENTIFICACAO"]
+tipo = "string"
+descricao = "Designação do pátio de aeronaves (`1`, `Pátio Norte`...)."
+
+[[coluna]]
+nome = "superficie_pavimento"
+nome_na_fonte = ["SUPERFICIEPAVIMENTO"]
+tipo = "string"
+descricao = "Tipo da superfície do pátio de aeronaves."
+
+[[coluna]]
+nome = "resistencia"
+nome_na_fonte = ["RESISTENCIAVALOR"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Resistência do pavimento: peso máximo e pressão dos pneus (`5700 Kg /   0,50 MPa`) ou PCN (`8/F/C/Y/U`), como a ANAC publica; sem valor quando a fonte traz o texto `null`."

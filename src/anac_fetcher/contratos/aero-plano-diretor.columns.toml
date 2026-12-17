@@ -1,0 +1,52 @@
+# Contrato de colunas do dataset anac/aero-plano-diretor.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# A ANAC publica dois arquivos: planos aprovados (7 colunas) e validados (as 5 primeiras).
+
+[dataset]
+id = "aero-plano-diretor"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_ciad"
+nome_na_fonte = ["CIAD"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`)."
+
+[[coluna]]
+nome = "codigo_icao"
+nome_na_fonte = ["OACI"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código OACI (ICAO) de quatro letras do aeródromo, usado internacionalmente."
+
+[[coluna]]
+nome = "nome_aerodromo"
+nome_na_fonte = ["AERODROMO"]
+tipo = "string"
+descricao = "Denominação do aeródromo."
+
+[[coluna]]
+nome = "nome_municipio"
+nome_na_fonte = ["MUNICIPIO"]
+tipo = "string"
+descricao = "Município do aeródromo."
+
+[[coluna]]
+nome = "sigla_uf"
+nome_na_fonte = ["UF"]
+tipo = "string"
+descricao = "Sigla da unidade da federação do aeródromo."
+
+[[coluna]]
+nome = "url_plano_diretor"
+nome_na_fonte = ["LINK"]
+tipo = "string"
+descricao = "Endereço (URL) do documento do plano diretor aprovado; só os planos aprovados têm o campo (os validados não)."
+
+[[coluna]]
+nome = "numero_portaria"
+nome_na_fonte = ["PORTARIA"]
+tipo = "string"
+descricao = "Número da portaria que aprovou o plano diretor (`PA2021-6071`); só os planos aprovados têm o campo."

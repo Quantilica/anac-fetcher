@@ -1,0 +1,63 @@
+# Contrato de colunas do dataset anac/aero-posicoes-estacionamento.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# O conversor lê o JSON deste dataset: o CSV é publicado sem linha de cabeçalho.
+
+[dataset]
+id = "aero-posicoes-estacionamento"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "mcda"
+nome_na_fonte = ["MCDA"]
+tipo = "string"
+descricao = "Campo `MCDA` do cadastro da ANAC; vale `Aeródromos` em todas as linhas."
+
+[[coluna]]
+nome = "nome_conjunto_dado"
+nome_na_fonte = ["ConjuntoDado"]
+tipo = "string"
+descricao = "Nome do conjunto de dados de origem na ANAC (`Aeródromos privados - posições de estacionamento`)."
+
+[[coluna]]
+nome = "codigo_aerodromo"
+nome_na_fonte = ["id_aerodromo"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Identificador numérico do aeródromo no cadastro da ANAC."
+
+[[coluna]]
+nome = "codigo_pista"
+nome_na_fonte = ["id_pista"]
+tipo = "string"
+descricao = "Identificador numérico da pista no cadastro da ANAC."
+
+[[coluna]]
+nome = "codigo_configuracao_estacionamento"
+nome_na_fonte = ["id_estacionamento_aeronaves_configuracao"]
+tipo = "string"
+descricao = "Identificador da configuração de estacionamento de aeronaves."
+
+[[coluna]]
+nome = "codigo_posicao_estacionamento"
+nome_na_fonte = ["id_estacionamento_aeronaves_posicao"]
+tipo = "string"
+descricao = "Identificador da posição de estacionamento de aeronaves."
+
+[[coluna]]
+nome = "identificacao_posicao"
+nome_na_fonte = ["nm_identificacao"]
+tipo = "string"
+descricao = "Designação da posição de estacionamento (`01`, `A3`...); os zeros à esquerda são parte do valor."
+
+[[coluna]]
+nome = "sistema_orientacao_estacionamento"
+nome_na_fonte = ["nm_sistema_orientacao_estacionamento"]
+tipo = "string"
+descricao = "Sistema de auxílio visual ao posicionamento da aeronave no estacionamento; vale `Não existente` quando informado."
+
+[[coluna]]
+nome = "codigo_referencia_aeronave_critica"
+nome_na_fonte = ["nm_codigo_referencia"]
+tipo = "string"
+descricao = "Código de referência da aeronave crítica da posição (`C`, `B`, `4C`...)."

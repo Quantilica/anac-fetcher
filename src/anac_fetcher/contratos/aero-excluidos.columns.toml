@@ -1,0 +1,51 @@
+# Contrato de colunas do dataset anac/aero-excluidos.
+# Lido por anac_fetcher.lake.contrato(); descreve o arquivo bruto da ANAC e o Parquet tipado que o conversor grava.
+# O conversor lê o JSON deste dataset: o CSV traz as coordenadas com aspas soltas e o leitor desloca as colunas.
+
+[dataset]
+id = "aero-excluidos"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_ciad"
+nome_na_fonte = ["CIAD", "IDENT"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "CIAD, o Código de Identificação do Aeródromo da ANAC: a sigla da UF e um número sequencial de quatro dígitos (`SP0001`)."
+
+[[coluna]]
+nome = "nome_aerodromo"
+nome_na_fonte = ["NOME"]
+tipo = "string"
+descricao = "Denominação do aeródromo excluído do cadastro."
+
+[[coluna]]
+nome = "sigla_uf"
+nome_na_fonte = ["UF"]
+tipo = "string"
+descricao = "Sigla da unidade da federação do aeródromo."
+
+[[coluna]]
+nome = "nome_municipio"
+nome_na_fonte = ["MUNICIPIO"]
+tipo = "string"
+descricao = "Município do aeródromo, em maiúsculas como a ANAC publica."
+
+[[coluna]]
+nome = "latitude_dms"
+nome_na_fonte = ["LATITUDE"]
+tipo = "string"
+descricao = "Latitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0\"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato."
+
+[[coluna]]
+nome = "longitude_dms"
+nome_na_fonte = ["LONGITUDE"]
+tipo = "string"
+descricao = "Longitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0\"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato."
+
+[[coluna]]
+nome = "numero_portaria_exclusao"
+nome_na_fonte = ["PORTARIA DE EXCLUSAO", "PORTARIA_EXCLUSAO"]
+tipo = "string"
+descricao = "Número da portaria da ANAC que excluiu o aeródromo do cadastro (`PA2019-2865`)."
