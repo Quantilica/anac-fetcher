@@ -524,7 +524,7 @@ def test_marca_de_vazio_e_conferida_de_novo_depois_do_prazo(
     app.download_datasets([entrada], tmp_path, workers=1)
     assert portal.contar("baixa") == baixas  # ainda vale
 
-    daqui_a_31_dias = dt.datetime.now(dt.UTC) + dt.timedelta(days=31)
+    daqui_a_31_dias = dt.datetime.now(dt.UTC) + dt.timedelta(days=37)
     monkeypatch.setattr(tarifas, "_agora", lambda: daqui_a_31_dias)
     plano = app.check_datasets([entrada], tmp_path, workers=1)
     assert plano.items[0].action == "download"  # vencida: confere de novo
@@ -667,3 +667,195 @@ def test_sync_e_check_padrao_nao_listam_o_datasas(
     monkeypatch.setenv(plugin.DATASAS_PADRAO_ENV, "1")
     ligada = corredor.invoke(plugin.app, ["sync", "--dry-run", "-o", str(tmp_path)])
     assert ligada.exit_code == 0 and "tarifas-aereas" in ligada.output
+
+
+# --- dia recente, prazo escalonado, retrocesso e outras cópias ------------------
+
+
+def _em(dia: str, hora: int = 12) -> Any:
+    y, m, d = (int(x) for x in dia.split("-"))
+    return lambda: dt.datetime(y, m, d, hora, tzinfo=dt.UTC)
+
+
+def test_vazio_em_dia_recente_nao_vira_marca_e_tenta_na_proxima(
+    app,
+    portal: PortalFalso,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    entrada = _voos(portal, 16)  # o arquivo é de 2024-06-16
+    monkeypatch.setattr(tarifas, "_agora", _em("2024-06-18"))  # 2 dias de idade
+    with caplog.at_level(logging.WARNING, logger="anac_fetcher.tarifas"):
+        app.download_datasets([entrada], tmp_path, workers=1)
+    assert app.last_download_stats.skipped_items == [(entrada["id"], ARQUIVO_VAZIO)]
+    assert not list((tmp_path / VOOS).glob("*"))  # nem dado nem marca
+    assert any("pode ser atraso" in r.getMessage() for r in caplog.records)
+    # o check manda tentar de novo (não há marca)
+    plano = app.check_datasets([entrada], tmp_path, workers=1)
+    assert plano.items[0].action == "download"
+    baixas = portal.contar("baixa")
+    app.download_datasets([entrada], tmp_path, workers=1)
+    assert portal.contar("baixa") > baixas  # tentou de novo
+
+    # com 7 dias de idade a marca é gravada
+    monkeypatch.setattr(tarifas, "_agora", _em("2024-06-23"))
+    app.download_datasets([entrada], tmp_path, workers=1)
+    marca = tmp_path / VOOS / f"{VOOS}_2024-06-16@20240616.csv"
+    assert manifest_sidecar_path(marca).exists() and not marca.exists()
+
+
+def test_idade_do_dia_conta_pela_data_do_arquivo_em_utc(
+    app, portal: PortalFalso, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entrada = _voos(portal, 16)
+    # 2024-06-16 00:00 em Brasília é 03:00 UTC do mesmo dia: em 06-22 tem 6 dias
+    monkeypatch.setattr(tarifas, "_agora", _em("2024-06-22", 23))
+    app.download_datasets([entrada], tmp_path, workers=1)
+    assert not list((tmp_path / VOOS).glob("*"))
+    monkeypatch.setattr(tarifas, "_agora", _em("2024-06-23", 0))
+    app.download_datasets([entrada], tmp_path, workers=1)
+    assert list((tmp_path / VOOS).glob("*.manifest.json"))
+
+
+def test_prazo_da_marca_e_escalonado_pelo_dia() -> None:
+    prazos = [
+        tarifas._prazo_da_marca(Path(f"{VOOS}_2025-03-{d:02d}@202503{d:02d}.csv"))
+        for d in range(1, 15)
+    ]
+    assert min(prazos) == tarifas.REVERIFICAR_VAZIO_DIAS
+    assert max(prazos) == tarifas.REVERIFICAR_VAZIO_DIAS + 6
+    assert len(set(prazos[:7])) == 7  # sete dias seguidos, sete prazos
+    assert prazos[:7] == prazos[7:14]  # determinístico, ciclo de 7 dias
+
+
+def test_marcas_de_dias_seguidos_nao_vencem_no_mesmo_dia(
+    app, portal: PortalFalso, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    grade = portal.temas[35].arquivos[2024]
+    for d in range(17, 24):
+        grade.append(
+            _arq(
+                f"REGISTROS_2024-06-{d}.CSV",
+                dt.datetime(2024, 6, d),
+                b"",
+                ano=2024,
+                mes=6,
+                tamanho="16,00Mb",
+                modo="vazio",
+            )
+        )
+    entradas = [_voos(portal, d) for d in range(17, 24)]
+    app.download_datasets(entradas, tmp_path, workers=1)
+    gravada = dt.datetime.now(dt.UTC)
+    vencidas = []
+    for dias in range(30, 38):
+        monkeypatch.setattr(
+            tarifas, "_agora", lambda dias=dias: gravada + dt.timedelta(days=dias)
+        )
+        vencidas.append(
+            sum(
+                tarifas._marca_vencida(
+                    tmp_path / VOOS / f"{VOOS}_2024-06-{d}@202406{d}.csv"
+                )
+                for d in range(17, 24)
+            )
+        )
+    assert vencidas == sorted(vencidas) and vencidas[0] < 7 and vencidas[-1] == 7
+    assert max(b - a for a, b in zip(vencidas, vencidas[1:], strict=False)) == 1
+
+
+def test_retrocesso_mantem_o_dado_avisa_e_nao_grava_marca(
+    app,
+    portal: PortalFalso,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    entrada = _voos(portal, 15)
+    app.download_datasets([entrada], tmp_path, workers=1)
+    dado = tmp_path / VOOS / f"{VOOS}_2024-06-15@20240615.csv"
+    antes = dado.read_bytes()
+    # a fonte passa a entregar vazio, com data nova (outro dia)
+    arquivo = portal.temas[35].arquivos[2024][0]
+    arquivo.data_hora, arquivo.modo = dt.datetime(2024, 6, 20, 0, 0, 0), "vazio"
+    with caplog.at_level(logging.WARNING, logger="anac_fetcher.tarifas"):
+        app.download_datasets([entrada], tmp_path, workers=1)
+    assert app.last_download_stats.skipped_items == [(entrada["id"], ARQUIVO_VAZIO)]
+    assert any("RETROCESSO" in r.getMessage() for r in caplog.records)
+    assert dado.read_bytes() == antes  # o dado segue vigente
+    assert sorted(p.name for p in dado.parent.iterdir()) == sorted(
+        [dado.name, dado.name + ".manifest.json"]
+    )  # nenhuma marca no carimbo novo
+
+
+def test_retrocesso_no_mesmo_carimbo_tambem_nao_mexe(
+    app, portal: PortalFalso, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    entrada = _voos(portal, 15)
+    app.download_datasets([entrada], tmp_path, workers=1)
+    portal.temas[35].arquivos[2024][0].modo = "vazio"
+    with caplog.at_level(logging.WARNING, logger="anac_fetcher.tarifas"):
+        app.download_datasets([entrada], tmp_path, workers=1, force=True)
+    assert any("RETROCESSO" in r.getMessage() for r in caplog.records)
+    assert len(list((tmp_path / VOOS).glob("*.manifest.json"))) == 1
+
+
+def test_nome_repetido_vazio_tenta_uma_linha_de_tamanho_diferente(
+    app, portal: PortalFalso, tmp_path: Path
+) -> None:
+    boa = csv_voos_frequencias(DIA, 4)
+    grade = portal.temas[35].arquivos[2024]
+    quando = dt.datetime(2024, 6, 15, 0, 0, 0)
+    grade[0:1] = [
+        _arq(  # a linha com conteúdo, de tamanho diferente
+            "REGISTROS_2024-06-15.CSV", quando, boa, ano=2024, mes=6, tamanho="16,43Mb"
+        ),
+        _arq(  # a escolhida (última da grade): vazia
+            "REGISTROS_2024-06-15.CSV",
+            quando,
+            b"",
+            ano=2024,
+            mes=6,
+            tamanho="17,00Mb",
+            modo="vazio",
+        ),
+        _arq(  # mesmo tamanho da escolhida: não é tentada
+            "REGISTROS_2024-06-15.CSV",
+            quando,
+            b"",
+            ano=2024,
+            mes=6,
+            tamanho="17,00Mb",
+            modo="vazio",
+        ),
+    ]
+    baixados, _, erros = app.download_datasets([_voos(portal, 15)], tmp_path, workers=1)
+    assert (baixados, erros) == (1, [])
+    assert app.last_download_stats.transferred == 1
+    destino = tmp_path / VOOS / f"{VOOS}_2024-06-15@20240615.csv"
+    assert destino.read_bytes() == boa
+    # 2 tentativas na escolhida + 1 na outra linha
+    assert portal.contar("baixa") == 3
+
+
+def test_nome_repetido_so_vazio_vira_marca_com_poucas_requisicoes(
+    app, portal: PortalFalso, tmp_path: Path
+) -> None:
+    grade = portal.temas[35].arquivos[2024]
+    quando = dt.datetime(2024, 6, 15, 0, 0, 0)
+    grade[0:1] = [
+        _arq(
+            "REGISTROS_2024-06-15.CSV",
+            quando,
+            b"",
+            ano=2024,
+            mes=6,
+            tamanho=f"{16 + i},00Mb",
+            modo="vazio",
+        )
+        for i in range(6)
+    ]
+    app.download_datasets([_voos(portal, 15)], tmp_path, workers=1)
+    assert portal.contar("baixa") == 2 + tarifas._OUTRAS_COPIAS
+    marca = tmp_path / VOOS / f"{VOOS}_2024-06-15@20240615.csv"
+    assert manifest_sidecar_path(marca).exists()

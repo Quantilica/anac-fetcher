@@ -128,6 +128,15 @@ REVERIFICAR_VAZIO_DIAS = 30
 #: resposta a um checkbox que não bate; a segunda tentativa refaz a conferência).
 _TENTATIVAS_VAZIO = 2
 
+#: Um dia com menos de tantos dias de idade (pela data do arquivo, em UTC) que vem
+#: vazio não vira marca: o portal pode estar só atrasado. Pula-se com ``source-empty``,
+#: sem gravar nada, e a próxima execução tenta de novo.
+IDADE_MINIMA_DA_MARCA_DIAS = 7
+
+#: Quantas linhas de tamanho diferente, entre as de mesmo nome, se tentam antes de
+#: dar o arquivo por vazio.
+_OUTRAS_COPIAS = 2
+
 #: Chave de ``metadata`` do sidecar que marca o arquivo vazio na fonte.
 _CHAVE_VAZIO = "datasas_vazio"
 
@@ -212,6 +221,26 @@ def _versoes_do_dia(output: Path) -> list[Path]:
         return f"{dia:%Y%m%d}T{hora or '000000'}", nome
 
     return [output.with_name(n) for n in sorted(achadas, key=ordem, reverse=True)]
+
+
+def _versoes_com_dado_do_recurso(output: Path) -> list[Path]:
+    """Versões com dado do recurso (qualquer carimbo), a mais nova antes."""
+    achado = _CARIMBO.search(output.name)
+    if achado is None or not output.parent.is_dir():
+        return []
+    sem_carimbo = _CARIMBO.sub("@", output.name, count=1)
+    prefixo = output.name[: achado.start() + 1]
+    versoes: list[tuple[str, Path]] = []
+    with os.scandir(output.parent) as filhos:
+        for filho in filhos:
+            nome = filho.name
+            if not nome.startswith(prefixo) or nome.endswith((_SUFIXO_SIDECAR, ".tmp")):
+                continue
+            if _CARIMBO.sub("@", nome, count=1) != sem_carimbo or not filho.is_file():
+                continue
+            dia, hora = carimbo_do_nome(Path(nome)) or (dt.date.min, None)
+            versoes.append((f"{dia:%Y%m%d}T{hora or '000000'}", Path(filho.path)))
+    return [p for _, p in sorted(versoes, reverse=True)]
 
 
 def _tem_dado_sem_sidecar(path: Path) -> bool:
@@ -432,8 +461,19 @@ def _agora() -> dt.datetime:
     return dt.datetime.now(dt.UTC)
 
 
+def _prazo_da_marca(path: Path) -> int:
+    """Dias até reconferir a marca: o prazo fixo mais 0 a 6 dias, pelo dia do nome.
+
+    O deslocamento é determinístico (o dia do carimbo) e espalha as marcas de uma
+    janela vazia longa, que nasceram juntas, em vez de vencerem todas no mesmo dia.
+    """
+    carimbo = carimbo_do_nome(path)
+    deslocamento = carimbo[0].toordinal() % 7 if carimbo is not None else 0
+    return REVERIFICAR_VAZIO_DIAS + deslocamento
+
+
 def _marca_vencida(path: Path) -> bool:
-    """A marca de vazio tem mais de :data:`REVERIFICAR_VAZIO_DIAS` dias?"""
+    """A marca de vazio passou do prazo (:func:`_prazo_da_marca`)?"""
     manifest = read_manifest_sidecar(path)
     if manifest is None:
         return True
@@ -443,7 +483,7 @@ def _marca_vencida(path: Path) -> bool:
         return True
     if quando.tzinfo is None:
         quando = quando.replace(tzinfo=dt.UTC)
-    return (_agora() - quando).days >= REVERIFICAR_VAZIO_DIAS
+    return (_agora() - quando).days >= _prazo_da_marca(path)
 
 
 _ZERO = re.compile(r"^0*[,.]?0*[KMG]b$", re.IGNORECASE)
@@ -796,7 +836,7 @@ class FonteDataSAS:
                 return ResultadoBaixa(vigente, False, vazia)
         if arquivo.data_utc.date() != carimbo[0]:
             return self._desatualizado(output, arquivo, carimbo[0])
-        usado, dados = self._conteudo(e, arquivo, tema)
+        usado, dados = self._conteudo(url, e, arquivo, tema)
         if usado.data_utc.date() != carimbo[0]:
             return self._desatualizado(output, usado, carimbo[0])
         argumentos: dict[str, Any] = {
@@ -836,47 +876,110 @@ class FonteDataSAS:
         )
 
     def _conteudo(
-        self, e: Endereco, arquivo: Arquivo, tema: TemaDataSAS
+        self, url: str, e: Endereco, arquivo: Arquivo, tema: TemaDataSAS
     ) -> tuple[Arquivo, bytes | None]:
         """Baixa o arquivo e devolve a linha da grade que valeu e o conteúdo.
 
         O conteúdo é ``None`` quando o portal entrega um ZIP sem membros e o grupo
-        tolera o vazio (confirmado por :data:`_TENTATIVAS_VAZIO` tentativas, com a
-        linha da grade que decidiu o nome); num grupo que não o tolera, o vazio é
-        erro (:class:`~anac_fetcher.datasas.ArquivoVazioError`).
+        tolera o vazio: confirmado por :data:`_TENTATIVAS_VAZIO` tentativas com a
+        linha que decidiu o nome e, se a grade repete o nome, por até
+        :data:`_OUTRAS_COPIAS` linhas de tamanho diferente (a primeira que trouxer
+        conteúdo vale). Num grupo que não tolera o vazio, o vazio é erro
+        (:class:`~anac_fetcher.datasas.ArquivoVazioError`).
         """
-        for _tentativa in range(_TENTATIVAS_VAZIO if tema.vazio_tolerado else 1):
+        tentativas = [arquivo] * (_TENTATIVAS_VAZIO if tema.vazio_tolerado else 1)
+        for linha in tentativas:
             try:
                 with self._sessao() as sessao:
                     return sessao.baixar_unico_com_arquivo(
-                        e.tema, arquivo.nome, e.ano, ocorrencia=arquivo.ocorrencia
+                        e.tema, linha.nome, e.ano, ocorrencia=linha.ocorrencia
                     )
             except ArquivoVazioError:
                 if not tema.vazio_tolerado:
                     raise
+        if arquivo.copias > 1:
+            for linha in self._outras_copias(url, e, arquivo):
+                try:
+                    with self._sessao() as sessao:
+                        return sessao.baixar_unico_com_arquivo(
+                            e.tema, linha.nome, e.ano, ocorrencia=linha.ocorrencia
+                        )
+                except ArquivoVazioError:
+                    continue
         return arquivo, None
+
+    def _outras_copias(self, url: str, e: Endereco, arquivo: Arquivo) -> list[Arquivo]:
+        """Linhas de mesmo nome e tamanho diferente da tentada (no máximo duas)."""
+        vistos = {arquivo.tamanho}
+        outras: list[Arquivo] = []
+        candidatas = sorted(
+            (
+                a
+                for a in self._grade(url, e)
+                if a.nome == arquivo.nome and a.ocorrencia != arquivo.ocorrencia
+            ),
+            key=lambda a: (
+                not (a.tamanho is not None and _ZERO.match(a.tamanho)),
+                a.data_hora,
+                a.ocorrencia,
+            ),
+            reverse=True,
+        )
+        for a in candidatas:
+            if a.tamanho in vistos or (
+                a.tamanho is not None and _ZERO.match(a.tamanho)
+            ):
+                continue
+            vistos.add(a.tamanho)
+            outras.append(a)
+            if len(outras) == _OUTRAS_COPIAS:
+                break
+        return outras
 
     @staticmethod
     def _vazio(
         output: Path, tema: TemaDataSAS, argumentos: dict[str, Any]
     ) -> ResultadoBaixa:
-        """Registra o arquivo vazio na fonte (a marca) e avisa; não grava dado."""
-        versoes = _versoes_do_dia(output)
-        if any(not e_marca_de_vazio(v) for v in versoes):
+        """Trata o ZIP vazio: retrocesso, dia recente ou marca; não grava dado.
+
+        - **Retrocesso:** o recurso já tem versão com dado (de qualquer carimbo) e a
+          fonte agora entrega vazio: o aviso diz isso, a versão com dado segue
+          vigente e nenhuma marca é gravada (ela esconderia o dado no ``check``).
+        - **Dia recente** (menos de :data:`IDADE_MINIMA_DA_MARCA_DIAS` dias, pela
+          data do arquivo em UTC): o portal pode estar só atrasado; nada é gravado
+          e a próxima execução tenta de novo.
+        - Senão, grava a marca de vazio e avisa.
+        """
+        usado: Arquivo = argumentos["arquivo"]
+        com_dado = _versoes_com_dado_do_recurso(output)
+        if com_dado:
             logger.warning(
-                "[datasas] %s: o portal entregou um ZIP vazio, mas já existe uma "
-                "versão com dado deste dia; nada foi alterado",
+                "[datasas] %s: RETROCESSO na fonte: o portal entrega agora um ZIP "
+                "vazio (data da grade %s), mas já existe a versão com dado %s; a "
+                "versão com dado segue vigente e nenhuma marca foi gravada",
                 output.name,
+                usado.data_hora.isoformat(sep=" "),
+                com_dado[0].name,
+            )
+            return ResultadoBaixa(com_dado[0], False, ARQUIVO_VAZIO)
+        idade = (_agora().date() - usado.data_utc.date()).days
+        if idade < IDADE_MINIMA_DA_MARCA_DIAS:
+            logger.warning(
+                "[datasas] %s: o portal entregou um ZIP vazio para um dia de %d "
+                "dia(s) de idade (data da grade %s); pode ser atraso, então nada foi "
+                "registrado e a próxima execução tenta de novo",
+                output.name,
+                idade,
+                usado.data_hora.isoformat(sep=" "),
             )
             return ResultadoBaixa(output, False, ARQUIVO_VAZIO)
-        usado: Arquivo = argumentos["arquivo"]
         logger.warning(
             "[datasas] %s: arquivo vazio na fonte (a grade o lista, com data %s, e "
             "o portal entrega um ZIP sem nenhum membro); registrado como vazio e não "
             "será baixado de novo antes de %d dias",
             output.name,
             usado.data_hora.isoformat(sep=" "),
-            REVERIFICAR_VAZIO_DIAS,
+            _prazo_da_marca(output),
         )
         gravar_marca_de_vazio(output, **argumentos)
         return ResultadoBaixa(output, False, ARQUIVO_VAZIO)

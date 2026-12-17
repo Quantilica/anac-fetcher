@@ -151,7 +151,11 @@ um tem de próprio:
   alguns dias (por exemplo, todo o período de 2025-02-15 a 2025-06-12), um ZIP sem
   nenhum membro. O fetcher confirma com uma segunda
   tentativa, registra uma marca no acervo (o arquivo de metadados, sem dado), avisa
-  e não baixa o dia de novo antes de 30 dias (`--force` confere na hora); no
+  e não baixa o dia de novo antes de 30 a 36 dias (o prazo varia com o dia, para as
+  marcas não vencerem juntas; `--force` confere na hora). Um dia com menos de 7
+  dias de idade que vem vazio não vira marca (pode ser atraso): fica para a próxima
+  execução. Se o dia já tinha versão com dado e a fonte passa a entregar vazio, o
+  aviso fala em retrocesso e o dado segue vigente. No
   `check`, o dia vem como indisponível (`source-empty`). Nos outros temas, um arquivo
   vazio é erro.
 - **Carga em fatias:** a carga inicial dos conjuntos grandes pode ser feita por ano
