@@ -1,0 +1,186 @@
+{
+  "fonte": "anac",
+  "dataset": "registro-servicos-aereos-frequencias",
+  "gerado_em": "2026-12-17T09:51:05+00:00",
+  "particoes": [
+    "ano",
+    "mes"
+  ],
+  "colunas": [
+    {
+      "nome": "dt_arquivo",
+      "tipos": [
+        "date32[day]"
+      ]
+    },
+    {
+      "nome": "sg_empresa_icao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nm_empresa",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_voo",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "sg_equipamento_icao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "seg",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "ter",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "qua",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "qui",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "sex",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "sab",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "dom",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nr_assentos",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "cd_siros",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "ds_situacao_siros",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "dt_registro",
+      "tipos": [
+        "timestamp[us]"
+      ]
+    },
+    {
+      "nome": "dt_inicio_operacao",
+      "tipos": [
+        "date32[day]"
+      ]
+    },
+    {
+      "nome": "dt_fim_operacao",
+      "tipos": [
+        "date32[day]"
+      ]
+    },
+    {
+      "nome": "ds_natureza_operacao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_etapa",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "sg_icao_origem",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "ds_aeroporto_origem",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "sg_icao_destino",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "ds_aeroporto_destino",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "hr_partida",
+      "tipos": [
+        "time64[ns]"
+      ]
+    },
+    {
+      "nome": "hr_chegada",
+      "tipos": [
+        "time64[ns]"
+      ]
+    },
+    {
+      "nome": "ds_tipo_servico",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "ds_objeto_transporte",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "ds_codeshare",
+      "tipos": [
+        "string"
+      ]
+    }
+  ],
+  "arquivos": 2
+}

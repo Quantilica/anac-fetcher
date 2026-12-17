@@ -1,0 +1,233 @@
+{
+  "fonte": "anac",
+  "dataset": "dados-estatisticos-resumo-anual",
+  "gerado_em": "2026-12-17T09:50:52+00:00",
+  "particoes": [
+    "ano"
+  ],
+  "colunas": [
+    {
+      "nome": "empresa_sigla",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "empresa_nome",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "empresa_nacionalidade",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "mes",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "aeroporto_origem_sigla",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "aeroporto_origem_nome",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "aeroporto_origem_uf",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "aeroporto_origem_regiao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "aeroporto_origem_pais",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "aeroporto_origem_continente",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "aeroporto_destino_sigla",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "aeroporto_destino_nome",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "aeroporto_destino_uf",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "aeroporto_destino_regiao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "aeroporto_destino_pais",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "aeroporto_destino_continente",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "natureza",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "grupo_de_voo",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "passageiros_pagos",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "passageiros_gratis",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "carga_paga_kg",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "carga_gratis_kg",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "correio_kg",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "ask",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "rpk",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "atk",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "rtk",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "combustivel_litros",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "distancia_voada_km",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "decolagens",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "carga_paga_km",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "carga_gratis_km",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "correio_km",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "assentos",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "payload",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "horas_voadas",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "bagagem_kg",
+      "tipos": [
+        "int64"
+      ]
+    }
+  ],
+  "arquivos": 2
+}

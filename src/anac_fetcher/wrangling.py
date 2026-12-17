@@ -62,6 +62,12 @@ PROCESSING_SPECS: dict[str, dict[str, Any]] = {
     # ``tarifas_leitura``.
     "tarifas-aereas-domesticas": {"separator": ";"},
     "tarifas-aereas-internacionais": {"separator": ";"},
+    # Os demais temas do DataSAS também são CSV com ';', lidos como texto: os tipos
+    # vêm de ``leitura_datasas``.
+    "dados-estatisticos-resumo-anual": {"separator": ";"},
+    "dados-estatisticos-microdados-basica": {"separator": ";"},
+    "dados-estatisticos-microdados-combinada": {"separator": ";"},
+    "registro-servicos-aereos-frequencias": {"separator": ";"},
 }
 
 

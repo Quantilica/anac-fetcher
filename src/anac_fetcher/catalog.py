@@ -21,6 +21,7 @@ Public API is stable across future waves (mais grupos podem ser adicionados
 sem quebrar esta interface).
 """
 
+import datetime as dt
 import re
 
 from ._catalog_base import DatasetEntry, GroupInfo
@@ -157,25 +158,33 @@ def expand_group(key: str) -> list[str]:
     return [canon] if canon is not None else []
 
 
-_PERIODO = re.compile(r"^(?P<ano>\d{4})(?:-(?P<mes>\d{2}))?$")
+_PERIODO = re.compile(r"^(?P<ano>\d{4})(?:-(?P<mes>\d{2})(?:-(?P<dia>\d{2}))?)?$")
 
 
 def split_periodo(key: str) -> tuple[str, str | None]:
     """Separa ``grupo@periodo`` em ``(grupo, periodo)`` (sem ``@``, ``None``).
 
-    O período é ``AAAA`` ou ``AAAA-MM``. É o caminho da carga em fatias dos
-    conjuntos grandes (``sync registro-servicos-aereos-frequencias@2024``).
+    O período é ``AAAA``, ``AAAA-MM`` ou ``AAAA-MM-DD`` (este só nos conjuntos
+    diários). É o caminho da carga em fatias dos conjuntos grandes
+    (``sync registro-servicos-aereos-frequencias@2024``).
 
     Raises:
-        ValueError: Período que não é ``AAAA`` nem ``AAAA-MM`` (mês de 01 a 12).
+        ValueError: Período que não é uma data válida em um desses formatos.
     """
     grupo, sep, periodo = key.partition("@")
     if not sep:
         return key, None
     achado = _PERIODO.match(periodo)
-    if achado is None or (achado["mes"] and not 1 <= int(achado["mes"]) <= 12):
+    valido = achado is not None
+    if achado is not None and achado["mes"]:
+        try:
+            dt.date(int(achado["ano"]), int(achado["mes"]), int(achado["dia"] or 1))
+        except ValueError:
+            valido = False
+    if not valido:
         raise ValueError(
-            f"Período inválido em {key!r}: use grupo@AAAA ou grupo@AAAA-MM"
+            f"Período inválido em {key!r}: use grupo@AAAA, grupo@AAAA-MM ou "
+            "grupo@AAAA-MM-DD"
         )
     return grupo, periodo
 
@@ -185,7 +194,9 @@ def _no_periodo(entry: DatasetEntry, periodo: str) -> bool:
     assert achado is not None
     if entry["year"] != int(achado["ano"]):
         return False
-    return achado["mes"] is None or entry["month"] == int(achado["mes"])
+    if achado["mes"] is not None and entry["month"] != int(achado["mes"]):
+        return False
+    return achado["dia"] is None or entry.get("day") == int(achado["dia"])
 
 
 def list_datasets(group: str | None = None) -> list[DatasetEntry]:
@@ -193,8 +204,9 @@ def list_datasets(group: str | None = None) -> list[DatasetEntry]:
 
     Args:
         group: The canonical group id or alias to filter datasets by, with an
-            optional period (``group@2024`` or ``group@2024-06``) that keeps the
-            entries of that year (or month). If None, returns all datasets across
+            optional period (``group@2024``, ``group@2024-06`` or, for daily
+            groups, ``group@2024-06-15``) that keeps the entries of that year,
+            month (or day). If None, returns all datasets across
             all groups.
 
     Returns:
@@ -202,7 +214,7 @@ def list_datasets(group: str | None = None) -> list[DatasetEntry]:
 
     Raises:
         ValueError: If a group is specified but not found in the catalog, or the
-            period is not ``YYYY`` or ``YYYY-MM``.
+            period is not a valid ``YYYY``, ``YYYY-MM`` or ``YYYY-MM-DD``.
     """
     if group is not None:
         base, periodo = split_periodo(group)

@@ -185,18 +185,27 @@ def _versoes_do_dia(output: Path) -> list[Path]:
     if alvo is None or not output.parent.is_dir():
         return []
     sem_carimbo = _CARIMBO.sub("@", output.name, count=1)
+    # Só os nomes que começam como o do recurso (até o ``@``) podem ser versões dele:
+    # o filtro barato evita rodar a expressão em cada arquivo de uma pasta com
+    # milhares (um arquivo por dia).
+    inicio = _CARIMBO.search(output.name)
+    assert inicio is not None
+    prefixo = output.name[: inicio.start() + 1]
     achadas: set[str] = set()
-    for filho in output.parent.iterdir():
-        nome = filho.name
-        if nome.endswith(_SUFIXO_SIDECAR):
-            nome = nome[: -len(_SUFIXO_SIDECAR)]
-        elif nome.endswith(".tmp") or not filho.is_file():
-            continue
-        if _CARIMBO.sub("@", nome, count=1) != sem_carimbo:
-            continue
-        carimbo = carimbo_do_nome(Path(nome))
-        if carimbo is not None and carimbo[0] == alvo[0]:
-            achadas.add(nome)
+    with os.scandir(output.parent) as filhos:
+        for filho in filhos:
+            nome = filho.name
+            if not nome.startswith(prefixo):
+                continue
+            if nome.endswith(_SUFIXO_SIDECAR):
+                nome = nome[: -len(_SUFIXO_SIDECAR)]
+            elif nome.endswith(".tmp") or not filho.is_file():
+                continue
+            if _CARIMBO.sub("@", nome, count=1) != sem_carimbo:
+                continue
+            carimbo = carimbo_do_nome(Path(nome))
+            if carimbo is not None and carimbo[0] == alvo[0]:
+                achadas.add(nome)
 
     def ordem(nome: str) -> tuple[str, str]:
         dia, hora = carimbo_do_nome(Path(nome)) or (alvo[0], None)

@@ -2,7 +2,7 @@
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square) ![Python](https://img.shields.io/badge/python-3.12+-blue.svg?style=flat-square)
 
-Utilitário de linha de comando para baixar dados públicos da [ANAC](https://www.gov.br/anac/) (Agência Nacional de Aviação Civil): voos regulares (VRA), dados estatísticos do transporte aéreo, percentuais de atrasos e cancelamentos, cadastro de aeronaves (RAB), drones (SISANT), empresas aéreas, movimentação aeroportuária, tarifas aéreas de passageiros (portal DataSAS), ocorrências e recomendações de segurança aeronáutica, e infraestrutura de aeródromos. Descobre datasets a partir de um catálogo declarativo e faz o download organizado por grupo, com manifestos de proveniência via `quantilica-core`.
+Utilitário de linha de comando para baixar dados públicos da [ANAC](https://www.gov.br/anac/) (Agência Nacional de Aviação Civil): voos regulares (VRA), dados estatísticos do transporte aéreo, percentuais de atrasos e cancelamentos, cadastro de aeronaves (RAB), drones (SISANT), empresas aéreas, movimentação aeroportuária, tarifas aéreas de passageiros, resumo anual e microdados das estatísticas do transporte aéreo e voos em frequências (portal DataSAS), ocorrências e recomendações de segurança aeronáutica, e infraestrutura de aeródromos. Descobre datasets a partir de um catálogo declarativo e faz o download organizado por grupo, com manifestos de proveniência via `quantilica-core`.
 
 Para a documentação completa, consulte a [Documentação Oficial do Quantilica](https://docs.quantilica.com).
 ## Instalação
@@ -85,6 +85,15 @@ Grupos disponíveis:
   2002-01) · `tarifas-aereas-internacionais` (voos internacionais, 2015-06 a
   2025-12), agrupáveis via `tarifas`: vêm do portal DataSAS
   (`sas.anac.gov.br`), que não tem endereço por arquivo (ver abaixo)
+- `dados-estatisticos-resumo-anual` (as estatísticas do transporte aéreo por
+  ano, de 2000 em diante: o mesmo conteúdo de `dados-estatisticos`) ·
+  `dados-estatisticos-microdados-basica` e
+  `dados-estatisticos-microdados-combinada` (microdados por etapa de voo, um
+  arquivo por mês desde 2000-01; apelido `microdados` para as duas) ·
+  `registro-servicos-aereos-frequencias` (voos em frequências do registro de
+  serviços aéreos, um arquivo por dia desde 2024-01-01): também vêm do portal
+  DataSAS; apelidos `resumo-anual` e `voos-frequencias`, e `datasas` para tudo o que
+  vem do portal
 - grupos de aeródromos (`aero-lista-publicos`, `aero-caracteristicas`,
   `aero-pistas-pouso`, `aero-pistas-taxi`, `aero-patio`,
   `aero-posicoes-estacionamento`, `aero-helipontos-publicos`,
@@ -118,6 +127,43 @@ listagem por ano e por execução.
   por arquivo e grava `nr_tarifa` como decimal de 2 casas e `nr_assentos` como
   inteiro. Um cabeçalho novo ou um valor fora do formato recusa o mês.
 
+#### Demais temas do DataSAS: resumo anual, microdados e voos em frequências
+
+Os três temas usam o mesmo cliente do portal e o mesmo fluxo das tarifas (grade,
+data da grade como frescor, ZIP extraído, bruto que nunca é sobrescrito). O que cada
+um tem de próprio:
+
+- **Resumo anual** (`dados-estatisticos-resumo-anual`): um CSV por ano (latin-1).
+  Tem os mesmos 38 campos e os mesmos valores do `Dados_Estatisticos.csv` dos dados
+  abertos (`dados-estatisticos`), dividido por ano: é redundante com ele. O
+  `BASE_10_ANOS.ZIP` da grade (a união de 2016 a 2026) não é coletado.
+- **Microdados** (`dados-estatisticos-microdados-basica` e `-combinada`): um ZIP por
+  mês, que o portal entrega dentro de outro ZIP; o fetcher guarda o ZIP interno, com
+  o `.txt` delimitado (latin-1). Cada tabela tem esquema próprio (111 e 90 colunas).
+  Um mês pesa de 5 a 9 MB zipado e de 60 a 175 MB depois de extraído.
+- **Voos em frequências** (`registro-servicos-aereos-frequencias`): um CSV por dia
+  (cerca de 20 MB), o retrato do registro de serviços aéreos naquele dia. O
+  catálogo começa em **2024-01-01**: a grade lista 2018 em diante, mas o portal
+  entrega arquivos vazios até 2023-12-31. O catálogo vai até ontem (o arquivo de
+  hoje muda durante o dia). A grade repete nomes (versões regeradas do mesmo dia): o
+  fetcher escolhe a linha de tamanho não zero e data mais recente.
+- **Arquivo vazio na fonte** (só nos voos em frequências): o portal entrega, para
+  alguns dias, um ZIP sem nenhum membro. O fetcher confirma com uma segunda
+  tentativa, registra uma marca no acervo (o arquivo de metadados, sem dado), avisa
+  e não baixa o dia de novo antes de 30 dias (`--force` confere na hora); no
+  `check`, o dia vem como indisponível (`source-empty`). Nos outros temas, um arquivo
+  vazio é erro.
+- **Carga em fatias:** a carga inicial dos conjuntos grandes pode ser feita por ano
+  ou por mês, escrevendo o período depois do grupo:
+  `anac-fetcher sync registro-servicos-aereos-frequencias@2024 -o ./dados/anac`
+  (ou `@2024-06` e, nos voos em frequências, `@2024-06-15`; vale para o apelido,
+  `microdados@2019`, e para o `check` e o `--dry-run`). Sem período, o `sync` do grupo baixa o catálogo inteiro.
+
+Ordem de grandeza da carga inicial (1 requisição por segundo, uma sessão): resumo
+anual, 27 arquivos de cerca de 10 MB (alguns minutos); microdados, 640 arquivos de
+5 a 9 MB zipados, cerca de 4,5 GB (de 1 a 1,5 hora); voos em frequências, cerca de
+1.080 arquivos de 15 a 25 MB, cerca de 22 GB (de 1,5 a 2 horas).
+
 ### Converter para Parquet
 
 Após o `sync`, os dados brutos podem ser convertidos para Parquet (requer o
@@ -138,8 +184,14 @@ A conversão é **idempotente** (pula o que já foi convertido), lê CSV/XLS/XLS
 (com preâmbulo "Atualizado em:" e separador auto-detectados, linhas ragged
 truncadas) e injeta a proveniência do `DownloadManifest` nos metadados do
 Parquet (`quantilica.*`). Grupos-chave (`ocorrencias`, `recomendacoes-seguranca`,
-`vra`, `aero-lista-publicos`, `tarifas-aereas-domesticas` e
-`tarifas-aereas-internacionais`) têm `DataContract` de validação aplicado.
+`vra`, `aero-lista-publicos`, `tarifas-aereas-domesticas`,
+`tarifas-aereas-internacionais`, o resumo anual, os dois microdados e os voos em
+frequências) têm `DataContract` de validação aplicado. Os temas do DataSAS são
+tipados (inteiros, decimais, datas e horas), com validação estrita: um valor que não
+cabe no tipo, um cabeçalho novo ou um ano e mês diferentes dos do nome do arquivo
+recusam o arquivo. Os voos em frequências são lidos dia a dia (um Parquet por mês,
+com um membro por dia; só o dia novo ou alterado é relido): o pico medido é de
+cerca de 1,3 GB num mês de 30 dias com 65 mil linhas por dia, e de 0,35 GB num dia.
 
 ### Integração com `quantilica-cli`
 

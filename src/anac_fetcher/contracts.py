@@ -17,6 +17,14 @@ except ImportError as exc:
         "--index https://index.quantilica.com/simple/"
     ) from exc
 
+from anac_fetcher.esquemas_datasas import (  # noqa: E402
+    COLUNAS_BASICA,
+    COLUNAS_COMBINADA,
+    COLUNAS_RESUMO_ANUAL,
+    COLUNAS_VOOS_FREQUENCIAS,
+    Coluna,
+)
+
 _OCORRENCIAS_COLUMNS = [
     "Numero_da_Ocorrencia",
     "Numero_da_Ficha",
@@ -147,6 +155,32 @@ def _tarifas_internacionais_fields() -> list[Field]:
     ]
 
 
+_DTYPES_DATASAS: dict[str, pl.DataType | type[pl.DataType]] = {
+    "texto": pl.Utf8,
+    "int32": pl.Int32,
+    "int64": pl.Int64,
+    "float64": pl.Float64,
+    "data": pl.Date,
+    "hora": pl.Time,
+    "hora_curta": pl.Time,
+    "instante": pl.Datetime("us"),
+    "instante_br": pl.Datetime("us"),
+}
+
+
+def _fields_datasas(
+    colunas: tuple[Coluna, ...], *, sem: tuple[str, ...] = (), chave: str | None = None
+) -> list[Field]:
+    """Os campos de um contrato dos temas do DataSAS a partir do esquema (tipos de
+    ``leitura_datasas``); ``sem`` são as colunas que viram partição e ``chave`` a
+    que nunca é nula."""
+    return [
+        Field(c.nome, _DTYPES_DATASAS[c.tipo], nullable=c.nome != chave)
+        for c in colunas
+        if c.nome not in sem
+    ]
+
+
 def _string_fields(columns: list[str]) -> list[Field]:
     return [Field(name, pl.Utf8) for name in columns]
 
@@ -165,5 +199,24 @@ CONTRACTS: dict[str, DataContract] = {
     ),
     "tarifas-aereas-internacionais": DataContract(
         "tarifas-aereas-internacionais", _tarifas_internacionais_fields()
+    ),
+    "dados-estatisticos-resumo-anual": DataContract(
+        "dados-estatisticos-resumo-anual",
+        _fields_datasas(COLUNAS_RESUMO_ANUAL, sem=("ano",)),
+    ),
+    "dados-estatisticos-microdados-basica": DataContract(
+        "dados-estatisticos-microdados-basica",
+        _fields_datasas(COLUNAS_BASICA, chave="id_basica"),
+    ),
+    "dados-estatisticos-microdados-combinada": DataContract(
+        "dados-estatisticos-microdados-combinada",
+        _fields_datasas(COLUNAS_COMBINADA, chave="id_combinada"),
+    ),
+    "registro-servicos-aereos-frequencias": DataContract(
+        "registro-servicos-aereos-frequencias",
+        [
+            Field("dt_arquivo", pl.Date, nullable=False),
+            *_fields_datasas(COLUNAS_VOOS_FREQUENCIAS),
+        ],
     ),
 }

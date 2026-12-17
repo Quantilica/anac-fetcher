@@ -1,0 +1,678 @@
+{
+  "fonte": "anac",
+  "dataset": "dados-estatisticos-microdados-basica",
+  "gerado_em": "2026-12-17T09:50:52+00:00",
+  "particoes": [
+    "ano",
+    "mes"
+  ],
+  "colunas": [
+    {
+      "nome": "id_basica",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "id_empresa",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "sg_empresa_icao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "sg_empresa_iata",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nm_empresa",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nm_pais",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "ds_tipo_empresa",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_voo",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_singular",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "id_di",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "cd_di",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "ds_di",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "ds_grupo_di",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "dt_referencia",
+      "tipos": [
+        "date32[day]"
+      ]
+    },
+    {
+      "nome": "nr_ano_referencia",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nr_semestre_referencia",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nm_semestre_referencia",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_trimestre_referencia",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nm_trimestre_referencia",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_mes_referencia",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nm_mes_referencia",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_semana_referencia",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nm_dia_semana_referencia",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_dia_referencia",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nr_ano_mes_referencia",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "id_tipo_linha",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "cd_tipo_linha",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "ds_tipo_linha",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "ds_natureza_tipo_linha",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "ds_servico_tipo_linha",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "ds_natureza_etapa",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "hr_partida_real",
+      "tipos": [
+        "time64[ns]"
+      ]
+    },
+    {
+      "nome": "dt_partida_real",
+      "tipos": [
+        "date32[day]"
+      ]
+    },
+    {
+      "nome": "nr_ano_partida_real",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nr_semestre_partida_real",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nm_semestre_partida_real",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_trimestre_partida_real",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nm_trimestre_partida_real",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_mes_partida_real",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nm_mes_partida_real",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_semana_partida_real",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nm_dia_semana_partida_real",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_dia_partida_real",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nr_ano_mes_partida_real",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "id_aerodromo_origem",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "sg_icao_origem",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "sg_iata_origem",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nm_aerodromo_origem",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nm_municipio_origem",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "sg_uf_origem",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nm_regiao_origem",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nm_pais_origem",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nm_continente_origem",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_etapa",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "hr_chegada_real",
+      "tipos": [
+        "time64[ns]"
+      ]
+    },
+    {
+      "nome": "dt_chegada_real",
+      "tipos": [
+        "date32[day]"
+      ]
+    },
+    {
+      "nome": "nr_ano_chegada_real",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nr_semestre_chegada_real",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nm_semestre_chegada_real",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_trimestre_chegada_real",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nm_trimestre_chegada_real",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_mes_chegada_real",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nm_mes_chegada_real",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_semana_chegada_real",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nm_dia_semana_chegada_real",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_dia_chegada_real",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nr_ano_mes_chegada_real",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "id_equipamento",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "sg_equipamento_icao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "ds_modelo",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "ds_matricula",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "id_aerodromo_destino",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "sg_icao_destino",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "sg_iata_destino",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nm_aerodromo_destino",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nm_municipio_destino",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "sg_uf_destino",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nm_regiao_destino",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nm_pais_destino",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nm_continente_destino",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_escala_destino",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "lt_combustivel",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "nr_assentos_ofertados",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "kg_payload",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "km_distancia",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "nr_passag_pagos",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nr_passag_gratis",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "kg_bagagem_livre",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "kg_bagagem_excesso",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "kg_carga_paga",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "kg_carga_gratis",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "kg_correio",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "nr_decolagem",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "nr_horas_voadas",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "kg_peso",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "nr_velocidade_media",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "nr_pax_gratis_km",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "nr_carga_paga_km",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "nr_carga_gratis_km",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "nr_correio_km",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "nr_bagagem_paga_km",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "nr_bagagem_gratis_km",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "nr_ask",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "nr_rpk",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "nr_atk",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "nr_rtk",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "id_arquivo",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "nm_arquivo",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_linha",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "dt_sistema",
+      "tipos": [
+        "timestamp[us]"
+      ]
+    },
+    {
+      "nome": "nr_chave",
+      "tipos": [
+        "string"
+      ]
+    }
+  ],
+  "arquivos": 2
+}

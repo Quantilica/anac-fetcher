@@ -69,7 +69,7 @@ resolve_groups = make_resolve_groups(_GROUPS_ANY, _ALIASES_ANY)
 
 
 def resolve_groups_com_periodo(keys: Iterable[str] | None) -> list[str]:
-    """Como ``resolve_groups``, aceitando ``grupo@AAAA`` e ``grupo@AAAA-MM``.
+    """Como ``resolve_groups``, com ``grupo@AAAA``, ``@AAAA-MM`` e ``@AAAA-MM-DD``.
 
     É a carga em fatias dos conjuntos grandes (um arquivo por dia ou por mês):
     ``sync registro-servicos-aereos-frequencias@2024 --dry-run`` lista só as
@@ -78,7 +78,8 @@ def resolve_groups_com_periodo(keys: Iterable[str] | None) -> list[str]:
     (``grupo@2019``), que ``list_datasets`` filtra.
 
     Raises:
-        ValueError: Grupo desconhecido ou período que não é ``AAAA`` nem ``AAAA-MM``.
+        ValueError: Grupo desconhecido ou período que não é uma data válida em
+            um desses formatos.
     """
     if keys is None:
         return resolve_groups(None)

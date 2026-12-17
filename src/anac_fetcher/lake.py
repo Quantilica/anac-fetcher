@@ -18,6 +18,7 @@ table, and the old Parquet of the copy is removed when the annex is converted.
 
 from __future__ import annotations
 
+import datetime as dt
 import glob
 import logging
 import re
@@ -56,7 +57,17 @@ except ImportError as exc:
 
 from anac_fetcher import __version__
 from anac_fetcher.catalog import ALL_GROUP_KEYS, resolve_group
+from anac_fetcher.catalog_microdados import GRUPO_BASICA, GRUPO_COMBINADA
 from anac_fetcher.catalog_movimentacao import archive_only_slugs
+from anac_fetcher.catalog_resumo_anual import GRUPO_RESUMO_ANUAL
+from anac_fetcher.catalog_voos_frequencias import GRUPO_VOOS_FREQUENCIAS
+from anac_fetcher.leitura_datasas import (
+    GRUPOS_DATASAS,
+    ler_microdados,
+    ler_resumo_anual,
+    ler_voos_frequencias,
+    txt_do_zip,
+)
 from anac_fetcher.reader import (
     _descrever_erro,
     extracted_data,
@@ -94,10 +105,24 @@ REVISAO_TARIFAS: dict[str, int] = {
 }
 
 
+# Os demais temas do DataSAS, também com a revisão própria de cada dataset. O resumo
+# anual e os microdados têm um Parquet por arquivo (ano; mês) e os voos em frequências
+# um por mês, com um membro por dia (um ``write_group`` de até 31 arquivos brutos).
+# Revisão 1: tipos (inteiros, decimais, datas e horas), nomes de coluna do lake e
+# conferência estrita do cabeçalho e do período.
+REVISAO_DATASAS: dict[str, int] = {
+    GRUPO_RESUMO_ANUAL: 1,
+    GRUPO_BASICA: 1,
+    GRUPO_COMBINADA: 1,
+    GRUPO_VOOS_FREQUENCIAS: 1,
+}
+
+
 def _versoes(group: str) -> dict[str, Any]:
     """``contract_version`` e ``converter_version`` do ``write_group`` do grupo."""
-    if group in REVISAO_TARIFAS:
-        revisao = REVISAO_TARIFAS[group]
+    revisoes = {**REVISAO_TARIFAS, **REVISAO_DATASAS}
+    if group in revisoes:
+        revisao = revisoes[group]
         return {"contract_version": revisao, "converter_version": str(revisao)}
     return {
         "contract_version": CONTRACT_VERSION,
@@ -577,6 +602,8 @@ def _read_table(
     """
     with ExitStack() as stack:
         source_path = raw_file
+        if group in GRUPOS_DATASAS:
+            return _read_datasas(group, spec, raw_file, part_keys, partitions or {})
         if raw_file.suffix.lower() in (".zip", ".7z"):
             source_path = stack.enter_context(extracted_data(raw_file))
         if group in GRUPOS_TARIFAS:
@@ -593,6 +620,45 @@ def _read_table(
         norm = normalize_dtypes(data, spec)
         norm = _apply_contract(group, norm, raw_file.name)
         return drop_partition_columns(norm, part_keys)
+
+
+def _read_datasas(
+    group: str,
+    spec: dict[str, Any],
+    raw_file: Path,
+    part_keys: list[str],
+    partitions: dict[str, str],
+) -> pl.DataFrame:
+    """O arquivo bruto de um tema do DataSAS como DataFrame pronto para o Parquet.
+
+    Resumo anual: um CSV por ano. Microdados: um ZIP por mês (o ``.txt`` é extraído
+    para uma pasta que some ao fim da leitura). Voos em frequências: um CSV por dia,
+    com o dia do nome em ``dt_arquivo``.
+    """
+    if group == GRUPO_RESUMO_ANUAL:
+        data = ler_resumo_anual(raw_file, int(partitions["ano"]), spec)
+    elif group == GRUPO_VOOS_FREQUENCIAS:
+        meta = parse_filename(raw_file)
+        if meta["day"] is None:
+            raise LakeError(f"{raw_file.name}: o nome do arquivo não traz o dia")
+        try:
+            dia = dt.date(int(partitions["ano"]), int(partitions["mes"]), meta["day"])
+        except ValueError as exc:
+            raise LakeError(f"{raw_file.name}: dia inválido no nome ({exc})") from exc
+        data = ler_voos_frequencias(raw_file, dia, spec)
+    else:
+        with txt_do_zip(raw_file) as txt:
+            data = ler_microdados(
+                txt,
+                group,
+                int(partitions["ano"]),
+                int(partitions["mes"]),
+                spec,
+                nome=raw_file.name,
+            )
+    return drop_partition_columns(
+        _apply_contract(group, data, raw_file.name), part_keys
+    )
 
 
 class LakeConverter:
@@ -666,7 +732,14 @@ class LakeConverter:
 
             twins_of = _format_twins(group, routed, ignored)
 
-            if group in _GRUPOS_POR_TABELA or group in GRUPOS_TARIFAS:
+            if group == GRUPO_VOOS_FREQUENCIAS:
+                self._convert_diario(group, spec, routed, lake_dir, force, result)
+                continue
+            if (
+                group in _GRUPOS_POR_TABELA
+                or group in GRUPOS_TARIFAS
+                or group in GRUPOS_DATASAS
+            ):
                 self._convert_tables(group, spec, routed, lake_dir, force, result)
                 continue
 
@@ -776,6 +849,90 @@ class LakeConverter:
                     )
 
         return result
+
+    @staticmethod
+    def _convert_diario(
+        group: str,
+        spec: dict[str, Any],
+        routed: list[Routed],
+        lake_dir: Path,
+        force: bool,
+        result: ConvertResult,
+    ) -> None:
+        """Escreve cada mês de um conjunto diário como um grupo de ``write_group``.
+
+        Um arquivo bruto por dia, um Parquet por mês (``ano=/mes=``) com um membro
+        por dia: o ``_origem`` e o rodapé dizem de que dia veio cada linha. A leitura
+        é arquivo a arquivo (a função de cada membro só roda para o dia que mudou),
+        então a memória é a de um dia, não a do mês nem a do ano.
+        """
+        por_mes: dict[tuple[tuple[str, str], ...], list[Routed]] = defaultdict(list)
+        for item in routed:
+            por_mes[tuple(item.partition_values.items())].append(item)
+        writers: dict[str, LakeWriter] = {}
+        with ExitStack() as sessions:
+            for itens in (por_mes[k] for k in sorted(por_mes)):
+                primeiro = itens[0]
+                writer_key = f"{primeiro.dataset_id}:" + ",".join(
+                    primeiro.partition_keys
+                )
+                if writer_key not in writers:
+                    writers[writer_key] = LakeWriter(
+                        lake_dir / SOURCE_ID / primeiro.dataset_id,
+                        DatasetDescriptor(
+                            source_id=SOURCE_ID,
+                            dataset_id=primeiro.dataset_id,
+                            alias=primeiro.dataset_id,
+                            partition_keys=primeiro.partition_keys,
+                            partition_types=partition_types_for(
+                                primeiro.partition_keys
+                            ),
+                        ),
+                        force=force,
+                    )
+                    sessions.enter_context(writers[writer_key].session())
+                writer = writers[writer_key]
+                periodo = "".join(primeiro.partition_values.values())
+                group_key = f"{primeiro.dataset_id}_{periodo}"
+                membros: list[GroupMember] = []
+                for item in sorted(itens, key=lambda i: i.path):
+                    try:
+                        digest = item.sha256 or sha256_file(item.path)
+                    except OSError as exc:
+                        result.errors.append(f"{item.path.name}: {exc}")
+                        continue
+
+                    def frame(raw: Path = item.path, partes: Routed = item):
+                        return _read_table(
+                            group,
+                            spec,
+                            raw,
+                            partes.partition_keys,
+                            partes.partition_values,
+                        )
+
+                    membros.append(GroupMember(item.path, frame, sha256=digest))
+                if not membros:
+                    continue
+                options = {"partitions": primeiro.partition_values, **_versoes(group)}
+                try:
+                    current = writer.is_current_group(group_key, membros, **options)
+                    written = writer.write_group(
+                        group_key,
+                        membros,
+                        converter=f"anac-fetcher {__version__}",
+                        **options,
+                    )
+                except Exception as exc:
+                    message = _descrever_erro(exc).strip()
+                    first_line = message.splitlines()[0] if message else repr(exc)
+                    result.errors.append(f"{group_key}: {first_line}")
+                    continue
+                if current or written.status == "skipped":
+                    result.skipped += len(membros)
+                else:
+                    result.converted += len(written.written)
+                    result.skipped += len(written.kept)
 
     @staticmethod
     def _convert_tables(

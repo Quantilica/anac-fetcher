@@ -148,6 +148,11 @@ def test_carga_em_fatias_por_ano_e_mes_no_proprio_grupo() -> None:
         2019
     ] * 12
     assert catalog.list_datasets(f"{VOOS}@2018") == []  # fora do catálogo
+    dia = catalog.list_datasets(f"{VOOS}@2024-06-15")
+    assert [e["id"] for e in dia] == [f"{VOOS}_2024-06-15"]
+    assert catalog.list_datasets("microdados-basica@2019-01-15") == []  # sem dia
+    with pytest.raises(ValueError, match="Período inválido"):
+        catalog.list_datasets(f"{VOOS}@2024-02-30")
     with pytest.raises(ValueError, match="Período inválido"):
         catalog.list_datasets(f"{VOOS}@2024-13")
     with pytest.raises(ValueError, match="Período inválido"):
