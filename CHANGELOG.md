@@ -32,6 +32,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 
+- **Tarifas de passagem: meses com rótulos descritivos nas colunas deixavam de ser lidos e de ser baixados.** Em 37 meses das domésticas (2017-11 a 2022-10, com lacunas) e 3 das internacionais (2023-05 a 2023-07), a ANAC publica o CSV com `Ano de Referência;Mês de Referência;ICAO Empresa Aérea;ICAO Aeródromo Origem;ICAO Aeródromo Destino;Tarifa-N;Assentos Comercializados` (nas internacionais, com `ICAO Aeródromo Retorno` e `Tarifa-Nominal`, sem as colunas de classe). O arquivo vem em latin-1 (um mês em UTF-8 com BOM), às vezes com tudo entre aspas e com uma primeira coluna sem nome que numera as linhas, e alguns valores trazem a vírgula sem casas (`904,`). O download e o conversor passam a aceitar esse cabeçalho, traduzem os rótulos para os nomes do contrato (`nr_tarifa` e demais), descartam a coluna de índice (só se for número de linha) e leem `904,` como 904. Qualquer outro cabeçalho continua recusado, e o ano e o mês do dado continuam conferidos contra o nome do arquivo.
 - `aero-excluidos` e `aero-helipontos-publicos` passam a ser lidos do JSON: o CSV dessas duas listas traz as coordenadas com aspas de segundos soltas dentro do campo (`"22°01'50"S"`), e o leitor unia latitude e longitude num campo só e deslocava as colunas seguintes (a longitude virava a portaria e a última coluna saía vazia). O JSON tem os mesmos registros, sem o defeito.
 
 ### Alterado
