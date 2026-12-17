@@ -13,6 +13,7 @@ import typer
 from quantilica.cli.sdk import (
     PENDING_PUBLICATION_REASON,
     CheckPlan,
+    CheckPlanItem,
     FetcherApp,
     default_client,
     make_resolve_groups,
@@ -23,7 +24,7 @@ from quantilica.core.manifests import manifest_sidecar_path
 from quantilica.core.registry import FetcherInfo
 from quantilica.core.sync import FreshnessPolicy
 
-from .catalog import GROUP_ALIASES, GROUPS, DatasetEntry, list_datasets
+from .catalog import GROUP_ALIASES, GROUPS, DatasetEntry, expand_group, list_datasets
 from .pending import stale_pending_message
 from .regen import (
     REGENERATED_REASON,
@@ -31,6 +32,7 @@ from .regen import (
     is_discarded_regeneration,
 )
 from .storage import DataRepository
+from .tarifas import FonteDataSAS, data_do_carimbo
 
 console = get_console()
 logger = logging.getLogger(__name__)
@@ -45,7 +47,14 @@ def _out(text: str) -> None:
 # O ``make_resolve_groups`` tipa os grupos como ``dict[str, dict[str, Any]]`` (dict é
 # invariante), então o ``dict[str, GroupInfo]`` do catálogo precisa do ``cast``.
 _GROUPS_ANY = cast("dict[str, dict[str, Any]]", GROUPS)
-_ALIASES_ANY = cast("dict[str, list[str]]", {a: [c] for a, c in GROUP_ALIASES.items()})
+_ALIASES_ANY = cast(
+    "dict[str, list[str]]",
+    {
+        **{a: [c] for a, c in GROUP_ALIASES.items()},
+        # Apelido de tema: os dois grupos das tarifas de passagem.
+        "tarifas": expand_group("tarifas"),
+    },
+)
 resolve_groups = make_resolve_groups(_GROUPS_ANY, _ALIASES_ANY)
 
 
@@ -95,6 +104,10 @@ class AnacFetcherApp(FetcherApp):
       no 404, então um nome que a ANAC mudou ficaria "pendente" para sempre. Um
       WARNING por execução (``sync`` e ``check``, inclusive no modo de plano) diz
       desde quando não há publicação; o código de saída não muda.
+    - **Tarifas do DataSAS:** as entradas de endereço sintético (grupos
+      ``tarifas-aereas-*``) não têm GET por arquivo; o frescor vem da data da grade do
+      portal e o CSV é extraído do ZIP que o portal entrega (ver
+      :mod:`anac_fetcher.tarifas`).
     - **Regeração idêntica** (``download_skip_reason``): a ANAC regera os arquivos
       ``hist`` todo dia com ``Last-Modified`` novo e o mesmo conteúdo. Depois de
       cada download de um nome que ainda não existia, se o ``sha256`` da cópia nova
@@ -106,6 +119,19 @@ class AnacFetcherApp(FetcherApp):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self._recem_baixados: set[Path] = set()
+        self._fonte = FonteDataSAS()
+
+    def _head_date_with(self, client: Any, url: str, policy: Any) -> dt.date | None:
+        """Data do arquivo: pelo ``Last-Modified``, ou pela grade nas tarifas."""
+        if self._fonte.endereco(url) is not None:
+            return data_do_carimbo(self._fonte.arquivo(url))
+        return super()._head_date_with(client, url, policy)
+
+    def check_entry(self, entry: dict[str, Any], output_dir: Path) -> CheckPlanItem:
+        """Veredito de frescor; nas tarifas, pela data da grade em vez de HEAD."""
+        if self._fonte.endereco(str(entry.get("url", ""))) is not None:
+            return self._fonte.checar(entry, output_dir, self.path_builder)
+        return super().check_entry(entry, output_dir)
 
     def _download_file(self, url: str, output: Path, *args: Any, **kwargs: Any) -> Path:
         """Baixa e guarda a cópia de um nome que não existia antes do download.
@@ -125,11 +151,25 @@ class AnacFetcherApp(FetcherApp):
             not manifest_sidecar_path(output).exists()
             or is_discarded_regeneration(output)
         )
-        parent = super()._download_file
-        params = inspect.signature(parent).parameters
-        if not any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
-            kwargs = {k: v for k, v in kwargs.items() if k in params}
-        saved = parent(url, output, *args, **kwargs)
+        if self._fonte.endereco(url) is not None:
+            progress = args[0] if args else kwargs.get("progress")
+            saved = self._fonte.baixar(
+                url,
+                output,
+                force=bool(kwargs.get("force")),
+                source_id=self.source_id,
+                dataset_id=str(kwargs.get("dataset_id") or output.parent.name),
+                producer=self.name,
+                progress=progress,
+            )
+        else:
+            parent = super()._download_file
+            params = inspect.signature(parent).parameters
+            if not any(
+                p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()
+            ):
+                kwargs = {k: v for k, v in kwargs.items() if k in params}
+            saved = parent(url, output, *args, **kwargs)
         if novo and saved == output and saved.exists():
             self._recem_baixados.add(saved)
         return saved
@@ -159,12 +199,15 @@ class AnacFetcherApp(FetcherApp):
         force: bool = False,
     ) -> tuple[int, int, list[tuple[str, str]]]:
         """Baixa e avisa dos períodos pendentes que deram 404."""
-        if force:
-            result = super().download_datasets(
-                entries, output_dir, workers=workers, force=True
-            )
-        else:
-            result = super().download_datasets(entries, output_dir, workers=workers)
+        try:
+            if force:
+                result = super().download_datasets(
+                    entries, output_dir, workers=workers, force=True
+                )
+            else:
+                result = super().download_datasets(entries, output_dir, workers=workers)
+        finally:
+            self._fonte.fechar()
         stats = self.last_download_stats
         skipped = (
             {
@@ -182,7 +225,10 @@ class AnacFetcherApp(FetcherApp):
         self, entries: list[dict[str, Any]], output_dir: Path, workers: int = 4
     ) -> CheckPlan:
         """Verifica o frescor e avisa dos períodos pendentes que deram 404."""
-        plan = super().check_datasets(entries, output_dir, workers=workers)
+        try:
+            plan = super().check_datasets(entries, output_dir, workers=workers)
+        finally:
+            self._fonte.fechar()
         self._warn_stale(
             [
                 dict(item.entry or {})
@@ -241,7 +287,7 @@ def _build_fetcher() -> AnacFetcherApp:
                 dominio="transporte",
             ),
             groups_dict=_GROUPS_ANY,
-            aliases_dict=cast("dict[str, list[str]]", GROUP_ALIASES),
+            aliases_dict=_ALIASES_ANY,
             list_datasets=cast("Callable[[str], list[dict[str, Any]]]", list_datasets),
             path_builder=path_builder,
             default_output=Path("/data/anac"),

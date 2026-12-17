@@ -11,6 +11,7 @@ Aggregates all groups from all catalog modules:
 - catalog_empresas_aereas:         Empresas Aéreas Nacionais
 - catalog_movimentacao:            Dados de Movimentação Aeroportuária
 - catalog_recomendacoes:           Recomendações de Segurança Aeronáutica
+- catalog_tarifas:                 Tarifas aéreas de passageiros (portal DataSAS)
 
 Public API is stable across future waves (mais grupos podem ser adicionados
 sem quebrar esta interface).
@@ -39,6 +40,7 @@ from .catalog_recomendacoes import (
     GROUP_ALIASES_RECOMENDACOES,
     GROUPS_RECOMENDACOES,
 )
+from .catalog_tarifas import GROUP_ALIASES_TARIFAS, GROUPS_TARIFAS
 from .catalog_vra import GROUP_ALIASES_VRA, GROUPS_VRA
 
 __all__ = [
@@ -64,6 +66,7 @@ GROUPS: dict[str, GroupInfo] = {
     **GROUPS_EMPRESAS_AEREAS,
     **GROUPS_MOVIMENTACAO,
     **GROUPS_RECOMENDACOES,
+    **GROUPS_TARIFAS,
 }
 
 GROUP_ALIASES: dict[str, str] = {
@@ -77,6 +80,7 @@ GROUP_ALIASES: dict[str, str] = {
     **GROUP_ALIASES_EMPRESAS_AEREAS,
     **GROUP_ALIASES_MOVIMENTACAO,
     **GROUP_ALIASES_RECOMENDACOES,
+    **GROUP_ALIASES_TARIFAS,
 }
 
 ALL_GROUP_KEYS: list[str] = list(GROUPS)
@@ -85,6 +89,7 @@ ALL_GROUP_KEYS: list[str] = list(GROUPS)
 # the "shpc" macro-alias in anp-fetcher).
 _MACRO_GROUPS: dict[str, list[str]] = {
     "aerodromos": AERODROMO_GROUP_KEYS,
+    "tarifas": list(GROUPS_TARIFAS),
 }
 
 

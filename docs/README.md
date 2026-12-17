@@ -1,6 +1,6 @@
 # ANAC — dados abertos (`anac`)
 
-O `anac-fetcher` coleta os dados abertos da Agência Nacional de Aviação Civil (ANAC) publicados no servidor `sistemas.anac.gov.br/dadosabertos` e os converte para o lake em Parquet. A fonte reúne, num só servidor, conjuntos de áreas diferentes: voos e operações aéreas, aeronaves, segurança operacional, operador aéreo, operador aeroportuário e o cadastro de aeródromos. O conversor declara 23 datasets, um por grupo do catálogo.
+O `anac-fetcher` coleta os dados abertos da Agência Nacional de Aviação Civil (ANAC) publicados no servidor `sistemas.anac.gov.br/dadosabertos` e os converte para o lake em Parquet. A fonte reúne, num só servidor, conjuntos de áreas diferentes: voos e operações aéreas, aeronaves, segurança operacional, operador aéreo, operador aeroportuário e o cadastro de aeródromos. As tarifas aéreas de passageiros vêm de outro portal, o DataSAS (`sas.anac.gov.br`). O conversor declara 25 datasets, um por grupo do catálogo.
 
 | Dataset | O que é | Atualização na fonte | Página |
 |---|---|---|---|
@@ -8,6 +8,8 @@ O `anac-fetcher` coleta os dados abertos da Agência Nacional de Aviação Civil
 | `atrasos-cancelamentos` | Percentuais de atrasos e cancelamentos | mensal, com os dados do mês anterior | [atrasos-cancelamentos](datasets/atrasos-cancelamentos.md) |
 | `dados-estatisticos` | Dados Estatísticos do Transporte Aéreo | mensal; as empresas enviam os dados até o dia 10 do mês seguinte e a ANAC os revisa | [dados-estatisticos](datasets/dados-estatisticos.md) |
 | `movimentacao-aeroportuaria` | Dados de movimentação aeroportuária | mensal | [movimentacao-aeroportuaria](datasets/movimentacao-aeroportuaria.md) |
+| `tarifas-aereas-domesticas` | Tarifas aéreas de passageiros: domésticas | mensal; meses recentes reescritos | [tarifas-aereas-domesticas](datasets/tarifas-aereas-domesticas.md) |
+| `tarifas-aereas-internacionais` | Tarifas aéreas de passageiros: internacionais | histórico encerrado em 2025-12 | [tarifas-aereas-internacionais](datasets/tarifas-aereas-internacionais.md) |
 | `rab` | Registro Aeronáutico Brasileiro (RAB), histórico mensal | mensal | [rab](datasets/rab.md) |
 | `drones` | Drones cadastrados (SISANT), histórico mensal | diária (arquivo vigente); histórico mensal | [drones](datasets/drones.md) |
 | `ocorrencias` | Ocorrências aeronáuticas (CENIPA) | diária | [ocorrencias](datasets/ocorrencias.md) |
@@ -38,7 +40,7 @@ O `anac-fetcher` coleta os dados abertos da Agência Nacional de Aviação Civil
 
 ## Partições e granularidade
 
-- `ano` e `mes`: `vra`, `atrasos-cancelamentos`, `movimentacao-aeroportuaria`, `rab` e `drones` (histórico mensal).
+- `ano` e `mes`: `vra`, `atrasos-cancelamentos`, `movimentacao-aeroportuaria`, `tarifas-aereas-domesticas`, `tarifas-aereas-internacionais`, `rab` e `drones` (histórico mensal).
 - Sem partição: os demais, que são fotografias do cadastro vigente.
 - `rab` e `drones` também têm o cadastro vigente, sem período, que o conversor grava em `rab-atual` e `drones-atual`. Esses dois datasets não constam em `datasets()` e por isso não têm página nem esquema de referência aqui (as colunas de `drones-atual` são as de `drones`; as de `rab-atual` estão descritas na página de `rab`).
 

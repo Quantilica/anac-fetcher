@@ -45,6 +45,8 @@ _GROUP_DIRS: dict[str, str] = {
     "empresas-aereas": "empresas-aereas",
     "movimentacao-aeroportuaria": "movimentacao-aeroportuaria",
     "recomendacoes-seguranca": "recomendacoes-seguranca",
+    "tarifas-aereas-domesticas": "tarifas-aereas-domesticas",
+    "tarifas-aereas-internacionais": "tarifas-aereas-internacionais",
 }
 
 

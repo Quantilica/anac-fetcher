@@ -1,0 +1,60 @@
+{
+  "fonte": "anac",
+  "dataset": "tarifas-aereas-internacionais",
+  "gerado_em": "2026-12-17T01:29:15+00:00",
+  "particoes": [
+    "ano",
+    "mes"
+  ],
+  "colunas": [
+    {
+      "nome": "sg_empresa_icao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "sg_icao_origem",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "sg_icao_destino",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "sg_icao_retorno",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "cd_classe_ida",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "cd_classe_volta",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nr_tarifa",
+      "tipos": [
+        "decimal128(12, 2)"
+      ]
+    },
+    {
+      "nome": "nr_assentos",
+      "tipos": [
+        "int32"
+      ]
+    }
+  ],
+  "arquivos": 5
+}
