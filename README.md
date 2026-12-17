@@ -148,7 +148,8 @@ um tem de próprio:
   hoje muda durante o dia). A grade repete nomes (versões regeradas do mesmo dia): o
   fetcher escolhe a linha de tamanho não zero e data mais recente.
 - **Arquivo vazio na fonte** (só nos voos em frequências): o portal entrega, para
-  alguns dias, um ZIP sem nenhum membro. O fetcher confirma com uma segunda
+  alguns dias (por exemplo, todo o período de 2025-02-15 a 2025-06-12), um ZIP sem
+  nenhum membro. O fetcher confirma com uma segunda
   tentativa, registra uma marca no acervo (o arquivo de metadados, sem dado), avisa
   e não baixa o dia de novo antes de 30 dias (`--force` confere na hora); no
   `check`, o dia vem como indisponível (`source-empty`). Nos outros temas, um arquivo

@@ -7,12 +7,13 @@ período de operação, etapa, origem, destino e horários em UTC).
 
 **Só há arquivo de verdade a partir de 2024-01-01.** A grade lista 2018 em diante
 (3.187 nomes, com tamanhos de 10 a 30 MB), mas o portal entrega um ZIP sem nenhum
-membro para os dias de 2018 a 2023 (conferido em 2026-12-17: 19 dias espalhados por
+membro para os dias de 2018 a 2023 (conferido em 2026-12-17: 18 dias espalhados por
 esses anos, todos vazios, inclusive os dois lados da virada, 2023-12-31 vazio e
-2024-01-01 com 16 MB). Esses anos ficam fora do catálogo. Dentro do período, dias
-isolados também vêm vazios (de 2025-02-18 a 2025-03-07, por exemplo): o fetcher não
-repete a tentativa a cada execução, ver :mod:`anac_fetcher.tarifas` (marca de
-arquivo vazio na fonte).
+2024-01-01 com 16 MB). Esses anos ficam fora do catálogo. Dentro do período há uma
+janela de arquivos vazios, de 2025-02-15 a 2025-06-12 (18 dias espalhados por ela,
+todos vazios; 2025-02-14 e 2025-06-13 têm dado): o fetcher registra cada dia vazio
+uma vez e não repete a tentativa a cada execução, ver :mod:`anac_fetcher.tarifas`
+(marca de arquivo vazio na fonte).
 
 A grade repete nomes (versões regeradas do mesmo dia, com a mesma data e hora, ou
 com tamanhos diferentes); o download devolve o mesmo conteúdo para qualquer linha de

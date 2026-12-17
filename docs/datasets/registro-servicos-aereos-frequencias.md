@@ -63,8 +63,8 @@ O retrato diário do registro de serviços aéreos (SIROS) da ANAC: cada linha �
 ## Origem e coleta
 
 - O fetcher coleta um CSV por dia pelo portal DataSAS da ANAC (`sas.anac.gov.br`, tema 35, "Registro de Serviços Aéreos, Voos em frequências"), que não tem endereço por arquivo: é um formulário em que se escolhe o tema e o ano, lista-se a grade e baixa-se um ZIP. O fetcher extrai o CSV e o guarda com o dia no nome (`..._AAAA-MM-DD@...`).
-- **Só há arquivo de verdade a partir de 2024-01-01.** A grade lista de 2018 em diante (3.187 nomes, com tamanhos de 10 a 30 MB), mas o portal entrega um ZIP sem nenhum membro para os dias de 2018 a 2023: 19 dias conferidos em 2026-12-17, espalhados por esses seis anos e incluindo os dois lados da virada (2023-12-31 vazio, 2024-01-01 com 16 MB), vieram todos vazios. Esses anos ficam fora do catálogo. A grade de 2018 tem ainda 85 dias ausentes.
-- **Dias vazios dentro do período.** Alguns dias de 2024 em diante também vêm vazios (por exemplo, de 2025-02-18 a 2025-03-07, em que a grade repete o nome dezenas de vezes, várias com tamanho zero). O fetcher confirma o vazio com uma segunda tentativa, registra uma marca no acervo (o arquivo de metadados sem o dado), avisa, e não tenta de novo antes de 30 dias.
+- **Só há arquivo de verdade a partir de 2024-01-01.** A grade lista de 2018 em diante (3.187 nomes, com tamanhos de 10 a 30 MB), mas o portal entrega um ZIP sem nenhum membro para os dias de 2018 a 2023: 18 dias conferidos em 2026-12-17, espalhados por esses seis anos e incluindo os dois lados da virada (2023-12-31 vazio, 2024-01-01 com 16 MB), vieram todos vazios. Esses anos ficam fora do catálogo. A grade de 2018 tem ainda 85 dias ausentes.
+- **Dias vazios dentro do período.** De 2025-02-15 a 2025-06-12 (cerca de quatro meses) os arquivos também vêm vazios: 18 dias espalhados por essa janela, todos vazios, enquanto 2025-02-14 e 2025-06-13 têm dado; é nessa janela que a grade repete o mesmo nome dezenas de vezes, várias com tamanho zero. Fora dela, nenhum dia de 2024 em diante foi visto vazio. O fetcher confirma o vazio com uma segunda tentativa, registra uma marca no acervo (o arquivo de metadados sem o dado), avisa, e não tenta de novo antes de 30 dias.
 - **A grade repete nomes** (versões regeradas do mesmo dia, até 123 linhas para `REGISTROS_2025-03-01.CSV`); o download devolve o mesmo conteúdo para qualquer linha de mesmo nome (as duas linhas de 2025-02-14 deram arquivos idênticos). O fetcher escolhe uma linha só: a de tamanho não zero e de data mais recente.
 - O catálogo vai até **ontem**: o arquivo do dia corrente muda durante o dia. A grade traz a data do arquivo às 00:00:00, então o carimbo do nome é o próprio dia; os três últimos dias podem não estar na grade e são tratados como "ainda não publicado".
 - O aviso da primeira linha (`Importante: Horários em UTC`) é conferido: outro aviso (outro fuso) recusa o arquivo.
@@ -122,7 +122,7 @@ As descrições abaixo são do próprio nome das colunas e do conteúdo observad
 
 - **A linha é uma frequência registrada, não um voo realizado.** Para o que voou, use `vra` (voo regular ativo) ou os microdados; este conjunto diz o que estava registrado, com dias da semana e período de operação.
 - **Retratos diários empilhados.** Cada dia traz o registro desse dia: filtre `dt_arquivo` para um dia; somar vários dias conta de novo as frequências que aparecem em mais de um.
-- **Lacunas.** 2018 a 2023 não têm dado (o portal entrega arquivos vazios) e alguns dias de 2025 também; a coleta marca os vazios e não os repete.
+- **Lacunas.** 2018 a 2023 não têm dado (o portal entrega arquivos vazios), nem 2025-02-15 a 2025-06-12; a coleta marca os vazios e não os repete.
 - **Horários em UTC.** `hr_partida` e `hr_chegada` não são horário de Brasília.
 - **Valores da fonte, sem tratamento.** `ds_aeroporto_*` junta nome, município, UF e país num texto só.
 
