@@ -43,8 +43,11 @@ _CABECALHOS = {
 _CLASSES = ("cd_classe_ida", "cd_classe_volta")
 _OBRIGATORIAS_TEXTO = ("sg_empresa_icao", "sg_icao_origem", "sg_icao_destino")
 
-_TARIFA = r"^-?\d+(\.\d{1,2})?$"
-_INTEIRO = r"^-?\d+$"
+# Cabem em decimal(12,2) (até 10 dígitos inteiros) e em inteiro de 32 bits (até 9
+# dígitos); o que passa disso é erro do arquivo, não um estouro do leitor.
+_TARIFA = r"^-?\d{1,10}(\.\d{1,2})?$"
+_PERIODO = r"^\d{1,6}$"
+_ASSENTOS = r"^-?\d{1,9}$"
 
 
 def _erro(nome: str, mensagem: str) -> ContractError:
@@ -88,8 +91,9 @@ def ler_tarifas(
     for coluna, esperado in (("nr_ano_referencia", ano), ("nr_mes_referencia", mes)):
         valores = frame[coluna]
         if (
-            not valores.str.contains(_INTEIRO).all()
-            or (valores.cast(pl.Int32) != esperado).any()
+            valores.null_count()
+            or not valores.str.contains(_PERIODO).all()
+            or (valores.cast(pl.Int64) != esperado).any()
         ):
             raise _erro(
                 nome,
@@ -113,13 +117,17 @@ def ler_tarifas(
     if invalidas:
         raise _erro(
             nome,
-            f"nr_tarifa fora do formato (número com até 2 casas decimais) em "
-            f"{invalidas} linha(s)",
+            f"nr_tarifa vazia ou fora do formato (número com até 10 dígitos inteiros e "
+            f"2 casas decimais) em {invalidas} linha(s)",
         )
     assentos = frame["nr_assentos"]
-    invalidos = assentos.null_count() + int((~assentos.str.contains(_INTEIRO)).sum())
+    invalidos = assentos.null_count() + int((~assentos.str.contains(_ASSENTOS)).sum())
     if invalidos:
-        raise _erro(nome, f"nr_assentos não inteiro em {invalidos} linha(s)")
+        raise _erro(
+            nome,
+            f"nr_assentos vazio, não inteiro ou fora do intervalo (até 9 dígitos) em "
+            f"{invalidos} linha(s)",
+        )
 
     saida = frame.with_columns(
         tarifa.cast(pl.Decimal(12, 2)).alias("nr_tarifa"),

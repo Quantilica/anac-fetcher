@@ -193,9 +193,20 @@ def test_valor_exato_com_uma_e_duas_casas(tmp_path: Path) -> None:
             NOVO + "2026;5;AZU;SBGR;SBSP;10,00;1\r\n2026;5;AZU;SBGR;SBSP;1.5;1\r\n",
             "mistura vírgula e ponto",
         ),
-        (NOVO + "2026;5;AZU;SBGR;SBSP;10,123;1\r\n", "até 2 casas decimais"),
-        (NOVO + "2026;5;AZU;SBGR;SBSP;;1\r\n", "nr_tarifa fora do formato"),
-        (NOVO + "2026;5;AZU;SBGR;SBSP;10,00;1,5\r\n", "nr_assentos não inteiro"),
+        (NOVO + "2026;5;AZU;SBGR;SBSP;10,123;1\r\n", "nr_tarifa vazia ou fora"),
+        (NOVO + "2026;5;AZU;SBGR;SBSP;;1\r\n", "nr_tarifa vazia ou fora"),
+        (NOVO + "2026;5;AZU;SBGR;SBSP;10,00;1,5\r\n", "nr_assentos vazio, não"),
+        # ano e mes nulos (o leitor le NA e vazio como nulo) ou ilegiveis
+        (NOVO + "NA;NA;AZU;SBGR;SBSP;10,00;1\r\n", "nr_ano_referencia diferente"),
+        (NOVO + ";5;AZU;SBGR;SBSP;10,00;1\r\n", "nr_ano_referencia diferente"),
+        (NOVO + "2026;;AZU;SBGR;SBSP;10,00;1\r\n", "nr_mes_referencia diferente"),
+        (
+            NOVO + "2026;99999999999999999999;AZU;SBGR;SBSP;10,00;1\r\n",
+            "diferente de 5",
+        ),
+        # estouro numerico: erro do arquivo em portugues, nao do leitor
+        (NOVO + "2026;5;AZU;SBGR;SBSP;12345678901,5;1\r\n", "nr_tarifa vazia ou fora"),
+        (NOVO + "2026;5;AZU;SBGR;SBSP;10,00;99999999999\r\n", "fora do intervalo"),
         (NOVO + "2026;5;;SBGR;SBSP;10,00;1\r\n", "sg_empresa_icao vazio"),
     ],
 )
