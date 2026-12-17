@@ -118,3 +118,74 @@ def test_nome_diario_tem_o_mes_como_particao_e_o_dia_a_parte() -> None:
         Path("registro-servicos-aereos-frequencias_2024-06-15@20240615T120000.csv")
     )
     assert (com_hora["day"], com_hora["modification"]) == (15, 20240615)
+
+
+@pytest.mark.parametrize(
+    ("nome", "base_id", "year", "part", "partition", "slug", "mod", "ext"),
+    [
+        ("vra_2025-05@20250601.csv", "vra", 2025, 5, "2025-05", None, 20250601, "csv"),
+        ("vra_2025-05.csv", "vra", 2025, 5, "2025-05", None, None, "csv"),
+        (
+            "atrasos-cancelamentos_2022-08_anexo-ii@20260101.csv",
+            "atrasos-cancelamentos",
+            2022,
+            8,
+            "2022-08",
+            "anexo-ii",
+            20260101,
+            "csv",
+        ),
+        ("rab_2024@20240101.json", "rab", 2024, None, "2024", None, 20240101, "json"),
+        (
+            "ocorrencias-csv@20260829.csv",
+            "ocorrencias-csv",
+            None,
+            None,
+            None,
+            None,
+            20260829,
+            "csv",
+        ),
+        (
+            "tarifas-aereas-domesticas_2019-01@20190120T103005.csv",
+            "tarifas-aereas-domesticas",
+            2019,
+            1,
+            "2019-01",
+            None,
+            20190120,
+            "csv",
+        ),
+        (
+            "movimentacao-aeroportuaria_2022-08_movimentacoes@20260320.csv",
+            "movimentacao-aeroportuaria",
+            2022,
+            8,
+            "2022-08",
+            "movimentacoes",
+            20260320,
+            "csv",
+        ),
+    ],
+)
+def test_nomes_antigos_reais_com_valores_fixos(
+    nome: str,
+    base_id: str,
+    year: int | None,
+    part: int | None,
+    partition: str | None,
+    slug: str | None,
+    mod: int | None,
+    ext: str,
+) -> None:
+    meta = parse_filename(Path(nome))
+    assert (
+        meta["base_id"],
+        meta["year"],
+        meta["part"],
+        meta["partition"],
+        meta["slug"],
+        meta["modification"],
+        meta["ext"],
+        meta["day"],
+    ) == (base_id, year, part, partition, slug, mod, ext, None)

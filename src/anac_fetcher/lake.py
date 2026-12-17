@@ -863,8 +863,10 @@ class LakeConverter:
 
         Um arquivo bruto por dia, um Parquet por mês (``ano=/mes=``) com um membro
         por dia: o ``_origem`` e o rodapé dizem de que dia veio cada linha. A leitura
-        é arquivo a arquivo (a função de cada membro só roda para o dia que mudou),
-        então a memória é a de um dia, não a do mês nem a do ano.
+        é arquivo a arquivo (a função de cada membro só roda para o dia que mudou, e
+        o ano nunca é acumulado), mas a memória **cresce com o mês**: medido, 0,35 GB
+        para 1 dia e 1,3 GB para 30 dias de 65 mil linhas (229 MB e 477 MB com 10 mil
+        linhas por dia).
         """
         por_mes: dict[tuple[tuple[str, str], ...], list[Routed]] = defaultdict(list)
         for item in routed:

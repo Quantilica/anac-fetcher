@@ -67,7 +67,7 @@ O retrato diário do registro de serviços aéreos (SIROS) da ANAC: cada linha �
 - **Dias vazios dentro do período.** De 2025-02-15 a 2025-06-12 (cerca de quatro meses) os arquivos também vêm vazios: 18 dias espalhados por essa janela, todos vazios, enquanto 2025-02-14 e 2025-06-13 têm dado; é nessa janela que a grade repete o mesmo nome dezenas de vezes, várias com tamanho zero. Fora dela, nenhum dia de 2024 em diante foi visto vazio. O fetcher confirma o vazio com uma segunda tentativa, registra uma marca no acervo (o arquivo de metadados sem o dado), avisa, e não tenta de novo antes de 30 a 36 dias (dias com menos de 7 dias de idade não são marcados: podem ser atraso). Se um dia que já tinha dado passa a vir vazio, o fetcher avisa do retrocesso e mantém o dado.
 - **A grade repete nomes** (versões regeradas do mesmo dia, até 123 linhas para `REGISTROS_2025-03-01.CSV`); o download devolve o mesmo conteúdo para qualquer linha de mesmo nome (as duas linhas de 2025-02-14 deram arquivos idênticos). O fetcher escolhe uma linha só: a de tamanho não zero e de data mais recente.
 - O catálogo vai até **ontem**: o arquivo do dia corrente muda durante o dia. A grade traz a data do arquivo às 00:00:00, então o carimbo do nome é o próprio dia; os três últimos dias podem não estar na grade e são tratados como "ainda não publicado".
-- O aviso da primeira linha (`Importante: Horários em UTC`) é conferido: outro aviso (outro fuso) recusa o arquivo.
+- O aviso da primeira linha (`Importante: Horários em UTC`) é exigido em todos os dias do catálogo: a ausência ou outro aviso (outro fuso) recusa o arquivo.
 
 ## Conteúdo
 
@@ -116,7 +116,7 @@ As descrições abaixo são do próprio nome das colunas e do conteúdo observad
 
 - Dataset `anac/registro-servicos-aereos-frequencias`, particionado por `ano`, `mes`; um Parquet por mês, com um membro por dia (a coluna `_origem` e o rodapé dizem de que arquivo veio cada linha). A leitura é dia a dia, e só o dia novo ou alterado é relido ao reconverter; o pico de memória medido é de cerca de 1,3 GB num mês de 30 dias com 65 mil linhas por dia (0,35 GB para um dia).
 - Colunas tipadas: números inteiros de 32 bits, datas, `dt_registro` como data e hora, os horários como hora; textos como a fonte os publica (`nr_voo` fica texto: preserva os zeros à esquerda). `dt_arquivo` é uma coluna do conversor (o dia do arquivo, do nome). Um valor que não cabe no tipo recusa o mês, nomeando o dia.
-- O campo vazio é nulo. O BOM e a linha de aviso não entram no dado.
+- O campo vazio é nulo. O BOM e a linha de aviso não entram no dado. A chave `(cd_siros, nr_etapa)` é conferida na leitura: uma repetição dentro do dia recusa o arquivo, com a contagem e um exemplo.
 
 ## Cuidados de uso
 

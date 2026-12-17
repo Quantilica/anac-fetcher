@@ -199,6 +199,18 @@ def _conferir_periodo(frame: pl.DataFrame, nome: str, **esperado: int) -> None:
             )
 
 
+def _conferir_chave(frame: pl.DataFrame, chave: tuple[str, ...], nome: str) -> None:
+    """A chave natural não se repete no arquivo (erro com a contagem e um exemplo)."""
+    repetidas = frame.select(chave).is_duplicated()
+    quantas = int(repetidas.sum())
+    if quantas:
+        exemplo = frame.select(chave).filter(repetidas).row(0)
+        raise _erro(
+            nome,
+            f"a chave {chave} se repete em {quantas} linha(s), por exemplo {exemplo}",
+        )
+
+
 def ler_resumo_anual(path: Path, ano: int, spec: dict[str, Any]) -> pl.DataFrame:
     """Lê ``RESUMO_ANUAL_AAAA.CSV`` e devolve as colunas do lake, sem ``ano``.
 
@@ -297,22 +309,25 @@ def ler_voos_frequencias(
         ``dt_arquivo`` e as 28 colunas da fonte, tipadas.
 
     Raises:
-        ContractError: Aviso que não é o de horários em UTC, cabeçalho novo ou
-            valor fora do formato do tipo.
+        ContractError: Aviso de fuso ausente ou diferente do de horários em UTC,
+            cabeçalho novo, valor fora do formato do tipo ou chave
+            ``(cd_siros, nr_etapa)`` repetida no dia.
     """
     nome = path.name
     with open(path, "rb") as fh:
         primeira = fh.readline(4096).decode("utf-8-sig", errors="replace").strip()
-    pular = 0
-    if primeira.startswith("Importante:"):
-        if primeira != PREAMBULO_VOOS_FREQUENCIAS:
-            raise _erro(
-                nome,
-                f"aviso que a fonte nunca publicou: {primeira!r} (esperado "
-                f"{PREAMBULO_VOOS_FREQUENCIAS!r}); o fuso dos horários pode ter mudado",
-            )
-        pular = 1
+    if primeira != PREAMBULO_VOOS_FREQUENCIAS:
+        # Todos os dias do catálogo (2024 em diante) trazem o aviso de fuso. Sem ele,
+        # ou com outro texto, não se sabe em que fuso estão os horários.
+        raise _erro(
+            nome,
+            f"a primeira linha deveria ser o aviso {PREAMBULO_VOOS_FREQUENCIAS!r} "
+            f"(fuso dos horários) e é {primeira[:60]!r}; o formato ou o fuso pode "
+            "ter mudado",
+        )
+    pular = 1
     frame = read_csv(path, {**spec, "skip_rows": spec.get("skip_rows", 0) + pular})
     _conferir_cabecalho(frame, COLUNAS_VOOS_FREQUENCIAS, GRUPO_VOOS_FREQUENCIAS, nome)
     frame = _tipar(frame, COLUNAS_VOOS_FREQUENCIAS, nome)
+    _conferir_chave(frame, ("cd_siros", "nr_etapa"), nome)
     return frame.select(pl.lit(dia).alias("dt_arquivo"), pl.all())

@@ -201,7 +201,8 @@ tipados (inteiros, decimais, datas e horas), com validação estrita: um valor q
 cabe no tipo, um cabeçalho novo ou um ano e mês diferentes dos do nome do arquivo
 recusam o arquivo. Os voos em frequências são lidos dia a dia (um Parquet por mês,
 com um membro por dia; só o dia novo ou alterado é relido): o pico medido é de
-cerca de 1,3 GB num mês de 30 dias com 65 mil linhas por dia, e de 0,35 GB num dia.
+cerca de 1,3 GB num mês de 30 dias com 65 mil linhas por dia, e de 0,35 GB num dia
+(a memória cresce com o mês, não com o ano).
 
 ### Integração com `quantilica-cli`
 

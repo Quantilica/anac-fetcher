@@ -158,7 +158,11 @@ def expand_group(key: str) -> list[str]:
     return [canon] if canon is not None else []
 
 
-_PERIODO = re.compile(r"^(?P<ano>\d{4})(?:-(?P<mes>\d{2})(?:-(?P<dia>\d{2}))?)?$")
+# Só dígitos ASCII: ``\d`` aceitaria algarismos de outros alfabetos (``２０２４``), que
+# o ``int`` converte.
+_PERIODO = re.compile(
+    r"(?P<ano>[0-9]{4})(?:-(?P<mes>[0-9]{2})(?:-(?P<dia>[0-9]{2}))?)?", re.ASCII
+)
 
 
 def split_periodo(key: str) -> tuple[str, str | None]:
@@ -174,7 +178,7 @@ def split_periodo(key: str) -> tuple[str, str | None]:
     grupo, sep, periodo = key.partition("@")
     if not sep:
         return key, None
-    achado = _PERIODO.match(periodo)
+    achado = _PERIODO.fullmatch(periodo)
     valido = achado is not None
     if achado is not None and achado["mes"]:
         try:
@@ -190,7 +194,7 @@ def split_periodo(key: str) -> tuple[str, str | None]:
 
 
 def _no_periodo(entry: DatasetEntry, periodo: str) -> bool:
-    achado = _PERIODO.match(periodo)
+    achado = _PERIODO.fullmatch(periodo)
     assert achado is not None
     if entry["year"] != int(achado["ano"]):
         return False

@@ -293,7 +293,7 @@ def test_dia_ruim_e_erro_do_mes_com_o_arquivo_na_mensagem(tmp_path: Path) -> Non
     resultado = converter.convert(entrada, tmp_path / "lake", datasets=[VOOS])
     assert len(resultado.errors) == 1
     assert "2024-06-16" in resultado.errors[0]
-    assert "cabeçalho que a fonte nunca publicou" in resultado.errors[0]
+    assert "deveria ser o aviso" in resultado.errors[0]
     # o mês bom segue: 2026-06 foi convertido
     assert (tmp_path / "lake" / "anac" / VOOS / "ano=2026" / "mes=06").is_dir()
     assert not (tmp_path / "lake" / "anac" / VOOS / "ano=2024").exists()
@@ -461,19 +461,38 @@ def test_microdados_zip_sem_txt_ou_com_dois_e_erro_do_arquivo(tmp_path: Path) ->
             pass
 
 
-def test_voos_sintetico_com_e_sem_bom_e_aviso(tmp_path: Path) -> None:
-    for preambulo, bom in ((True, True), (True, False), (False, True), (False, False)):
-        frame = _voos(
-            tmp_path,
-            csv_voos_frequencias(dt.date(2024, 6, 15), 3, preambulo=preambulo, bom=bom),
-        )
+def test_voos_sintetico_com_e_sem_bom(tmp_path: Path) -> None:
+    for bom in (True, False):
+        frame = _voos(tmp_path, csv_voos_frequencias(dt.date(2024, 6, 15), 3, bom=bom))
         assert frame.height == 3
         assert frame["dt_arquivo"].unique().to_list() == [dt.date(2024, 6, 15)]
 
 
+def test_voos_sem_o_aviso_de_fuso_e_recusado(tmp_path: Path) -> None:
+    for bom in (True, False):
+        with pytest.raises(ContractError, match="deveria ser o aviso"):
+            _voos(
+                tmp_path,
+                csv_voos_frequencias(dt.date(2024, 6, 15), 3, preambulo=False, bom=bom),
+            )
+
+
+def test_voos_chave_repetida_no_dia_e_erro_com_contagem_e_exemplo(
+    tmp_path: Path,
+) -> None:
+    base = csv_voos_frequencias(dt.date(2024, 6, 15), 4)
+    linhas = base.split(b"\r\n")
+    linhas[4] = linhas[3]  # a 3ª linha de dados repete a 2ª
+    with pytest.raises(ContractError, match=r"chave .* se repete em 2 linha\(s\)"):
+        _voos(tmp_path, b"\r\n".join(linhas))
+    # a mesma frequência em etapas diferentes não é repetição
+    ok = csv_voos_frequencias(dt.date(2024, 6, 15), 3, nr_etapa="2")
+    assert _voos(tmp_path, ok).height == 3
+
+
 def test_voos_aviso_de_fuso_diferente_e_recusado(tmp_path: Path) -> None:
     ruim = csv_voos_frequencias(dt.date(2024, 6, 15)).replace(b"em UTC", b"em BRT")
-    with pytest.raises(ContractError, match="aviso que a fonte nunca publicou"):
+    with pytest.raises(ContractError, match="deveria ser o aviso"):
         _voos(tmp_path, ruim)
 
 

@@ -157,6 +157,12 @@ def test_carga_em_fatias_por_ano_e_mes_no_proprio_grupo() -> None:
         catalog.list_datasets(f"{VOOS}@2024-13")
     with pytest.raises(ValueError, match="Período inválido"):
         catalog.list_datasets(f"{VOOS}@hoje")
+    # algarismos de outros alfabetos não são período (``int`` os converteria)
+    for ruim in ("２０２４", "２０２４-０６", "2024-０６-15", "2024\n"):
+        with pytest.raises(ValueError, match="Período inválido"):
+            catalog.split_periodo(f"{VOOS}@{ruim}")
+        with pytest.raises(ValueError, match="Período inválido"):
+            catalog.list_datasets(f"{VOOS}@{ruim}")
     with pytest.raises(ValueError, match="Unknown group"):
         catalog.list_datasets("nao-existe@2024")
 
@@ -394,17 +400,22 @@ def test_aviso_de_fuso_diferente_nos_voos_e_recusado(
     )
     portal.temas[35].arquivos[2024][0].conteudo = ruim
     _, _, erros = app.download_datasets([_voos(portal, 15)], tmp_path, workers=1)
-    assert len(erros) == 1 and "nunca publicou" in erros[0][1]
+    assert len(erros) == 1 and "deveria começar pelo aviso" in erros[0][1]
 
 
-def test_voos_sem_o_aviso_de_fuso_e_sem_bom_tambem_entram(
+def test_voos_sem_bom_entra_mas_sem_o_aviso_de_fuso_e_recusado(
     app, portal: PortalFalso, tmp_path: Path
 ) -> None:
-    portal.temas[35].arquivos[2024][0].conteudo = csv_voos_frequencias(
-        DIA, preambulo=False, bom=False
-    )
+    arquivo = portal.temas[35].arquivos[2024][0]
+    arquivo.conteudo = csv_voos_frequencias(DIA, bom=False)
     baixados, _, erros = app.download_datasets([_voos(portal, 15)], tmp_path, workers=1)
     assert (baixados, erros) == (1, [])
+    outro = tmp_path / "outro"
+    arquivo.conteudo = csv_voos_frequencias(DIA, preambulo=False)
+    baixados, _, erros = app.download_datasets([_voos(portal, 15)], outro, workers=1)
+    assert baixados == 0 and len(erros) == 1
+    assert "deveria começar pelo aviso" in erros[0][1]
+    assert not list(outro.rglob("*.csv"))
 
 
 def test_nomes_repetidos_na_grade_uma_linha_so_a_nao_vazia_e_mais_nova(

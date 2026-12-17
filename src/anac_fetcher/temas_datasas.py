@@ -202,14 +202,15 @@ def _validar_voos_frequencias(dados: bytes, nome: str) -> None:
         raise RespostaInesperadaError(
             f"o CSV {nome!r} não está em UTF-8 (a fonte publica UTF-8 com BOM)"
         ) from exc
-    if textos and textos[0].startswith("Importante:"):
-        if textos[0] != PREAMBULO_VOOS_FREQUENCIAS:
-            raise RespostaInesperadaError(
-                f"o CSV {nome!r} tem um aviso que a fonte nunca publicou: "
-                f"{textos[0]!r} (esperado {PREAMBULO_VOOS_FREQUENCIAS!r}); o fuso "
-                "dos horários pode ter mudado"
-            )
-        textos = textos[1:]
+    # Todos os dias do catálogo (2024 em diante) trazem o aviso de fuso na primeira
+    # linha; sem ele, ou com outro texto, não se sabe o fuso dos horários.
+    if not textos or textos[0] != PREAMBULO_VOOS_FREQUENCIAS:
+        raise RespostaInesperadaError(
+            f"o CSV {nome!r} deveria começar pelo aviso {PREAMBULO_VOOS_FREQUENCIAS!r} "
+            f"(fuso dos horários) e começa por {(textos[0] if textos else '')[:60]!r}; "
+            "o formato ou o fuso pode ter mudado"
+        )
+    textos = textos[1:]
     colunas = [c.strip() for c in (textos[0] if textos else "").split(";")]
     if tuple(colunas) != CABECALHO_VOOS_FREQUENCIAS:
         raise RespostaInesperadaError(
