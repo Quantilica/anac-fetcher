@@ -497,6 +497,31 @@ def test_cabecalho_desconhecido_e_erro_e_nada_e_gravado(
     assert not (tmp_path / GRUPO).exists() or not list((tmp_path / GRUPO).iterdir())
 
 
+@pytest.mark.parametrize(
+    "conteudo",
+    [
+        # rótulos descritivos em latin-1
+        "Ano de Referência;Mês de Referência;ICAO Empresa Aérea;"
+        "ICAO Aeródromo Origem;ICAO Aeródromo Destino;Tarifa-N;"
+        "Assentos Comercializados\r\n2019;3;AZU;SBAC;SBAR;239,9;2\r\n",
+        # entre aspas e com a coluna de índice sem nome
+        '"";"Ano de Referência";"Mês de Referência";"ICAO Empresa Aérea";'
+        '"ICAO Aeródromo Origem";"ICAO Aeródromo Destino";"Tarifa-N";'
+        '"Assentos Comercializados"\r\n"1";2019;3;"AZU";"SBAC";"SBAR";"239,";2\r\n',
+    ],
+)
+def test_cabecalho_descritivo_e_baixado_como_veio(
+    app, portal: PortalFalso, tmp_path: Path, conteudo: str
+) -> None:
+    bruto = conteudo.encode("latin-1")
+    portal.temas[14].arquivos[2019][2].conteudo = bruto
+    baixados, _, erros = app.download_datasets(
+        [_entrada(portal, 2019, 3)], tmp_path, workers=1
+    )
+    assert (baixados, erros) == (1, [])
+    assert _caminho(tmp_path, 2019, 3, "20190320").read_bytes() == bruto
+
+
 def test_dois_workers_baixam_em_paralelo(
     app, portal: PortalFalso, tmp_path: Path
 ) -> None:

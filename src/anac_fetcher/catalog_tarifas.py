@@ -36,11 +36,14 @@ __all__ = [
     "GROUP_ALIASES_TARIFAS",
     "GRUPO_DOMESTICAS",
     "GRUPO_INTERNACIONAIS",
+    "INDICES_SEM_ROTULO",
     "INTERNACIONAIS_SEM_ARQUIVO",
     "TEMA_DOMESTICAS",
     "TEMA_INTERNACIONAIS",
     "TEMAS_POR_GRUPO",
+    "TRADUCAO_CABECALHOS",
     "cabecalho_conhecido",
+    "normalizar_cabecalho",
 ]
 
 _SOURCE = "anac-datasas"
@@ -94,7 +97,24 @@ CABECALHOS_DOMESTICAS: tuple[tuple[str, ...], ...] = (
         "nr_tarifa",
         "nr_assentos",
     ),
+    # Rótulos descritivos (de 2017-11 a 2022-10, com lacunas): ``Tarifa-N`` é só o
+    # nome da coluna, o valor é a tarifa em reais como nas outras variantes.
+    (
+        "Ano de Referência",
+        "Mês de Referência",
+        "ICAO Empresa Aérea",
+        "ICAO Aeródromo Origem",
+        "ICAO Aeródromo Destino",
+        "Tarifa-N",
+        "Assentos Comercializados",
+    ),
 )
+
+
+#: Nome de uma primeira coluna sem rótulo (índice de linha ``"1"``, ``"2"``... que
+#: alguns meses trazem antes das colunas): vazio no CSV, ``coluna_1`` depois do leitor.
+INDICES_SEM_ROTULO = ("", "coluna_1")
+
 CABECALHOS_INTERNACIONAIS: tuple[tuple[str, ...], ...] = (
     (
         "ANO",
@@ -120,7 +140,35 @@ CABECALHOS_INTERNACIONAIS: tuple[tuple[str, ...], ...] = (
         "nr_tarifa",
         "nr_assentos",
     ),
+    # Rótulos descritivos (de 2023-05 a 2023-07), sem as colunas de classe;
+    # ``Tarifa-Nominal`` é só o nome da coluna.
+    (
+        "Ano de Referência",
+        "Mês de Referência",
+        "ICAO Empresa Aérea",
+        "ICAO Aeródromo Origem",
+        "ICAO Aeródromo Destino",
+        "ICAO Aeródromo Retorno",
+        "Tarifa-Nominal",
+        "Assentos",
+    ),
 )
+
+#: Cabeçalho descritivo -> nomes de coluna do cabeçalho mais novo, na mesma ordem: os
+#: nomes que o resto do conversor e o contrato de colunas conhecem.
+TRADUCAO_CABECALHOS: dict[tuple[str, ...], tuple[str, ...]] = {
+    CABECALHOS_DOMESTICAS[2]: CABECALHOS_DOMESTICAS[1],
+    CABECALHOS_INTERNACIONAIS[2]: (
+        "nr_ano_referencia",
+        "nr_mes_referencia",
+        "sg_empresa_icao",
+        "sg_icao_origem",
+        "sg_icao_destino",
+        "sg_icao_retorno",
+        "nr_tarifa",
+        "nr_assentos",
+    ),
+}
 
 
 def cabecalho_conhecido(grupo: str, colunas: list[str]) -> bool:
@@ -130,7 +178,15 @@ def cabecalho_conhecido(grupo: str, colunas: list[str]) -> bool:
         if grupo == GRUPO_DOMESTICAS
         else CABECALHOS_INTERNACIONAIS
     )
-    return tuple(colunas) in conhecidos
+    return normalizar_cabecalho(colunas) in conhecidos
+
+
+def normalizar_cabecalho(colunas: list[str]) -> tuple[str, ...]:
+    """Tira as aspas, o BOM e a coluna de índice sem rótulo do início do cabeçalho."""
+    limpas = [c.lstrip("\ufeff").strip().strip('"').strip() for c in colunas]
+    if len(limpas) > 1 and limpas[0] in INDICES_SEM_ROTULO:
+        limpas = limpas[1:]
+    return tuple(limpas)
 
 
 def _indice(ano: int, mes: int) -> int:
