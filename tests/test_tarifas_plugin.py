@@ -682,6 +682,9 @@ def _gravar_em_processo(destino: str, conteudo: bytes, fila, barreira) -> None:
         fila.put("existia")
 
 
+@pytest.mark.filterwarnings(
+    "ignore:This process .* is multi-threaded:DeprecationWarning"
+)
 def test_dois_processos_gravando_o_mesmo_nome_so_um_vence(tmp_path: Path) -> None:
     import multiprocessing
 
