@@ -28,7 +28,7 @@ def test_host_sem_probe_vira_mensagem_clara(monkeypatch) -> None:
         )
 
     monkeypatch.setattr(plugin.AnacFetcherApp, "__init__", host_antigo)
-    with pytest.raises(ImportError, match=r"quantilica-cli >= 0\.30\.2"):
+    with pytest.raises(ImportError, match=r"quantilica-cli >= 0\.33\.0"):
         plugin._build_fetcher()
 
 
@@ -42,4 +42,18 @@ def test_outro_typeerror_do_host_nao_e_traduzido(monkeypatch) -> None:
 
     monkeypatch.setattr(plugin.AnacFetcherApp, "__init__", quebra)
     with pytest.raises(TypeError, match="outra coisa"):
+        plugin._build_fetcher()
+
+
+def test_host_sem_o_gancho_download_skip_reason_vira_mensagem_clara(
+    monkeypatch,
+) -> None:
+    import pytest
+
+    from anac_fetcher import plugin
+
+    monkeypatch.delattr(plugin.FetcherApp, "download_skip_reason")
+    with pytest.raises(
+        ImportError, match=r"quantilica-cli >= 0\.33\.0.*download_skip_reason"
+    ):
         plugin._build_fetcher()

@@ -274,12 +274,20 @@ def _anac_client() -> HttpClient:
 
 
 def _build_fetcher() -> AnacFetcherApp:
-    """Monta o app; um host sem as opções ``probe_*`` vira uma mensagem clara.
+    """Monta o app; um host antigo demais vira uma mensagem clara.
 
-    O plugin pede ``quantilica-cli`` >= 0.30.2 (``probe_*`` do ``FetcherApp``). O
-    fetcher não declara o host como dependência (ele é quem carrega o plugin), então
-    um host antigo só aparece aqui, como ``TypeError`` de argumento desconhecido.
+    O plugin pede ``quantilica-cli`` >= 0.33.0: o gancho ``download_skip_reason``
+    (0.33.0) faz valer o descarte de cópia regerada e o ``plan-outdated`` das
+    tarifas, e a 0.33.0 já inclui o que o plugin usa e veio antes (``_plan_head_dates``
+    e ``LISTING_ERROR_REASON``, 0.31.0; ``probe_*``, 0.30.2). O fetcher não declara o
+    host como dependência (ele é quem carrega o plugin), então um host antigo só
+    aparece aqui.
     """
+    if not hasattr(FetcherApp, "download_skip_reason"):
+        raise ImportError(
+            "anac-fetcher requer quantilica-cli >= 0.33.0 (gancho "
+            "download_skip_reason do FetcherApp); atualize o host"
+        )
     try:
         return AnacFetcherApp(
             name="anac-fetcher",
@@ -311,7 +319,7 @@ def _build_fetcher() -> AnacFetcherApp:
     except TypeError as exc:
         if "probe_" in str(exc) and "unexpected keyword" in str(exc):
             raise ImportError(
-                "anac-fetcher requer quantilica-cli >= 0.30.2 (opções probe_* do "
+                "anac-fetcher requer quantilica-cli >= 0.33.0 (opções probe_* do "
                 f"FetcherApp); atualize o host ({exc})"
             ) from exc
         raise

@@ -44,7 +44,7 @@ class DatasetEntry(TypedDict):
     # o 404 dessa entrada como "ainda não publicado" (motivo
     # ``pending-publication``), sem erro nem efeito no código de saída;
     # qualquer outro erro segue sendo erro. A marca existe no ``quantilica-cli``
-    # desde a 0.30.0; o plugin pede a 0.30.2 (``probe_*`` do ``FetcherApp``).
+    # desde a 0.30.0; o plugin pede a 0.33.0 (gancho ``download_skip_reason``).
     pending_publication: NotRequired[bool]
 
 
