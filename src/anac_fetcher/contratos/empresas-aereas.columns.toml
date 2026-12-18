@@ -3,7 +3,7 @@
 
 [dataset]
 id = "empresas-aereas"
-contract_version = 3
+contract_version = 4
 colunas_extras = "erro"
 
 [[coluna]]
@@ -31,10 +31,11 @@ descricao = "Designador IATA da empresa aérea (`2S`); `.` e `..` são marcadore
 nome = "cnpj"
 nome_na_fonte = ["cnpj"]
 tipo = "string"
-limpeza = "digitos"
+limpeza = "alfanumerico"
 tamanho = 14
+minimo = 11
 chave_cruzamento = true
-descricao = "CNPJ da empresa, só dígitos, com 14 posições (a ANAC publica com a máscara `11.478.447/0001-97`, que o conversor remove). Um valor da fonte com mais de 14 dígitos (um erro de digitação na fonte) vira nulo e entra na contagem de falhas de conversão."
+descricao = "CNPJ da empresa, sem máscara, com 14 posições (a ANAC publica com a máscara `11.478.447/0001-97`, que o conversor remove; o CNPJ alfanumérico da Receita Federal mantém as letras, em maiúsculas). Um valor só de dígitos com 11 a 13 posições é completado com zeros à esquerda (zero inicial perdido); com menos de 11, ou com mais de 14 posições (um erro de digitação na fonte), vira nulo e entra na contagem de falhas de conversão."
 
 [[coluna]]
 nome = "razao_social"
@@ -84,7 +85,8 @@ nome_na_fonte = ["cep"]
 tipo = "string"
 limpeza = "digitos"
 tamanho = 8
-descricao = "CEP da sede, só dígitos, com 8 posições (a ANAC publica com a máscara `79.904-620`, que o conversor remove). Um valor da fonte com 7 dígitos é completado com zero à esquerda, o que só repõe o dado se o zero se perdeu na fonte."
+minimo = 7
+descricao = "CEP da sede, só dígitos, com 8 posições (a ANAC publica com a máscara `79.904-620`, que o conversor remove). Um valor da fonte com 7 dígitos é completado com zero à esquerda, o que só repõe o dado se o zero se perdeu na fonte; com menos de 7 dígitos vira nulo e entra na contagem de falhas de conversão."
 
 [[coluna]]
 nome = "telefone"

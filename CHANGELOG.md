@@ -7,6 +7,11 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Corrigido
+
+- **`rab`: o ponto de milhar do peso máximo de decolagem não vira mais decimal.** A coluna `NR_PMD` traz `2.850`, `6.050` e `19.449` (peso em quilogramas com ponto de milhar) em parte das linhas; com `separador_decimal = "ambos"` eles viravam 2,85, 6,05 e 19,449 kg, sem registro em `cast_nulls` (cerca de 65 dos 35 mil registros do cadastro vigente). O conversor tira os pontos de um valor em grupos de exatamente três dígitos depois do ponto (`^\d{1,3}(\.\d{3})+$`: `2.850` vira 2850, `1.234.567` vira 1234567) antes de aplicar o contrato; `1,5`, `816,40`, `1967.5` e `5670` seguem como vinham. O mesmo vale para `rab-atual`; em `drones` não muda (lá `0.249` é 0,249 kg). `contract_version` do `rab` sobe para 3.
+- **`empresas-aereas`: `cnpj` aceita letras e `cnpj`/`cep` não inventam código.** O `cnpj` usa `limpeza = "alfanumerico"` (o CNPJ alfanumérico da Receita Federal mantém as letras, em maiúsculas; antes as letras seriam descartadas), com `minimo = 11` (de 11 a 13 dígitos é zero à esquerda perdido; com menos vira nulo), e o `cep` usa `minimo = 7` (`28020` não vira `00028020`). Nos arquivos de 2026-09 a 2026-12 não há valor com menos que o mínimo: as únicas falhas continuam sendo 98 CNPJ de 15 dígitos. `contract_version` sobe para 4. Exige o `quantilica-analytics` com `limpeza = "alfanumerico"` e `minimo` (ainda não lançado; o piso de dependência sobe no release).
+
 ## [0.14.0] - 2026-12-18
 
 ### Adicionado

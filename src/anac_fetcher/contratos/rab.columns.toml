@@ -4,7 +4,7 @@
 
 [dataset]
 id = "rab"
-contract_version = 2
+contract_version = 3
 colunas_extras = "erro"
 
 [[coluna]]
@@ -141,7 +141,7 @@ tipo = "float64"
 sentinelas = ["null"]
 separador_decimal = "ambos"
 max_invalid_frac = 0.05
-descricao = "Peso máximo de decolagem da aeronave, em quilogramas. A fonte usa ponto ou vírgula como separador decimal. Cerca de 0,08% dos valores (2.751 em 3,6 milhões) vêm com a unidade (`200kg`, `318 KG`) ou, em alguns arquivos históricos, com o valor de outra coluna (`CESSNA AIRCRAFT`, `L2J`): não convertem, ficam sem valor e a contagem vai para `quantilica.cast_nulls` (tolerância de 5% por arquivo nesta coluna). O texto `null` da fonte vira valor ausente."
+descricao = "Peso máximo de decolagem da aeronave, em quilogramas. A fonte usa ponto ou vírgula como separador decimal e, em parte das linhas, o ponto como separador de milhar (`2.850` é 2850 kg): um valor em grupos de exatamente três dígitos depois do ponto (`19.449`, `1.234.567`) perde os pontos antes da conversão. Cerca de 0,08% dos valores (2.751 em 3,6 milhões) vêm com a unidade (`200kg`, `318 KG`) ou, em alguns arquivos históricos, com o valor de outra coluna (`CESSNA AIRCRAFT`, `L2J`): não convertem, ficam sem valor e a contagem vai para `quantilica.cast_nulls` (tolerância de 5% por arquivo nesta coluna). O texto `null` da fonte vira valor ausente."
 unidade = "kg"
 
 [[coluna]]

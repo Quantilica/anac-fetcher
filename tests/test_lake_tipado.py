@@ -33,7 +33,7 @@ from anac_fetcher.storage import _GROUP_DIRS  # noqa: E402
 DATASETS = converter.datasets()
 NOME = re.compile(r"^[a-z][a-z0-9_]*$")
 # Contratos que subiram de versão; os demais seguem em 2.
-VERSAO_DO_CONTRATO = {"empresas-aereas": 3}
+VERSAO_DO_CONTRATO = {"empresas-aereas": 4, "rab": 3, "rab-atual": 3}
 
 
 def _pasta_de_contratos() -> list[str]:
@@ -237,6 +237,65 @@ def test_falha_de_cast_abaixo_do_limite_vira_nulo_e_entra_no_rodape(
     assert frame["peso_maximo_decolagem_kg"].null_count() == 1
 
 
+def test_ponto_de_milhar_do_peso_do_rab_nao_vira_decimal(tmp_path: Path) -> None:
+    pasta = tmp_path / "raw" / _GROUP_DIRS["rab"]
+    pasta.mkdir(parents=True)
+    valores = [
+        "2.850", "6.050", "19.449", "1.234.567", "5670", "1,5", "816,40",
+        "1967.5", "0.25", "null", " 3.995 ", "1.043,",
+    ]  # fmt: skip
+    linhas = ["MARCA;NR_PMD"] + [f"PP{i:03d};{v}" for i, v in enumerate(valores)]
+    linhas += [f"PQ{i:03d};1000" for i in range(300)]  # a falha fica abaixo de 5%
+    (pasta / "rab_2026-05@20261201.csv").write_text("\n".join(linhas) + "\n")
+    resultado = converter.convert(tmp_path / "raw", tmp_path / "lake")
+    assert resultado.errors == []
+    (arquivo,) = (tmp_path / "lake" / SOURCE_ID / "rab").rglob("*.parquet")
+    frame = pl.read_parquet(arquivo, hive_partitioning=False)
+    peso = dict(
+        zip(frame["marca_aeronave"], frame["peso_maximo_decolagem_kg"], strict=True)
+    )
+    assert [peso[f"PP{i:03d}"] for i in range(len(valores))] == [
+        2850.0, 6050.0, 19449.0, 1234567.0, 5670.0, 1.5, 816.4,
+        1967.5, 0.25, None, 3995.0, None,
+    ]  # fmt: skip
+    meta = pq.read_schema(arquivo).metadata
+    assert json.loads(meta[b"quantilica.cast_nulls"]) == {"peso_maximo_decolagem_kg": 1}
+
+
+def test_drones_mantem_o_decimal_com_tres_casas(tmp_path: Path) -> None:
+    # nos drones a fonte mistura gramas e quilos: `0.249` é 0,249 kg, não 249
+    from anac_fetcher.preparo import corrigir_milhar_pmd
+
+    frame = pl.DataFrame({"PESO_MAXIMO_DECOLAGEM_KG": ["0.249", "2.850"]})
+    assert corrigir_milhar_pmd("drones", frame).equals(frame)
+    assert corrigir_milhar_pmd("drones-atual", frame).equals(frame)
+
+
+def test_corrigir_milhar_pmd_so_no_padrao_exato() -> None:
+    from anac_fetcher.preparo import corrigir_milhar_pmd
+
+    entrada = [
+        "2.850",
+        "19.449",
+        "1.234.567",
+        "1.2345",
+        ".850",
+        "2.85",
+        "1.043,",
+        "x.850",
+        "5670",
+    ]
+    frame = pl.DataFrame({"nr_pmd": entrada, "outra": entrada})
+    saida = corrigir_milhar_pmd("rab-atual", frame)
+    assert saida["nr_pmd"].to_list() == [
+        "2850", "19449", "1234567", "1.2345", ".850", "2.85", "1.043,", "x.850", "5670",
+    ]  # fmt: skip
+    assert saida["outra"].to_list() == entrada  # só a coluna do peso
+    # coluna ausente ou já tipada: nada a fazer
+    numerico = pl.DataFrame({"NR_PMD": [2.85]})
+    assert corrigir_milhar_pmd("rab", numerico).equals(numerico)
+
+
 def test_dms_e_coordenada_decimal_sao_colunas_distintas(tmp_path: Path) -> None:
     pasta = tmp_path / "raw" / _GROUP_DIRS["aero-lista-publicos"]
     pasta.mkdir(parents=True)
@@ -342,3 +401,35 @@ def test_muitos_cnpj_invalidos_derrubam_o_arquivo(tmp_path: Path) -> None:
 
     assert resultado.converted == 0
     assert "cnpj" in resultado.errors[0]
+
+
+def test_cnpj_alfanumerico_e_valores_curtos_de_empresas(tmp_path: Path) -> None:
+    registros = [
+        _empresa(1, "12.ABC.345/01DE-35", "79.904-620"),
+        _empresa(2, "12.abc.345/01de-35", "79.904-620"),
+        _empresa(3, "3.000.167/0001-01", "7845010"),  # 13 dígitos: zero à esquerda
+        _empresa(
+            4, "167.000.101", "28020"
+        ),  # 9 dígitos: não é CNPJ; CEP de 5: não é CEP
+    ]
+    registros += [
+        _empresa(10 + i, "11.478.447/0001-97", "79.904-620") for i in range(8)
+    ]
+    raw = _empresas_json(tmp_path, registros)
+
+    # 2 falhas em 12 linhas passam do limite do contrato: o arquivo é recusado
+    resultado = converter.convert(raw, tmp_path / "lake")
+    assert len(resultado.errors) == 1
+    assert "cnpj" in resultado.errors[0] and "167.000.101" in resultado.errors[0]
+    assert "cep" in resultado.errors[0] and "28020" in resultado.errors[0]
+
+    # sem as duas linhas curtas, o resto converte e o CNPJ com letras é mantido
+    raw2 = _empresas_json(tmp_path / "b", [*registros[:3], *registros[4:]])
+    resultado = converter.convert(raw2, tmp_path / "lake2")
+    assert resultado.errors == []
+    (arquivo,) = (tmp_path / "lake2" / SOURCE_ID / "empresas-aereas").rglob("*.parquet")
+    linhas = {r["id_empresa_aerea"]: r for r in pl.read_parquet(arquivo).to_dicts()}
+    assert linhas["1"]["cnpj"] == "12ABC34501DE35"
+    assert linhas["2"]["cnpj"] == "12ABC34501DE35"
+    assert linhas["3"]["cnpj"] == "03000167000101"
+    assert linhas["3"]["cep"] == "07845010"

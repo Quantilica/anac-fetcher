@@ -82,7 +82,7 @@ from anac_fetcher.leitura_datasas import (
     ler_voos_frequencias,
     txt_do_zip,
 )
-from anac_fetcher.preparo import renomear_cabecalhos
+from anac_fetcher.preparo import corrigir_milhar_pmd, renomear_cabecalhos
 from anac_fetcher.reader import (
     _descrever_erro,
     extracted_data,
@@ -657,6 +657,7 @@ def _read_table(
         if isinstance(data, dict):
             raise LakeError(f"{raw_file.name}: várias abas não cabem numa tabela só")
         norm = renomear_cabecalhos(group, normalize_dtypes(data, spec))
+        norm = corrigir_milhar_pmd(group, norm)
         return drop_partition_columns(norm, part_keys)
 
 
@@ -901,6 +902,7 @@ class LakeConverter:
                         for sheet, frame in frames:
                             norm = normalize_dtypes(frame, spec)
                             norm = renomear_cabecalhos(dataset_id, norm)
+                            norm = corrigir_milhar_pmd(dataset_id, norm)
                             norm = drop_partition_columns(norm, part_keys)
                             # Use sheet as file_key suffix if multi-sheet
                             file_key_override = None

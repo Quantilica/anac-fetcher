@@ -67,7 +67,7 @@ Cadastro de empresas aéreas nacionais aptas a operar no Brasil, com razão soci
 - 26.853 registros para 652 `id_empresa_aerea` (651 CNPJ) distintos: cada empresa aparece em muitos registros, com `data_hora_referencia` de publicação diferente; `id_empresa_aerea` não é chave. `descricao_situacao` vale `ATIVA` em todos os registros da amostra.
 - `descricao_titulo` é um texto que repete ICAO, CNPJ, razão social, atividades e UF; `codigo_icao_empresa` está vazio (nulo) na maior parte das empresas (20 valores distintos).
 - Quatro colunas são instantes em UTC (`timestamp_utc`): `data_hora_decisao_operacional`, `data_hora_validade_operacional`, `data_hora_referencia` e `data_hora_ultima_ingestao`. A fonte grava as duas primeiras como datas à meia-noite de Brasília, o que aparece como `03:00:00Z`; para obter a data civil, converta o instante para o fuso de Brasília (UTC-3). As 20 colunas restantes são texto.
-- `cnpj` e `cep` são gravados só com dígitos: a ANAC publica a máscara (`11.478.447/0001-97`, `79.904-620`), que o conversor remove (`11478447000197`, `79904620`). Um CEP de 7 dígitos na fonte é completado com zero à esquerda (a fonte tem poucos, e nem sempre o dígito que falta é o zero); um CNPJ com mais de 14 dígitos (erro de digitação na fonte, um registro) vira nulo e é contado em `quantilica.cast_nulls`. `telefone` e `email` trazem `N/I` quando não informados, e `codigo_iata_empresa` traz `.` e `..` como marcadores da fonte.
+- `cnpj` e `cep` são gravados sem máscara: a ANAC publica a máscara (`11.478.447/0001-97`, `79.904-620`), que o conversor remove (`11478447000197`, `79904620`). O CNPJ aceita letras (o CNPJ alfanumérico da Receita Federal) e as grava em maiúsculas; o CEP só dígitos. Um CEP de 7 dígitos na fonte é completado com zero à esquerda (a fonte tem poucos, e nem sempre o dígito que falta é o zero) e um CNPJ de 11 a 13 dígitos também; um CEP de menos de 7 dígitos, um CNPJ de menos de 11 ou de mais de 14 caracteres (erro de digitação na fonte, cerca de cem registros) vira nulo e é contado em `quantilica.cast_nulls`. `telefone` e `email` trazem `N/I` quando não informados, e `codigo_iata_empresa` traz `.` e `..` como marcadores da fonte.
 
 ## Variáveis
 
@@ -78,7 +78,7 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (14 d
 | `id_empresa_aerea` | `id_empresa_aerea` | texto | Identificador numérico da empresa aérea no cadastro da ANAC. | — | — |
 | `codigo_icao_empresa` | `icao` | texto | Designador ICAO de três letras da empresa aérea (`MWM`); sem valor na maior parte das empresas. | — | — |
 | `codigo_iata_empresa` | `iata` | texto | Designador IATA da empresa aérea (`2S`); `.` e `..` são marcadores da fonte e ficam como vieram. Sem valor quando vem vazio. | — | — |
-| `cnpj` | `cnpj` | texto | CNPJ da empresa, só dígitos, com 14 posições (a ANAC publica com a máscara `11.478.447/0001-97`, que o conversor remove). Um valor da fonte com mais de 14 dígitos (um erro de digitação na fonte) vira nulo e entra na contagem de falhas de conversão. | — | — |
+| `cnpj` | `cnpj` | texto | CNPJ da empresa, sem máscara, com 14 posições (a ANAC publica com a máscara `11.478.447/0001-97`, que o conversor remove; o CNPJ alfanumérico da Receita Federal mantém as letras, em maiúsculas). Um valor só de dígitos com 11 a 13 posições é completado com zeros à esquerda (zero inicial perdido); com menos de 11, ou com mais de 14 posições (um erro de digitação na fonte), vira nulo e entra na contagem de falhas de conversão. | — | — |
 | `razao_social` | `razao_social` | texto | Razão social da empresa. | — | — |
 | `descricao_atividades_aereas` | `atividades_aereas` | texto | Atividades aéreas que a empresa está autorizada a exercer, como a ANAC publica (`AEROAGRÍCOLA`, `TÁXI AÉREO`...). | — | — |
 | `descricao_situacao` | `situacao` | texto | Situação da empresa no cadastro; vale `ATIVA` em todos os registros. | — | — |
@@ -86,7 +86,7 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (14 d
 | `sigla_uf` | `uf` | texto | Sigla da UF da sede da empresa. | — | — |
 | `codigo_uf_iso` | `uf_iso` | texto | Código ISO 3166-2 da UF da sede da empresa (`BR-SP`). | — | — |
 | `endereco_sede` | `endereco_sede` | texto | Endereço da sede da empresa. | — | — |
-| `cep` | `cep` | texto | CEP da sede, só dígitos, com 8 posições (a ANAC publica com a máscara `79.904-620`, que o conversor remove). Um valor da fonte com 7 dígitos é completado com zero à esquerda, o que só repõe o dado se o zero se perdeu na fonte. | — | — |
+| `cep` | `cep` | texto | CEP da sede, só dígitos, com 8 posições (a ANAC publica com a máscara `79.904-620`, que o conversor remove). Um valor da fonte com 7 dígitos é completado com zero à esquerda, o que só repõe o dado se o zero se perdeu na fonte; com menos de 7 dígitos vira nulo e entra na contagem de falhas de conversão. | — | — |
 | `telefone` | `telefone` | texto | Telefone da empresa, como a ANAC publica; `N/I` e `.` quando não informado. | — | — |
 | `email` | `email` | texto | Endereço de e-mail da empresa; `N/I` quando não informado. Sem valor quando vem vazio. | — | — |
 | `descricao_decisao_operacional` | `decisao_operacional` | texto | Ato (portaria ou decisão) da ANAC que autorizou a operação da empresa (`PORTARIA Nº 13.068, DE 6 DE NOVEMBRO DE 2023`). Sem valor quando vem vazio. | — | — |
@@ -110,7 +110,7 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (14 d
 - **CSV da fonte inutilizável.** Use o JSON; o fetcher já o prefere.
 - **Amostra limitada.** O esquema aqui vem dos primeiros registros do JSON.
 - **Datas são instantes em UTC.** As datas de decisão e de validade operacional chegam como meia-noite de Brasília, ou seja, `03:00:00Z`. Para obter a data civil, converta o instante para o fuso de Brasília (UTC-3), como no exemplo abaixo; em um fuso a oeste de Brasília a data recuaria um dia.
-- **Valores como a fonte publica**, menos `cnpj` e `cep`, que ficam só com dígitos; `N/I`, `.` e `..` são marcadores da fonte e não viram nulos; o campo vazio vira nulo.
+- **Valores como a fonte publica**, menos `cnpj` e `cep`, que ficam sem máscara; `N/I`, `.` e `..` são marcadores da fonte e não viram nulos; o campo vazio vira nulo.
 - **Contatos.** `email` e `telefone` são contatos de empresas, não de pessoas físicas, mas confira antes de redistribuir.
 
 ## Exemplos
