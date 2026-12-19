@@ -71,21 +71,21 @@
       ]
     },
     {
-      "nome": "latitude_dms",
+      "nome": "latitude",
       "tipos": [
-        "string"
+        "double"
       ]
     },
     {
-      "nome": "longitude_dms",
+      "nome": "longitude",
       "tipos": [
-        "string"
+        "double"
       ]
     },
     {
-      "nome": "altitude",
+      "nome": "altitude_m",
       "tipos": [
-        "string"
+        "double"
       ]
     },
     {
@@ -113,15 +113,15 @@
       ]
     },
     {
-      "nome": "comprimento_pista_1",
+      "nome": "comprimento_pista_1_m",
       "tipos": [
-        "string"
+        "double"
       ]
     },
     {
-      "nome": "largura_pista_1",
+      "nome": "largura_pista_1_m",
       "tipos": [
-        "string"
+        "double"
       ]
     },
     {
@@ -173,15 +173,15 @@
       ]
     },
     {
-      "nome": "comprimento_pista_2",
+      "nome": "comprimento_pista_2_m",
       "tipos": [
-        "string"
+        "double"
       ]
     },
     {
-      "nome": "largura_pista_2",
+      "nome": "largura_pista_2_m",
       "tipos": [
-        "string"
+        "double"
       ]
     },
     {

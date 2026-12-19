@@ -916,7 +916,7 @@
     ],
     [
      "numero_motores",
-     "String"
+     "Int32"
     ],
     [
      "tipo_motor",

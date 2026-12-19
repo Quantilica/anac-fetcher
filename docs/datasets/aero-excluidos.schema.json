@@ -29,15 +29,15 @@
       ]
     },
     {
-      "nome": "latitude_dms",
+      "nome": "latitude",
       "tipos": [
-        "string"
+        "double"
       ]
     },
     {
-      "nome": "longitude_dms",
+      "nome": "longitude",
       "tipos": [
-        "string"
+        "double"
       ]
     },
     {

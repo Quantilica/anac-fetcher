@@ -60,7 +60,7 @@ Helipontos privados cadastrados, com localização, rampa, formato e dimensões 
 Cada linha é um heliponto privado do cadastro vigente. Na conversão de 2026-12-09 eram 1.629 linhas, com as 27 colunas do arquivo. Os grupos de colunas são:
 
 - identificação e localização: `codigo_icao`, `codigo_ciad`, `nome_aerodromo`, `nome_municipio`, `nome_uf` (nome por extenso) e `tipo_area_pouso`, todos texto;
-- coordenadas: `latitude` e `longitude` (float64, graus decimais) e `latitude_dms` e `longitude_dms` (texto, graus, minutos e segundos);
+- coordenadas: `latitude` e `longitude` (float64, graus decimais) e `latitude_dms` e `longitude_dms` (float64, graus decimais, convertidas das coordenadas em graus, minutos e segundos da fonte);
 - altitude e resistência: `altitude_m` (metros) e `resistencia_t` (toneladas), ambas float64;
 - operação e área de pouso: `regra_voo_diurna`, `regra_voo_noturna`, `rampa_aproximacao`, `formato_area_pouso`, `dimensoes` (texto, com sufixo ` m`) e `superficie`;
 - sinalização: `possui_luzes_aproximacao`, `possui_luzes_tlof`, `possui_indicador_visual_rampa`, `possui_luzes_fato`, `possui_luzes_obstaculo` e `possui_luzes_ponto_visada` (lógico);
@@ -80,14 +80,14 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (17 d
 | `tipo_area_pouso` | `Tipo` | texto | Tipo da área de pouso e decolagem: `No solo` ou `Elevado` (estrutura que permite passagem de pessoas por baixo). | — | — |
 | `latitude` | `LATGEOPOINT` | número | Latitude do ponto de referência do heliponto, em graus decimais. | graus | — |
 | `longitude` | `LONGEOPOINT` | número | Longitude do ponto de referência do heliponto, em graus decimais. | graus | — |
-| `latitude_dms` | `Latitude (graus, minutos e segundos)` | texto | Latitude do ponto de referência do heliponto. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
-| `longitude_dms` | `Longitude (graus, minutos e segundos)` | texto | Longitude do ponto de referência do heliponto. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
+| `latitude_dms` | `Latitude (graus, minutos e segundos)` | número | Latitude do ponto de referência do heliponto, em graus decimais (WGS84; sul negativo), convertida da coordenada em graus, minutos e segundos que a ANAC publica (`23°29'06,0"S`). É a mesma posição de `latitude` (que a fonte traz já em graus decimais), na representação em graus, minutos e segundos; pode divergir dela na casa dos centésimos de segundo. | graus | — |
+| `longitude_dms` | `Longitude (graus, minutos e segundos)` | número | Longitude do ponto de referência do heliponto, em graus decimais (WGS84; oeste negativo), convertida da coordenada em graus, minutos e segundos que a ANAC publica (`23°29'06,0"W`). É a mesma posição de `longitude` (que a fonte traz já em graus decimais), na representação em graus, minutos e segundos; pode divergir dela na casa dos centésimos de segundo. | graus | — |
 | `altitude_m` | `Altitude` | número | Altitude do ponto de referência mais elevado da área de pouso, em metros. | m | — |
 | `regra_voo_diurna` | `Operação Diurna` | texto | Regra de voo da operação diurna (`VFR`, `IFR / VFR`) ou `Sem Operação`. | — | — |
 | `regra_voo_noturna` | `Operação Noturna` | texto | Regra de voo da operação noturna (`VFR`, `IFR`) ou `Sem Operação`. | — | — |
 | `rampa_aproximacao` | `Rampa de Aproximação` | texto | Orientação da rampa de aproximação para pouso e decolagem: número de dois dígitos (décimo do azimute magnético); alguns registros trazem mais de uma rampa ou texto livre. | — | — |
 | `formato_area_pouso` | `Formato da Área de Pouso` | texto | Forma da área de aproximação final e decolagem (`Quadrado`, `Circular`, `Retangular`). | — | — |
-| `dimensoes` | `Dimensões` | texto | Dimensões da área de aproximação final e decolagem, em metros, com o sufixo ` m` (`21 m`, `19,5 m`). Fica como texto porque o motor ainda não lê número com sufixo de unidade. | — | — |
+| `dimensoes` | `Dimensões` | texto | Dimensões da área de aproximação final e decolagem, em metros, com o sufixo ` m` (`21 m`, `19,5 m`). Fica como texto porque alguns registros trazem duas medidas na mesma célula (`26 m x 19,5 m`), que não cabem num número só. | — | — |
 | `resistencia_t` | `Resistência do Pavimento` | número | Resistência do pavimento da área de pouso, pelo peso máximo permitido do helicóptero, em toneladas. | t | — |
 | `superficie` | `Superfície` | texto | Material da superfície do pavimento da área de pouso (`Concreto`, `Grama`, `Metálico`...). | — | — |
 | `numero_portaria_registro` | `Portaria de Registro` | texto | Número da última portaria de cadastro do heliponto dentro da validade. | — | — |
@@ -111,8 +111,8 @@ O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes 
 ## Cuidados de uso
 
 - **Tipos reais.** Coordenadas decimais, altitude e resistência são float64 e as luzes são `bool`; não é preciso converter texto.
-- **Coordenadas em dois formatos.** `latitude` e `longitude` são float64, em graus decimais, e servem para mapas e distâncias. `latitude_dms` e `longitude_dms` guardam a coordenada em graus, minutos e segundos como a ANAC publica (`23°29'06,0"S`), em texto, porque o motor ainda não lê coordenadas nesse formato.
-- **Medidas com sufixo de unidade.** `dimensoes` fica em texto, com o sufixo ` m` (`21 m`, `19,5 m`), porque o motor ainda não lê número com sufixo de unidade. `rampa_aproximacao` também é texto: alguns registros trazem mais de uma rampa ou texto livre.
+- **Coordenadas em dois formatos.** `latitude` e `longitude` são float64, em graus decimais como a fonte as traz (`LATGEOPOINT` e `LONGEOPOINT`). `latitude_dms` e `longitude_dms` são a mesma posição lida do texto em graus, minutos e segundos que a ANAC também publica (`23°29'06,0"S`) e gravada em graus decimais (WGS84; sul e oeste negativos); todas as linhas do arquivo vigente convertem. Os dois pares diferem por até cerca de um segundo de arco (0,0003 grau), porque a decimal da fonte vem com poucas casas. Para mapas e distâncias use `latitude` e `longitude`.
+- **Dimensões em texto.** `dimensoes` fica em texto, com o sufixo ` m` (`21 m`, `19,5 m`): alguns registros trazem duas medidas na mesma célula (`26 m x 19,5 m`), que não cabem num número só. `rampa_aproximacao` também é texto: alguns registros trazem mais de uma rampa ou texto livre.
 - **Cadastro vigente.** O arquivo é a fotografia atual do cadastro; o lake guarda só a conversão mais recente.
 - **Linha de data.** A primeira linha do CSV (`Criado em: AAAA-MM-DD`) é descartada na leitura; o cabeçalho real é a segunda.
 - **Versões anteriores.** Antes da versão 0.11.0 o conversor não reconhecia essa linha e gravava o arquivo com uma única coluna; a partir dela, a conversão traz as 27 colunas e regrava o arquivo antigo.

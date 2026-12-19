@@ -4,7 +4,7 @@
 
 [dataset]
 id = "aero-helipontos-publicos"
-contract_version = 2
+contract_version = 3
 colunas_extras = "erro"
 
 [[coluna]]
@@ -21,16 +21,20 @@ tipo = "string"
 descricao = "Nome do heliponto público."
 
 [[coluna]]
-nome = "latitude_dms"
+nome = "latitude"
 nome_na_fonte = ["LATITUDE"]
-tipo = "string"
-descricao = "Latitude do ponto de referência do heliponto. Coordenada em graus, minutos e segundos (`23°29'06,0\"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato."
+tipo = "float64"
+formato = "dms_lat"
+descricao = "Latitude do ponto de referência do heliponto, em graus decimais (WGS84; sul negativo), convertida da coordenada em graus, minutos e segundos que a ANAC publica (`23°29'06,0\"S`). A fonte não traz a coordenada decimal."
+unidade = "graus"
 
 [[coluna]]
-nome = "longitude_dms"
+nome = "longitude"
 nome_na_fonte = ["LONGITUDE"]
-tipo = "string"
-descricao = "Longitude do ponto de referência do heliponto. Coordenada em graus, minutos e segundos (`23°29'06,0\"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato."
+tipo = "float64"
+formato = "dms_lon"
+descricao = "Longitude do ponto de referência do heliponto, em graus decimais (WGS84; oeste negativo), convertida da coordenada em graus, minutos e segundos que a ANAC publica (`23°29'06,0\"W`). A fonte não traz a coordenada decimal."
+unidade = "graus"
 
 [[coluna]]
 nome = "altitude_m"
@@ -82,7 +86,7 @@ descricao = "Forma da área de aproximação final e decolagem (`Quadrado`, `Ret
 nome = "dimensoes"
 nome_na_fonte = ["FATO - DIMENSÕES"]
 tipo = "string"
-descricao = "Dimensões da área de aproximação final e decolagem, em metros, com o sufixo ` m` (`21 m`, `31.5 m x 580 m`). Fica como texto porque o motor ainda não lê número com sufixo de unidade."
+descricao = "Dimensões da área de aproximação final e decolagem, em metros, com o sufixo ` m` (`21 m`, `31.5 m x 580 m`). Fica como texto porque alguns registros trazem duas medidas na mesma célula, que não cabem num número só."
 
 [[coluna]]
 nome = "possui_luzes_aproximacao"

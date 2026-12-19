@@ -7,7 +7,7 @@
 
 [dataset]
 id = "aero-lista-privados"
-contract_version = 2
+contract_version = 3
 colunas_extras = "erro"
 
 [[coluna]]
@@ -45,14 +45,18 @@ descricao = "Sigla da unidade da federação do aeródromo."
 [[coluna]]
 nome = "longitude_dms"
 nome_na_fonte = ["Longitude (graus, minutos e segundos)"]
-tipo = "string"
-descricao = "Longitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0\"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato."
+tipo = "float64"
+formato = "dms_lon"
+descricao = "Longitude do ponto de referência do aeródromo, em graus decimais (WGS84; oeste negativo), convertida da coordenada em graus, minutos e segundos que a ANAC publica (`23°29'06,0\"W`). É a mesma posição de `longitude` (que a fonte traz já em graus decimais), na representação em graus, minutos e segundos; pode divergir dela na casa dos centésimos de segundo."
+unidade = "graus"
 
 [[coluna]]
 nome = "latitude_dms"
 nome_na_fonte = ["Latitude (graus, minutos e segundos)"]
-tipo = "string"
-descricao = "Latitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0\"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato."
+tipo = "float64"
+formato = "dms_lat"
+descricao = "Latitude do ponto de referência do aeródromo, em graus decimais (WGS84; sul negativo), convertida da coordenada em graus, minutos e segundos que a ANAC publica (`23°29'06,0\"S`). É a mesma posição de `latitude` (que a fonte traz já em graus decimais), na representação em graus, minutos e segundos; pode divergir dela na casa dos centésimos de segundo."
+unidade = "graus"
 
 [[coluna]]
 nome = "altitude_m"

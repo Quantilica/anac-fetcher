@@ -36,6 +36,9 @@ analysis = [
     "polars>=1.37.0",
     # O conversor usa o contrato de colunas tipado (DataContract.from_toml, conform_polars
     # e write_polars/write_group com contract=), publicado no quantilica-analytics 0.22.1.
+    # PENDENTE (release): os formatos dms_lat/dms_lon, ymd_zero com ponto final e
+    # remover_sufixo dos contratos ainda não estão numa versão publicada; subir este
+    # piso para a versão que os trouxer.
     "quantilica-analytics>=0.22.1",
     "fastexcel>=0.12.0",
 ]

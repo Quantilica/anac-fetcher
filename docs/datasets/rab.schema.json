@@ -298,7 +298,7 @@
     {
       "nome": "numero_motores",
       "tipos": [
-        "string"
+        "int32"
       ],
       "periodo_inicio": "2024-09",
       "periodo_fim": "2026-11"

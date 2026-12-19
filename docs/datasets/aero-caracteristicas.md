@@ -61,9 +61,9 @@ Características gerais de aeródromos públicos: identificação, localização
 Cada linha é um aeródromo do cadastro vigente da ANAC, com as duas pistas na mesma linha (sufixos `_1` e `_2`). A amostra de 2026-11-15 tinha 6.881 linhas. As 50 colunas se agrupam assim:
 
 - identificação: `codigo_aerodromo`, `codigo_ciad` e `codigo_icao`, todos texto (o identificador numérico fica como texto, por ser um código);
-- localização: `nome_municipio`, `sigla_uf`, `nome_pais`, `nome_municipio_servido` e `sigla_uf_servido`, mais `latitude_dms` e `longitude_dms` (texto, em graus, minutos e segundos) e `altitude` (texto, com sufixo ` m`);
+- localização: `nome_municipio`, `sigla_uf`, `nome_pais`, `nome_municipio_servido` e `sigla_uf_servido`, mais `latitude` e `longitude` (float64, graus decimais, convertidas das coordenadas em graus, minutos e segundos da fonte) e `altitude_m` (float64, metros);
 - operação: `regra_voo_diurna` e `regra_voo_noturna` (texto);
-- pistas 1 e 2: código, designação, comprimento e largura (texto, com sufixo ` m`), resistência, superfície, código da aeronave crítica e operação por cabeceira, mais as flags `possui_luzes_eixo_pista_N` e `possui_luzes_borda_pista_N` (lógico);
+- pistas 1 e 2: código, designação, `comprimento_pista_N_m` e `largura_pista_N_m` (float64, metros), resistência, superfície, código da aeronave crítica e operação por cabeceira, mais as flags `possui_luzes_eixo_pista_N` e `possui_luzes_borda_pista_N` (lógico);
 - classificação: `classe_rbac_153` (inteiro), `perfil_operacional_rbac_153` e `classe_rbac_107` (texto), `situacao`, `descricao_tipo_cadastro` e `amazonia_legal` (texto: `sim`, `não` ou `N/A`);
 - certificação e cadastro: `possui_certificacao_operacional` (lógico), `data_validade_cadastro` (data) e os endereços das portarias (`url_portaria_certificacao`, `url_portaria_cadastro`).
 
@@ -84,15 +84,15 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (10 d
 | `nome_pais` | `País` | texto | País do aeródromo. | — | — |
 | `nome_municipio_servido` | `Município Servido` | texto | Município atendido pelo aeródromo, quando difere do município onde ele fica. | — | — |
 | `sigla_uf_servido` | `UF Servido` | texto | Sigla da UF do município atendido pelo aeródromo. | — | — |
-| `latitude_dms` | `Latitude` | texto | Latitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
-| `longitude_dms` | `Longitude` | texto | Longitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
-| `altitude` | `Altitude` | texto | Altitude do ponto mais elevado da área de pouso, em metros, com o sufixo ` m` (`5 m`); `m` sozinho quando a ANAC não informa. Fica como texto porque o motor ainda não lê número com sufixo de unidade. | — | — |
+| `latitude` | `Latitude` | número | Latitude do ponto de referência do aeródromo, em graus decimais (WGS84; sul negativo), convertida da coordenada em graus, minutos e segundos que a ANAC publica (`23°29'06,0"S`). A fonte não traz a coordenada decimal. | graus | — |
+| `longitude` | `Longitude` | número | Longitude do ponto de referência do aeródromo, em graus decimais (WGS84; oeste negativo), convertida da coordenada em graus, minutos e segundos que a ANAC publica (`23°29'06,0"W`). A fonte não traz a coordenada decimal. | graus | — |
+| `altitude_m` | `Altitude` | número | Altitude do ponto mais elevado da área de pouso, em metros. A ANAC publica o número com o sufixo ` m` (`5 m`, `1030,8 m`), que o conversor remove; o texto `m` sozinho, quando a ANAC não informa a altitude, vira valor ausente. | m | — |
 | `regra_voo_diurna` | `Operação Diurna` | texto | Regra de voo da operação diurna (`VFR`, `VFR / IFR`). | — | — |
 | `regra_voo_noturna` | `Operação Noturna` | texto | Regra de voo da operação noturna (`VFR`, `IFR`, `VFR / IFR`) ou `Sem Operação`. | — | — |
 | `codigo_pista_1` | `Id da Pista 1` | texto | Identificador numérico da pista 1 no cadastro da ANAC. | — | — |
 | `designacao_pista_1` | `Designação (Pista 1)` | texto | Designação da pista 1 pelas cabeceiras (`10/28`). | — | — |
-| `comprimento_pista_1` | `Comprimento (Pista 1)` | texto | Comprimento da pista 1, em metros, com o sufixo ` m` (`1000 m`); `m` sozinho quando a pista não existe. Fica como texto porque o motor ainda não lê número com sufixo de unidade. | — | — |
-| `largura_pista_1` | `Largura (Pista 1)` | texto | Largura da pista 1, em metros, com o sufixo ` m` (`18 m`); `m` sozinho quando a pista não existe. Fica como texto pelo mesmo motivo do comprimento. | — | — |
+| `comprimento_pista_1_m` | `Comprimento (Pista 1)` | número | Comprimento da pista 1, em metros. A ANAC publica o número com o sufixo ` m` (`1000 m`), que o conversor remove; o texto `m` sozinho, quando a pista não existe, vira valor ausente. | m | — |
+| `largura_pista_1_m` | `Largura (Pista 1)` | número | Largura da pista 1, em metros. A ANAC publica o número com o sufixo ` m` (`18 m`, `18,5 m`), que o conversor remove; o texto `m` sozinho, quando a pista não existe, vira valor ausente. | m | — |
 | `resistencia_pista_1` | `Resistência (Pista 1)` | texto | Resistência do pavimento da pista 1: o PCN (`8/F/C/Y/U`) ou a carga máxima com a pressão dos pneus (`5700 Kg /   0,50 MPa`), como a ANAC publica. | — | — |
 | `superficie_pista_1` | `Superfície (Pista 1)` | texto | Tipo de superfície da pista 1 (`Asfalto`, `Terra`, `Grama`...). | — | — |
 | `codigo_aeronave_critica_pista_1` | `Aeronave Crítica (Pista 1)` | texto | Código de referência da aeronave crítica da pista 1: número e letra do código OACI (`4C`). | — | — |
@@ -101,8 +101,8 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (10 d
 | `possui_luzes_borda_pista_1` | `Luzes de Borda de Pista (Pista 1)` | lógico | Indica se a pista 1 tem luzes de borda. | — | — |
 | `codigo_pista_2` | `Id da Pista 2` | texto | Identificador numérico da pista 2 no cadastro da ANAC. | — | — |
 | `designacao_pista_2` | `Designação (Pista 2)` | texto | Designação da pista 2 pelas cabeceiras (`10/28`). | — | — |
-| `comprimento_pista_2` | `Comprimento (Pista 2)` | texto | Comprimento da pista 2, em metros, com o sufixo ` m` (`1000 m`); `m` sozinho quando a pista não existe. Fica como texto porque o motor ainda não lê número com sufixo de unidade. | — | — |
-| `largura_pista_2` | `Largura (Pista 2)` | texto | Largura da pista 2, em metros, com o sufixo ` m` (`18 m`); `m` sozinho quando a pista não existe. Fica como texto pelo mesmo motivo do comprimento. | — | — |
+| `comprimento_pista_2_m` | `Comprimento (Pista 2)` | número | Comprimento da pista 2, em metros. A ANAC publica o número com o sufixo ` m` (`1000 m`), que o conversor remove; o texto `m` sozinho, quando a pista não existe, vira valor ausente. | m | — |
+| `largura_pista_2_m` | `Largura (Pista 2)` | número | Largura da pista 2, em metros. A ANAC publica o número com o sufixo ` m` (`18 m`, `18,5 m`), que o conversor remove; o texto `m` sozinho, quando a pista não existe, vira valor ausente. | m | — |
 | `resistencia_pista_2` | `Resistência (Pista 2)` | texto | Resistência do pavimento da pista 2: o PCN (`8/F/C/Y/U`) ou a carga máxima com a pressão dos pneus (`5700 Kg /   0,50 MPa`), como a ANAC publica. | — | — |
 | `superficie_pista_2` | `Superfície (Pista 2)` | texto | Tipo de superfície da pista 2 (`Asfalto`, `Terra`, `Grama`...). | — | — |
 | `codigo_aeronave_critica_pista_2` | `Aeronave Crítica (Pista 2)` | texto | Código de referência da aeronave crítica da pista 2: número e letra do código OACI (`4C`). | — | — |
@@ -129,13 +129,13 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (10 d
 - O conversor lê o CSV publicado e aplica o contrato de colunas: renomeia os cabeçalhos da fonte, converte cada coluna para o tipo declarado e falha se aparecer uma coluna que o contrato não prevê.
 - Os tipos vêm do contrato: `data_validade_cadastro` vira `date` (lida como dia/mês/ano); os indicadores de luzes das pistas (`1`/`0`) e `possui_certificacao_operacional` (`sim`/`não`) viram `bool`; `classe_rbac_153` vira inteiro; códigos, identificadores e descrições ficam `string`.
 
-O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes das colunas mudaram em relação ao lake anterior (por exemplo, `Id do Aeródromo` virou `codigo_aerodromo`, `Latitude` virou `latitude_dms`, `Comprimento (Pista 1)` virou `comprimento_pista_1`, `Luzes de Eixo de Pista (Pista 1)` virou `possui_luzes_eixo_pista_1` e `Certificação Operacional` virou `possui_certificacao_operacional`). O mapa completo de renomeações está no CHANGELOG do fetcher. Quem lê o lake antigo precisa reconstruir a fonte do zero: reconverter por cima dos arquivos antigos não basta.
+O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes das colunas mudaram em relação ao lake anterior (por exemplo, `Id do Aeródromo` virou `codigo_aerodromo`, `Latitude` virou `latitude`, `Altitude` virou `altitude_m`, `Comprimento (Pista 1)` virou `comprimento_pista_1_m`, `Luzes de Eixo de Pista (Pista 1)` virou `possui_luzes_eixo_pista_1` e `Certificação Operacional` virou `possui_certificacao_operacional`). O mapa completo de renomeações está no CHANGELOG do fetcher. Quem lê o lake antigo precisa reconstruir a fonte do zero: reconverter por cima dos arquivos antigos não basta.
 
 ## Cuidados de uso
 
 - **Tipos reais.** Datas, indicadores de luzes, certificação e a classe RBAC 153 chegam tipados; não é preciso converter nem comparar com `'1'` ou `'sim'`. Os códigos (`codigo_aerodromo`, `codigo_pista_1`) continuam texto.
-- **Coordenadas em graus, minutos e segundos.** `latitude_dms` e `longitude_dms` guardam a coordenada como a ANAC publica (`23°29'06,0"S`), em texto, porque o motor ainda não lê coordenadas nesse formato. Este dataset não traz coordenadas em graus decimais; `aero-lista-publicos` e `aero-lista-privados` trazem as duas formas.
-- **Medidas com sufixo de unidade.** `altitude`, `comprimento_pista_N` e `largura_pista_N` ficam em texto, com o sufixo ` m` (`5 m`), e valem `m` sozinho quando a ANAC não informa o valor ou a pista não existe. O motor ainda não lê número com sufixo de unidade; para usar como número, retire o sufixo (veja o exemplo).
+- **Coordenadas em graus decimais.** A ANAC publica a coordenada em graus, minutos e segundos (`23°29'06,0"S`); o conversor a lê e grava `latitude` e `longitude` em graus decimais (WGS84; sul e oeste negativos), os nomes do glossário. As linhas sem coordenada na fonte (205 no arquivo vigente) ficam nulas; todas as demais convertem. Duas linhas (`GO0223` e `MG0369`) trazem `00°00'00,0"S` e `000°00'00,0"W` na fonte, que viram `0,0` e `0,0` como a fonte as escreveu (um marcador de posição desconhecida, que o conversor não troca por nulo). Este dataset não traz coordenadas em graus decimais; `aero-lista-publicos`, `aero-lista-privados` e `aero-heliponto-privado` trazem as duas formas (nelas a leitura do texto em graus, minutos e segundos fica em `latitude_dms` e `longitude_dms`).
+- **Medidas em metros.** `altitude_m`, `comprimento_pista_N_m` e `largura_pista_N_m` são `float64`. A ANAC publica o número com o sufixo ` m` (`5 m`, `1030,8 m`), que o conversor remove; o texto `m` sozinho, quando a ANAC não informa o valor ou a pista não existe, vira valor ausente (nulo).
 - **Validade sem vencimento.** `data_validade_cadastro` vale `9999-12-31` nos cadastros que não vencem.
 - **Cadastro vigente.** O arquivo é a fotografia atual do cadastro; o lake guarda só a conversão mais recente.
 - **Documentação desatualizada.** A página de metadados da ANAC descreve 38 campos de uma versão anterior (por exemplo `CÓDIGO POSTAL`, `FAROL DE AERÓDROMO`), e a maior parte das 50 colunas do arquivo atual não consta nela.
@@ -156,14 +156,14 @@ duckdb.sql("""
 """).show()
 ```
 
-Comprimento da pista 1 como número, retirando o sufixo ` m`, nos aeródromos com luzes de eixo:
+Comprimento da pista 1, em metros, nos aeródromos com luzes de eixo:
 
 ```python
 import duckdb
 
 duckdb.sql("""
     SELECT codigo_ciad,
-           TRY_CAST(replace(comprimento_pista_1, ' m', '') AS DOUBLE) AS comprimento_pista_1_m
+           comprimento_pista_1_m
     FROM read_parquet('lake/anac/aero-caracteristicas/*.parquet')
     WHERE possui_luzes_eixo_pista_1
     ORDER BY comprimento_pista_1_m DESC NULLS LAST LIMIT 10

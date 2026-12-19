@@ -57,7 +57,7 @@ Lista de aeródromos públicos registrados na ANAC, com código OACI, CIAD, loca
 
 ## Conteúdo
 
-Cada linha é um aeródromo público. A amostra de 2026-11-15 tinha 496 linhas. As 18 colunas são: `codigo_icao`, `codigo_ciad`, `nome_aerodromo`, `nome_municipio`, `nome_uf`, `nome_municipio_servido`, `nome_uf_servido`, `regra_voo_diurna`, `regra_voo_noturna`, `situacao`, `numero_portaria_registro` e `url_portaria` (texto); `latitude`, `longitude` e `altitude_m` (float64); `latitude_dms` e `longitude_dms` (texto, graus, minutos e segundos); e `data_validade_registro` (data).
+Cada linha é um aeródromo público. A amostra de 2026-11-15 tinha 496 linhas. As 18 colunas são: `codigo_icao`, `codigo_ciad`, `nome_aerodromo`, `nome_municipio`, `nome_uf`, `nome_municipio_servido`, `nome_uf_servido`, `regra_voo_diurna`, `regra_voo_noturna`, `situacao`, `numero_portaria_registro` e `url_portaria` (texto); `latitude`, `longitude` e `altitude_m` (float64); `latitude_dms` e `longitude_dms` (float64, graus decimais, convertidas das coordenadas em graus, minutos e segundos da fonte); e `data_validade_registro` (data).
 
 ## Variáveis
 
@@ -74,8 +74,8 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (16 d
 | `nome_uf_servido` | `UF Servido` | texto | Nome (por extenso) da unidade da federação do município atendido. | — | — |
 | `latitude` | `LATGEOPOINT` | número | Latitude do ponto de referência do aeródromo, em graus decimais. | graus | — |
 | `longitude` | `LONGEOPOINT` | número | Longitude do ponto de referência do aeródromo, em graus decimais. | graus | — |
-| `latitude_dms` | `Latitude (graus, minutos e segundos)` | texto | Latitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
-| `longitude_dms` | `Longitude (graus, minutos e segundos)` | texto | Longitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
+| `latitude_dms` | `Latitude (graus, minutos e segundos)` | número | Latitude do ponto de referência do aeródromo, em graus decimais (WGS84; sul negativo), convertida da coordenada em graus, minutos e segundos que a ANAC publica (`23°29'06,0"S`). É a mesma posição de `latitude` (que a fonte traz já em graus decimais), na representação em graus, minutos e segundos; pode divergir dela na casa dos centésimos de segundo. | graus | — |
+| `longitude_dms` | `Longitude (graus, minutos e segundos)` | número | Longitude do ponto de referência do aeródromo, em graus decimais (WGS84; oeste negativo), convertida da coordenada em graus, minutos e segundos que a ANAC publica (`23°29'06,0"W`). É a mesma posição de `longitude` (que a fonte traz já em graus decimais), na representação em graus, minutos e segundos; pode divergir dela na casa dos centésimos de segundo. | graus | — |
 | `altitude_m` | `Altitude` | número | Altitude do ponto de referência mais elevado da área de pouso, em metros. | m | — |
 | `regra_voo_diurna` | `Operação Diurna` | texto | Regra de voo da operação diurna (`VFR`, `VFR / IFR Não Precisão`, `VFR / IFR - CAT I`...). | — | — |
 | `regra_voo_noturna` | `Operação Noturna` | texto | Regra de voo da operação noturna, ou `Sem Operação`. | — | — |
@@ -94,7 +94,7 @@ O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes 
 ## Cuidados de uso
 
 - **Tipos reais.** Coordenadas decimais e altitude são float64 e a validade é `date`; é possível filtrar e ordenar sem converter.
-- **Coordenadas em dois formatos.** `latitude` e `longitude` são float64, em graus decimais, e servem para mapas e distâncias. `latitude_dms` e `longitude_dms` guardam a coordenada em graus, minutos e segundos como a ANAC publica (`23°29'06,0"S`), em texto, porque o motor ainda não lê coordenadas nesse formato.
+- **Coordenadas em dois formatos.** `latitude` e `longitude` são float64, em graus decimais como a fonte as traz (`LATGEOPOINT` e `LONGEOPOINT`). `latitude_dms` e `longitude_dms` são a mesma posição lida do texto em graus, minutos e segundos que a ANAC também publica (`23°29'06,0"S`) e gravada em graus decimais (WGS84; sul e oeste negativos); as 496 linhas do arquivo vigente convertem e batem com a decimal da fonte a menos de 0,000001 grau. Para mapas e distâncias use `latitude` e `longitude`.
 - **Validade ausente.** `data_validade_registro` fica nula em parte dos registros; um filtro como `< current_date` ignora os nulos.
 - **UF por extenso.** `nome_uf` e `nome_uf_servido` trazem o nome da unidade da federação por extenso, e não a sigla.
 - **Cadastro vigente.** O arquivo é a fotografia atual do cadastro; o lake guarda só a conversão mais recente.

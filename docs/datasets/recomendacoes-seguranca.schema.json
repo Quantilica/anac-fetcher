@@ -29,9 +29,9 @@
       ]
     },
     {
-      "nome": "texto_data_ocorrencia",
+      "nome": "data_ocorrencia",
       "tipos": [
-        "string"
+        "date32[day]"
       ]
     },
     {
@@ -53,9 +53,9 @@
       ]
     },
     {
-      "nome": "texto_data_recebimento_recomendacao",
+      "nome": "data_recebimento_recomendacao",
       "tipos": [
-        "string"
+        "date32[day]"
       ]
     },
     {
@@ -71,9 +71,9 @@
       ]
     },
     {
-      "nome": "texto_data_prazo_resposta",
+      "nome": "data_prazo_resposta",
       "tipos": [
-        "string"
+        "date32[day]"
       ]
     },
     {
@@ -83,9 +83,9 @@
       ]
     },
     {
-      "nome": "texto_data_resposta",
+      "nome": "data_resposta",
       "tipos": [
-        "string"
+        "date32[day]"
       ]
     }
   ],

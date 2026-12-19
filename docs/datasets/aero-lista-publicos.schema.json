@@ -61,13 +61,13 @@
     {
       "nome": "latitude_dms",
       "tipos": [
-        "string"
+        "double"
       ]
     },
     {
       "nome": "longitude_dms",
       "tipos": [
-        "string"
+        "double"
       ]
     },
     {

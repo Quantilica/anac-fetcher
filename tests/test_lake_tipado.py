@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import re
 from importlib import resources
@@ -33,7 +34,18 @@ from anac_fetcher.storage import _GROUP_DIRS  # noqa: E402
 DATASETS = converter.datasets()
 NOME = re.compile(r"^[a-z][a-z0-9_]*$")
 # Contratos que subiram de versão; os demais seguem em 2.
-VERSAO_DO_CONTRATO = {"empresas-aereas": 4, "rab": 3, "rab-atual": 3}
+VERSAO_DO_CONTRATO = {
+    "empresas-aereas": 4,
+    "rab": 4,
+    "rab-atual": 4,
+    "aero-caracteristicas": 3,
+    "aero-excluidos": 3,
+    "aero-heliponto-privado": 3,
+    "aero-helipontos-publicos": 3,
+    "aero-lista-privados": 3,
+    "aero-lista-publicos": 3,
+    "recomendacoes-seguranca": 3,
+}
 
 
 def _pasta_de_contratos() -> list[str]:
@@ -68,7 +80,12 @@ def test_contrato_empacotado_valido_e_com_descricao(dataset_id: str) -> None:
         if f.tipo in ("int32", "int64", "float64") or (f.tipo or "").startswith(
             "decimal"
         ):
-            unidade_ok = f.tipo in ("int32", "int64") or f.separador_decimal
+            # a coordenada em graus, minutos e segundos não tem separador declarado
+            unidade_ok = (
+                f.tipo in ("int32", "int64")
+                or f.separador_decimal
+                or f.formato in ("dms_lat", "dms_lon")
+            )
             assert unidade_ok, (dataset_id, f.name, "falta separador_decimal")
 
 
@@ -93,12 +110,18 @@ def _valor(f) -> str:
         return "texto"
     if f.tipo in ("int32", "int64"):
         return "1"
+    if f.tipo == "float64" and f.formato == "dms_lat":
+        return "23°26'09\"S"
+    if f.tipo == "float64" and f.formato == "dms_lon":
+        return "046°28'22\"W"
     if f.tipo == "float64" or f.tipo.startswith("decimal"):
         return "1,5" if sep == "," else "1.5"
     if f.tipo == "bool":
         return f.verdadeiro[0]
     formato = f.formato if isinstance(f.formato, str) else f.formato[0]
     if f.tipo == "date":
+        if formato == "ymd_zero":
+            return "2026-12-31 00:00:00."
         return "31/12/2026" if formato.startswith("dmy") else "2026-12-31"
     if f.tipo in ("timestamp", "timestamp_utc"):
         return (
@@ -311,8 +334,160 @@ def test_dms_e_coordenada_decimal_sao_colunas_distintas(tmp_path: Path) -> None:
     )
     linha = pl.read_parquet(arquivo).row(0, named=True)
     assert linha["latitude"] == -23.43 and linha["longitude"] == -46.47
-    assert linha["latitude_dms"] == "23°26'09\"S"
-    assert linha["longitude_dms"] == "046°28'22\"W"
+    # a mesma posição lida do texto em graus, minutos e segundos (WGS84)
+    assert linha["latitude_dms"] == pytest.approx(-(23 + 26 / 60 + 9 / 3600), abs=1e-12)
+    assert linha["longitude_dms"] == pytest.approx(
+        -(46 + 28 / 60 + 22 / 3600), abs=1e-12
+    )
+    assert pl.read_parquet(arquivo).schema["latitude_dms"] == pl.Float64
+
+
+def _csv_com(dataset_id: str, linhas: list[dict[str, str]]) -> str:
+    """CSV sintético do dataset: valores válidos, trocados pelos de ``linhas``."""
+    c = contrato(dataset_id)
+    cabecalho = [
+        "Latitude"
+        if f.nome_na_fonte[0] == "Latitude (graus, minutos e segundos)"
+        else "Longitude"
+        if f.nome_na_fonte[0] == "Longitude (graus, minutos e segundos)"
+        else f.nome_na_fonte[0]
+        for f in c.fields
+    ]
+    saida = [";".join(cabecalho)]
+    for troca in linhas:
+        saida.append(";".join(troca.get(f.name, _valor(f)) for f in c.fields))
+    return "\n".join(saida) + "\n"
+
+
+def _converte(
+    tmp_path: Path, dataset_id: str, nome: str, texto: str
+) -> tuple[pl.DataFrame, list[str], Path]:
+    pasta = tmp_path / "raw" / _GROUP_DIRS[dataset_id]
+    pasta.mkdir(parents=True)
+    (pasta / nome).write_text(texto, encoding="utf-8")
+    resultado = converter.convert(tmp_path / "raw", tmp_path / "lake")
+    arquivos = list((tmp_path / "lake" / SOURCE_ID / dataset_id).rglob("*.parquet"))
+    quadro = pl.read_parquet(arquivos[0]) if arquivos else pl.DataFrame()
+    return quadro, resultado.errors, arquivos[0] if arquivos else tmp_path
+
+
+def test_coordenada_so_em_graus_minutos_e_segundos_vira_latitude_e_longitude(
+    tmp_path: Path,
+) -> None:
+    linhas = [
+        {"latitude": "10°27'53S\"", "longitude": "050°31'07W\""},  # hemisfério depois
+        {"latitude": "23°32'51\"S", "longitude": "046°38'20\"E"},  # leste: positivo
+        {"latitude": "", "longitude": ""},  # sem coordenada: nulo
+    ]
+    quadro, erros, _ = _converte(
+        tmp_path,
+        "aero-excluidos",
+        "aero-excluidos@20261201.csv",
+        _csv_com("aero-excluidos", linhas),
+    )
+    assert erros == []
+    assert quadro.schema["latitude"] == pl.Float64
+    assert quadro.schema["longitude"] == pl.Float64
+    assert "latitude_dms" not in quadro.columns
+    lat, lon = quadro["latitude"].to_list(), quadro["longitude"].to_list()
+    assert lat[0] == pytest.approx(-(10 + 27 / 60 + 53 / 3600), abs=1e-12)
+    assert lon[0] == pytest.approx(-(50 + 31 / 60 + 7 / 3600), abs=1e-12)
+    assert lat[1] == pytest.approx(-23.5475, abs=1e-12)
+    assert lon[1] == pytest.approx(46 + 38 / 60 + 20 / 3600, abs=1e-12)
+    assert lat[2] is None and lon[2] is None
+
+
+def test_coordenada_sem_hemisferio_derruba_o_arquivo(tmp_path: Path) -> None:
+    quadro, erros, _ = _converte(
+        tmp_path,
+        "aero-excluidos",
+        "aero-excluidos@20261201.csv",
+        _csv_com("aero-excluidos", [{"latitude": "23°32'51\""}]),
+    )
+    assert quadro.is_empty()
+    assert erros and "latitude" in erros[0] and "dms_lat" in erros[0]
+
+
+def test_medidas_com_sufixo_m_viram_numero_e_m_sozinho_vira_nulo(
+    tmp_path: Path,
+) -> None:
+    linhas = [
+        {
+            "altitude_m": "5 m",
+            "comprimento_pista_1_m": "1000 m",
+            "largura_pista_1_m": "18,5 m",
+        },
+        {
+            "altitude_m": "1030,8 m",
+            "comprimento_pista_1_m": "m",
+            "largura_pista_1_m": "m",
+        },
+        {"altitude_m": "m"},
+    ]
+    quadro, erros, _ = _converte(
+        tmp_path,
+        "aero-caracteristicas",
+        "aero-caracteristicas@20261201.csv",
+        _csv_com("aero-caracteristicas", linhas),
+    )
+    assert erros == []
+    assert quadro.schema["altitude_m"] == pl.Float64
+    assert quadro["altitude_m"].to_list() == [5.0, 1030.8, None]
+    assert quadro["comprimento_pista_1_m"].to_list()[:2] == [1000.0, None]
+    assert quadro["largura_pista_1_m"].to_list()[:2] == [18.5, None]
+    # a coordenada decimal sai do texto em graus, minutos e segundos
+    assert quadro["latitude"][0] == pytest.approx(-(23 + 26 / 60 + 9 / 3600))
+
+
+def test_data_com_hora_zero_e_ponto_final_das_recomendacoes_vira_date(
+    tmp_path: Path,
+) -> None:
+    linhas = [
+        {
+            "data_ocorrencia": "2024-06-14 00:00:00.",
+            "data_resposta": "",
+            "data_prazo_resposta": "1989-11-28 00:00:00.",
+        },
+    ]
+    quadro, erros, arquivo = _converte(
+        tmp_path,
+        "recomendacoes-seguranca",
+        "recomendacoes-seguranca@20261201.csv",
+        _csv_com("recomendacoes-seguranca", linhas),
+    )
+    assert erros == []
+    assert quadro.schema["data_ocorrencia"] == pl.Date
+    assert quadro["data_ocorrencia"].to_list() == [dt.date(2024, 6, 14)]
+    assert quadro["data_prazo_resposta"].to_list() == [dt.date(1989, 11, 28)]
+    assert quadro["data_resposta"].to_list() == [None]
+    assert "texto_data_ocorrencia" not in quadro.columns
+
+
+def test_hora_diferente_de_zero_na_data_das_recomendacoes_e_falha(
+    tmp_path: Path,
+) -> None:
+    quadro, erros, _ = _converte(
+        tmp_path,
+        "recomendacoes-seguranca",
+        "recomendacoes-seguranca@20261201.csv",
+        _csv_com(
+            "recomendacoes-seguranca", [{"data_ocorrencia": "2024-06-14 10:30:00."}]
+        ),
+    )
+    assert quadro.is_empty()
+    assert erros and "data_ocorrencia" in erros[0]
+
+
+def test_numero_de_motores_do_rab_e_inteiro_e_null_e_ausente(tmp_path: Path) -> None:
+    quadro, erros, _ = _converte(
+        tmp_path,
+        "rab",
+        "rab_2026-05@20261201.csv",
+        _csv_com("rab", [{"numero_motores": "2"}, {"numero_motores": "null"}]),
+    )
+    assert erros == []
+    assert quadro.schema["numero_motores"] == pl.Int32
+    assert quadro["numero_motores"].to_list() == [2, None]
 
 
 def test_json_de_empresas_com_instantes_em_utc(tmp_path: Path) -> None:

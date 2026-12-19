@@ -4,7 +4,7 @@
 
 [dataset]
 id = "rab"
-contract_version = 3
+contract_version = 4
 colunas_extras = "erro"
 
 [[coluna]]
@@ -266,9 +266,9 @@ descricao = "Tipo de pouso da aeronave (`POUSO CONVENCIONAL`, `HELICOPTERO`, `AN
 [[coluna]]
 nome = "numero_motores"
 nome_na_fonte = ["QT_MOTOR"]
-tipo = "string"
+tipo = "int32"
 sentinelas = ["null"]
-descricao = "Número de motores da aeronave. O texto `null` da fonte vira valor ausente."
+descricao = "Número de motores da aeronave. O texto `null` da fonte vira valor ausente. A coluna só existe nos arquivos de 2024 em diante."
 
 [[coluna]]
 nome = "tipo_motor"
@@ -324,7 +324,7 @@ nome = "texto_data_venda"
 nome_na_fonte = ["DT_VENDA"]
 tipo = "string"
 sentinelas = ["null"]
-descricao = "Data da venda da aeronave, como `ddmmaaaa`; o campo fica como texto. O texto `null` da fonte vira valor ausente."
+descricao = "Data da venda da aeronave, como `ddmmaaaa` (e, em cerca de 0,8% dos valores, `ddmmaa`); o campo fica como texto porque o motor não lê `ddmmaa`. O texto `null` da fonte vira valor ausente."
 
 [[coluna]]
 nome = "descricao_moeda"

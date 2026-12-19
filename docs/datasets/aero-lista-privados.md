@@ -60,7 +60,7 @@ Lista de aeródromos privados registrados na ANAC, com código OACI, CIAD, local
 Cada linha é um aeródromo privado. A amostra de 2026-11-15 tinha 3.945 linhas. As 24 colunas se agrupam assim:
 
 - identificação e localização: `codigo_icao`, `codigo_ciad`, `nome_aerodromo`, `nome_municipio` e `sigla_uf` (texto);
-- coordenadas: `latitude` e `longitude` (float64, graus decimais) e `latitude_dms` e `longitude_dms` (texto, graus, minutos e segundos);
+- coordenadas: `latitude` e `longitude` (float64, graus decimais) e `latitude_dms` e `longitude_dms` (float64, graus decimais, convertidas das coordenadas em graus, minutos e segundos da fonte);
 - `altitude_m` (float64, metros) e as regras de voo `regra_voo_diurna` e `regra_voo_noturna` (texto);
 - duas pistas, com sufixos `_pista_1` e `_pista_2`: `designacao_pista_N`, `resistencia_pista_N` e `superficie_pista_N` (texto), `comprimento_pista_N_m` e `largura_pista_N_m` (float64, metros);
 - registro: `numero_portaria_registro` e `url_portaria` (texto).
@@ -76,8 +76,8 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (22 d
 | `nome_aerodromo` | `Nome` | texto | Denominação do aeródromo privado. | — | — |
 | `nome_municipio` | `Município` | texto | Município do aeródromo, pelas coordenadas do ponto de referência. | — | — |
 | `sigla_uf` | `UF` | texto | Sigla da unidade da federação do aeródromo. | — | — |
-| `longitude_dms` | `Longitude (graus, minutos e segundos)` | texto | Longitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
-| `latitude_dms` | `Latitude (graus, minutos e segundos)` | texto | Latitude do ponto de referência do aeródromo. Coordenada em graus, minutos e segundos (`23°29'06,0"S`), como a ANAC publica; a coluna fica como texto porque o motor ainda não lê coordenadas nesse formato. | — | — |
+| `longitude_dms` | `Longitude (graus, minutos e segundos)` | número | Longitude do ponto de referência do aeródromo, em graus decimais (WGS84; oeste negativo), convertida da coordenada em graus, minutos e segundos que a ANAC publica (`23°29'06,0"W`). É a mesma posição de `longitude` (que a fonte traz já em graus decimais), na representação em graus, minutos e segundos; pode divergir dela na casa dos centésimos de segundo. | graus | — |
+| `latitude_dms` | `Latitude (graus, minutos e segundos)` | número | Latitude do ponto de referência do aeródromo, em graus decimais (WGS84; sul negativo), convertida da coordenada em graus, minutos e segundos que a ANAC publica (`23°29'06,0"S`). É a mesma posição de `latitude` (que a fonte traz já em graus decimais), na representação em graus, minutos e segundos; pode divergir dela na casa dos centésimos de segundo. | graus | — |
 | `altitude_m` | `Altitude` | número | Altitude do ponto de referência mais elevado da área de pouso, em metros. | m | — |
 | `regra_voo_diurna` | `Operação Diurna` | texto | Regra de voo da operação diurna (`VFR`, `VFR / IFR`). | — | — |
 | `regra_voo_noturna` | `Operação Noturna` | texto | Regra de voo da operação noturna (`VFR`, `VFR / IFR`) ou `Sem Operação`. | — | — |
@@ -106,7 +106,7 @@ O Parquet é tipado desde o contrato de colunas (`schema_version` 2) e os nomes 
 ## Cuidados de uso
 
 - **Tipos reais.** Coordenadas decimais, altitude, comprimentos e larguras são float64, com a unidade no nome (`_m`); não é preciso converter texto.
-- **Coordenadas em dois formatos.** `latitude` e `longitude` são float64, em graus decimais, e servem para mapas e distâncias. `latitude_dms` e `longitude_dms` guardam a coordenada em graus, minutos e segundos como a ANAC publica (`23°29'06,0"S`), em texto, porque o motor ainda não lê coordenadas nesse formato.
+- **Coordenadas em dois formatos.** `latitude` e `longitude` são float64, em graus decimais como a fonte as traz (`LATGEOPOINT` e `LONGEOPOINT`). `latitude_dms` e `longitude_dms` são a mesma posição lida do texto em graus, minutos e segundos que a ANAC também publica (`23°29'06,0"S`) e gravada em graus decimais (WGS84; sul e oeste negativos); as 3.968 linhas do arquivo vigente convertem. Os dois pares diferem por até cerca de um segundo de arco (0,0003 grau), porque a decimal da fonte vem com poucas casas. A fonte discorda de si mesma em uma linha (`GO0381`): o texto traz `047°04'39,42"E` e a decimal, `47,2108333`; as duas ficam como a fonte as escreveu (o hemisfério `E` é do arquivo, não do conversor). Para mapas e distâncias use `latitude` e `longitude`.
 - **Pista ausente.** Aeródromos de uma só pista têm nulo nas colunas da pista 2.
 - **Resistência em texto.** `resistencia_pista_N` mistura PCN (`8/F/C/Y/U`) e carga máxima com pressão dos pneus, como a ANAC publica; por isso é texto.
 - **Cadastro vigente.** O arquivo é a fotografia atual do cadastro; o lake guarda só a conversão mais recente.
