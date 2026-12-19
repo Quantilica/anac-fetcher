@@ -38,7 +38,7 @@ VERSAO_DO_CONTRATO = {
     "empresas-aereas": 4,
     "rab": 4,
     "rab-atual": 4,
-    "aero-caracteristicas": 3,
+    "aero-caracteristicas": 4,
     "aero-excluidos": 3,
     "aero-heliponto-privado": 3,
     "aero-helipontos-publicos": 3,
@@ -406,6 +406,43 @@ def test_coordenada_sem_hemisferio_derruba_o_arquivo(tmp_path: Path) -> None:
     )
     assert quadro.is_empty()
     assert erros and "latitude" in erros[0] and "dms_lat" in erros[0]
+
+
+def test_marcador_de_posicao_desconhecida_vira_nulo_e_nao_ilha_nula(
+    tmp_path: Path,
+) -> None:
+    """``00°00'00,0"S`` e ``000°00'00,0"W`` (GO0223, MG0369) não são a posição 0,0."""
+    linhas = [
+        {"latitude": "00°00'00,0\"S", "longitude": "000°00'00,0\"W"},
+        {"latitude": "00°00'09,0\"N", "longitude": "051°04'59,0\"W"},  # AP0020: real
+    ]
+    quadro, erros, _ = _converte(
+        tmp_path,
+        "aero-caracteristicas",
+        "aero-caracteristicas@20261201.csv",
+        _csv_com("aero-caracteristicas", linhas),
+    )
+    assert erros == []
+    assert quadro["latitude"].to_list() == [None, pytest.approx(9 / 3600, abs=1e-12)]
+    assert quadro["longitude"].to_list() == [
+        None,
+        pytest.approx(-(51 + 4 / 60 + 59 / 3600)),
+    ]
+
+
+def test_marcador_de_posicao_desconhecida_so_em_aero_caracteristicas() -> None:
+    campos = {f.name: f for f in contrato("aero-caracteristicas").fields}
+    assert campos["latitude"].sentinelas == ("00°00'00,0\"S",)
+    assert campos["longitude"].sentinelas == ("000°00'00,0\"W",)
+    assert "00°00'00,0" in campos["latitude"].description
+    # nos outros cinco datasets de coordenada em graus, minutos e segundos o bruto
+    # (todos os CSV conferidos) não traz o marcador
+    for dataset_id in DATASETS:
+        if dataset_id == "aero-caracteristicas":
+            continue
+        for campo in contrato(dataset_id).fields:
+            if campo.formato in ("dms_lat", "dms_lon"):
+                assert campo.sentinelas == (), (dataset_id, campo.name)
 
 
 def test_medidas_com_sufixo_m_viram_numero_e_m_sozinho_vira_nulo(

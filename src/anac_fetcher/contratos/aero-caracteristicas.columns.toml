@@ -4,7 +4,7 @@
 
 [dataset]
 id = "aero-caracteristicas"
-contract_version = 3
+contract_version = 4
 colunas_extras = "erro"
 
 [[coluna]]
@@ -81,7 +81,8 @@ nome = "latitude"
 nome_na_fonte = ["Latitude"]
 tipo = "float64"
 formato = "dms_lat"
-descricao = "Latitude do ponto de referência do aeródromo, em graus decimais (WGS84; sul negativo), convertida da coordenada em graus, minutos e segundos que a ANAC publica (`23°29'06,0\"S`). A fonte não traz a coordenada decimal."
+sentinelas = ["00°00'00,0\"S"]
+descricao = "Latitude do ponto de referência do aeródromo, em graus decimais (WGS84; sul negativo), convertida da coordenada em graus, minutos e segundos que a ANAC publica (`23°29'06,0\"S`). A fonte não traz a coordenada decimal. O marcador de posição desconhecida da fonte, `00°00'00,0\"S` (aeródromos GO0223 e MG0369), fica nulo em vez de virar 0,0; a latitude `00°00'09,0\"N` de AP0020, que é posição real, segue como número."
 unidade = "graus"
 
 [[coluna]]
@@ -89,7 +90,8 @@ nome = "longitude"
 nome_na_fonte = ["Longitude"]
 tipo = "float64"
 formato = "dms_lon"
-descricao = "Longitude do ponto de referência do aeródromo, em graus decimais (WGS84; oeste negativo), convertida da coordenada em graus, minutos e segundos que a ANAC publica (`23°29'06,0\"W`). A fonte não traz a coordenada decimal."
+sentinelas = ["000°00'00,0\"W"]
+descricao = "Longitude do ponto de referência do aeródromo, em graus decimais (WGS84; oeste negativo), convertida da coordenada em graus, minutos e segundos que a ANAC publica (`23°29'06,0\"W`). A fonte não traz a coordenada decimal. O marcador de posição desconhecida da fonte, `000°00'00,0\"W` (aeródromos GO0223 e MG0369), fica nulo em vez de virar 0,0."
 unidade = "graus"
 
 [[coluna]]
