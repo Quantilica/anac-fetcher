@@ -408,6 +408,66 @@ def test_coordenada_sem_hemisferio_derruba_o_arquivo(tmp_path: Path) -> None:
     assert erros and "latitude" in erros[0] and "dms_lat" in erros[0]
 
 
+#: as 12 colunas em graus, minutos e segundos: (dataset, coluna) -> formato
+COLUNAS_DMS = {
+    ("aero-caracteristicas", "latitude"): "dms_lat",
+    ("aero-caracteristicas", "longitude"): "dms_lon",
+    ("aero-excluidos", "latitude"): "dms_lat",
+    ("aero-excluidos", "longitude"): "dms_lon",
+    ("aero-helipontos-publicos", "latitude"): "dms_lat",
+    ("aero-helipontos-publicos", "longitude"): "dms_lon",
+    ("aero-lista-publicos", "latitude_dms"): "dms_lat",
+    ("aero-lista-publicos", "longitude_dms"): "dms_lon",
+    ("aero-lista-privados", "latitude_dms"): "dms_lat",
+    ("aero-lista-privados", "longitude_dms"): "dms_lon",
+    ("aero-heliponto-privado", "latitude_dms"): "dms_lat",
+    ("aero-heliponto-privado", "longitude_dms"): "dms_lon",
+}
+
+
+@pytest.mark.parametrize(("dataset_id", "coluna"), sorted(COLUNAS_DMS))
+def test_colunas_dms_sao_float64_com_o_formato_do_hemisferio(
+    dataset_id: str, coluna: str
+) -> None:
+    campo = {f.name: f for f in contrato(dataset_id).fields}[coluna]
+    assert campo.tipo == "float64"
+    assert campo.formato == COLUNAS_DMS[(dataset_id, coluna)]
+    # o formato combina com o nome: latitude em dms_lat, longitude em dms_lon
+    assert ("lat" in coluna) == (campo.formato == "dms_lat")
+
+
+def test_so_as_colunas_dms_da_tabela_usam_formato_dms() -> None:
+    usam = {
+        (d, f.name)
+        for d in DATASETS
+        for f in contrato(d).fields
+        if f.formato in ("dms_lat", "dms_lon")
+    }
+    assert usam == set(COLUNAS_DMS)
+
+
+@pytest.mark.parametrize("dataset_id", sorted({d for d, _ in COLUNAS_DMS}))
+def test_hemisferio_define_o_sinal_da_coordenada_em_cada_dataset(
+    tmp_path: Path, dataset_id: str
+) -> None:
+    lat = next(c for d, c in COLUNAS_DMS if d == dataset_id and c.startswith("lat"))
+    lon = next(c for d, c in COLUNAS_DMS if d == dataset_id and c.startswith("lon"))
+    linhas = [
+        {lat: "23°26'09\"S", lon: "046°28'22\"W"},  # sul e oeste: negativos
+        {lat: "10°27'53\"N", lon: "050°31'07\"E"},  # norte e leste: positivos
+    ]
+    quadro, erros, _ = _converte(
+        tmp_path, dataset_id, f"{dataset_id}@20261201.csv", _csv_com(dataset_id, linhas)
+    )
+    assert erros == []
+    assert quadro[lat].to_list() == pytest.approx(
+        [-(23 + 26 / 60 + 9 / 3600), 10 + 27 / 60 + 53 / 3600], abs=1e-12
+    )
+    assert quadro[lon].to_list() == pytest.approx(
+        [-(46 + 28 / 60 + 22 / 3600), 50 + 31 / 60 + 7 / 3600], abs=1e-12
+    )
+
+
 def test_marcador_de_posicao_desconhecida_vira_nulo_e_nao_ilha_nula(
     tmp_path: Path,
 ) -> None:
