@@ -575,7 +575,9 @@ def _remove_format_twin_outputs(
     conteúdo duas vezes. Chamada só depois de o Parquet do escolhido ter sido
     gravado ou conferido em dia. Só sai o Parquet da mesma pasta de partição cuja
     chave é a do gêmeo (ou ``<chave>__<aba>``) e cujo rodapé confere: mesmo
-    ``source_id`` e ``dataset_id`` e ``origin_file`` que é um dos arquivos gêmeos.
+    ``source_id`` e ``dataset_id`` e ``origin_file`` com a chave do gêmeo, de
+    qualquer versão: o Parquet do gêmeo pode ter vindo de uma versão do bruto mais
+    antiga que a vigente (``...-csv@20261207.csv`` quando o vigente é ``@20261214``).
     Um que não dá para apagar vira aviso e a conversão segue.
     """
     folder = writer.dataset_dir.joinpath(
@@ -583,7 +585,6 @@ def _remove_format_twin_outputs(
     )
     if not folder.is_dir():
         return
-    names = {t.name for t in twins}
     keys = {file_key(t) for t in twins} - {file_key(item.path)}
     descriptor = writer.descriptor
     with dataset_lock(writer.dataset_dir):
@@ -600,7 +601,7 @@ def _remove_format_twin_outputs(
                 if (
                     footer.get("quantilica.source_id") != descriptor.source_id
                     or footer.get("quantilica.dataset_id") != descriptor.dataset_id
-                    or footer.get("quantilica.origin_file") not in names
+                    or file_key(footer.get("quantilica.origin_file") or "") != key
                 ):
                     continue
                 try:

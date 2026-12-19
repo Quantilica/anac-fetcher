@@ -121,3 +121,78 @@ def test_parquet_sem_relacao_fica(
     res = LakeConverter().convert(raw, lake, datasets=[GROUP])
     assert not res.errors and res.warnings == []
     assert csv_parquet.is_file() and outro.is_file()
+
+
+def _gemeo_de_versao_anterior(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[Path, Path, Path]:
+    """CSV gravado na versão A; vigente o CSV da versão B e o JSON preferido."""
+    raw, lake = _raw(tmp_path), tmp_path / "lake"
+    with monkeypatch.context() as old:
+        old.setitem(wrangling.PROCESSING_SPECS, GROUP, PRESERVE_CSV)
+        LakeConverter().convert(raw, lake, datasets=[GROUP])
+    csv_parquet = next((lake / "anac" / GROUP).rglob("*-csv.parquet"))
+    src = raw / _GROUP_DIRS[GROUP]
+    (src / CSV).rename(src / CSV.replace("20240105", "20240112"))
+    return raw, lake, csv_parquet
+
+
+@pytest.mark.usefixtures("sem_contratos")
+def test_gemeo_de_versao_anterior_do_bruto_sai(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    raw, lake, csv_parquet = _gemeo_de_versao_anterior(tmp_path, monkeypatch)
+    footer = pq.ParquetFile(csv_parquet).metadata.metadata
+    assert footer[b"quantilica.origin_file"].decode() == CSV
+
+    res = LakeConverter().convert(raw, lake, datasets=[GROUP])
+    assert not res.errors
+    assert _parquets(lake) == ["aero-pistas-pouso-pistas-pouso-json.parquet"]
+    assert len(res.warnings) == 1
+    assert "pistas-pouso-csv.parquet" in res.warnings[0]
+
+
+@pytest.mark.usefixtures("sem_contratos")
+@pytest.mark.parametrize("campo", [b"quantilica.source_id", b"quantilica.dataset_id"])
+def test_gemeo_de_versao_anterior_de_outro_dono_fica(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, campo: bytes
+) -> None:
+    raw, lake, csv_parquet = _gemeo_de_versao_anterior(tmp_path, monkeypatch)
+    table = pq.read_table(csv_parquet)
+    meta = {**(table.schema.metadata or {}), campo: b"outro"}
+    pq.write_table(table.replace_schema_metadata(meta), csv_parquet)
+
+    res = LakeConverter().convert(raw, lake, datasets=[GROUP])
+    assert not res.errors and res.warnings == []
+    assert csv_parquet.is_file()
+
+
+@pytest.mark.usefixtures("sem_contratos")
+def test_gemeo_de_versao_anterior_de_outro_arquivo_fica(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    raw, lake, csv_parquet = _gemeo_de_versao_anterior(tmp_path, monkeypatch)
+    table = pq.read_table(csv_parquet)
+    meta = {
+        **(table.schema.metadata or {}),
+        b"quantilica.origin_file": b"outro-arquivo-csv@20240105.csv",
+    }
+    pq.write_table(table.replace_schema_metadata(meta), csv_parquet)
+
+    res = LakeConverter().convert(raw, lake, datasets=[GROUP])
+    assert not res.errors and res.warnings == []
+    assert csv_parquet.is_file()
+
+
+@pytest.mark.usefixtures("sem_contratos")
+def test_parquet_do_formato_preferido_nao_e_tocado(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    raw, lake, _ = _gemeo_de_versao_anterior(tmp_path, monkeypatch)
+    LakeConverter().convert(raw, lake, datasets=[GROUP])
+    json_parquet = next((lake / "anac" / GROUP).rglob("*-json.parquet"))
+    before = json_parquet.read_bytes()
+
+    res = LakeConverter().convert(raw, lake, datasets=[GROUP])
+    assert res.skipped == 1 and res.warnings == []
+    assert json_parquet.read_bytes() == before

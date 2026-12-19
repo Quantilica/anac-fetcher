@@ -7,6 +7,10 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Corrigido
+
+- **Lake: o Parquet do gêmeo de formato de uma versão anterior do bruto também é removido.** `_remove_format_twin_outputs` só apagava o Parquet cujo `origin_file` fosse exatamente um dos gêmeos vigentes. Se o conversor gravou o Parquet do CSV a partir de `...-csv@20261207.csv` (quando ainda preferia o CSV) e depois chegou `...-csv@20261214.csv` com o JSON preferido, o `origin_file` do Parquet antigo não estava entre os gêmeos vigentes, ele era pulado em silêncio e a auditoria o acusava como `origem_superada`. Agora a comparação é pela chave do arquivo de origem (sem extensão nem `@versão`), que tem de ser a do gêmeo; seguem exigidos o dono do rodapé, o `source_id` e o `dataset_id`, e o Parquet do formato preferido nunca é tocado.
+
 ## [0.14.0] - 2026-12-18
 
 ### Adicionado
