@@ -1,4 +1,4 @@
-"""CSV e ZIP sintéticos dos temas do DataSAS (resumo anual, microdados, voos).
+"""CSV e ZIP sintéticos dos temas do DataSAS (microdados e voos em frequências).
 
 Cada gerador monta o arquivo como a fonte o publica (codificação, aspas, preâmbulo,
 fim de linha) a partir dos esquemas do pacote, com um valor válido para cada tipo.
@@ -16,7 +16,6 @@ from anac_fetcher.catalog_voos_frequencias import PREAMBULO_VOOS_FREQUENCIAS
 from anac_fetcher.esquemas_datasas import (
     COLUNAS_BASICA,
     COLUNAS_COMBINADA,
-    COLUNAS_RESUMO_ANUAL,
     COLUNAS_VOOS_FREQUENCIAS,
     Coluna,
 )
@@ -64,16 +63,6 @@ def _csv(
         ";".join(campo(v, i) for i, v in enumerate(linha)) + "\r\n" for linha in linhas
     )
     return cab + "\r\n" + corpo
-
-
-def csv_resumo_anual(ano: int, quantas: int = 3, **fixos: str) -> bytes:
-    """``RESUMO_ANUAL_AAAA.CSV``: latin-1, sem aspas, CRLF."""
-    colunas = COLUNAS_RESUMO_ANUAL
-    texto = _csv(
-        [c.origem for c in colunas],
-        linhas_de(colunas, quantas, {"ano": str(ano), "mes": "1", **fixos}),
-    )
-    return texto.encode("latin-1")
 
 
 def txt_microdados(

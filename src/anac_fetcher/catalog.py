@@ -12,7 +12,6 @@ Aggregates all groups from all catalog modules:
 - catalog_movimentacao:            Dados de Movimentação Aeroportuária
 - catalog_recomendacoes:           Recomendações de Segurança Aeronáutica
 - catalog_tarifas:                 Tarifas aéreas de passageiros (portal DataSAS)
-- catalog_resumo_anual:            Dados Estatísticos: resumo anual (portal DataSAS)
 - catalog_microdados:              Dados Estatísticos: microdados (portal DataSAS)
 - catalog_voos_frequencias:        Registro de Serviços Aéreos: voos em frequências
                                    (portal DataSAS)
@@ -52,7 +51,6 @@ from .catalog_recomendacoes import (
     GROUP_ALIASES_RECOMENDACOES,
     GROUPS_RECOMENDACOES,
 )
-from .catalog_resumo_anual import GROUP_ALIASES_RESUMO_ANUAL, GROUPS_RESUMO_ANUAL
 from .catalog_tarifas import GROUP_ALIASES_TARIFAS, GROUPS_TARIFAS
 from .catalog_voos_frequencias import (
     GROUP_ALIASES_VOOS_FREQUENCIAS,
@@ -85,7 +83,6 @@ GROUPS: dict[str, GroupInfo] = {
     **GROUPS_MOVIMENTACAO,
     **GROUPS_RECOMENDACOES,
     **GROUPS_TARIFAS,
-    **GROUPS_RESUMO_ANUAL,
     **GROUPS_MICRODADOS,
     **GROUPS_VOOS_FREQUENCIAS,
 }
@@ -102,7 +99,6 @@ GROUP_ALIASES: dict[str, str] = {
     **GROUP_ALIASES_MOVIMENTACAO,
     **GROUP_ALIASES_RECOMENDACOES,
     **GROUP_ALIASES_TARIFAS,
-    **GROUP_ALIASES_RESUMO_ANUAL,
     **GROUP_ALIASES_MICRODADOS,
     **GROUP_ALIASES_VOOS_FREQUENCIAS,
 }
@@ -118,7 +114,6 @@ _MACRO_GROUPS: dict[str, list[str]] = {
     # Tudo o que vem do portal DataSAS (e não do servidor de dados abertos).
     "datasas": [
         *GROUPS_TARIFAS,
-        *GROUPS_RESUMO_ANUAL,
         *GROUPS_MICRODADOS,
         *GROUPS_VOOS_FREQUENCIAS,
     ],

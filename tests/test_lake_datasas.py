@@ -1,4 +1,4 @@
-"""Conversão do resumo anual, dos microdados e dos voos em frequências para o lake.
+"""Conversão dos microdados e dos voos em frequências para o lake.
 
 Recortes reais de ~120 a 200 linhas de cada tema e era (tests/fixtures) e arquivos
 sintéticos para a validação estrita.
@@ -21,30 +21,26 @@ from quantilica.analytics.lake_tipos import TiposError  # noqa: E402
 
 from anac_fetcher import lake, leitura_datasas  # noqa: E402
 from anac_fetcher.catalog_microdados import GRUPO_BASICA, GRUPO_COMBINADA  # noqa: E402
-from anac_fetcher.catalog_resumo_anual import GRUPO_RESUMO_ANUAL  # noqa: E402
 from anac_fetcher.catalog_voos_frequencias import GRUPO_VOOS_FREQUENCIAS  # noqa: E402
 from anac_fetcher.lake import converter  # noqa: E402
 from anac_fetcher.leitura_datasas import (  # noqa: E402
     ler_microdados,
-    ler_resumo_anual,
     ler_voos_frequencias,
 )
 from anac_fetcher.wrangling import ContractError, spec_for  # noqa: E402
 
 from .dados_datasas import (  # noqa: E402
-    csv_resumo_anual,
     csv_voos_frequencias,
     txt_microdados,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
-RESUMO, BASICA, COMBINADA, VOOS = (
-    GRUPO_RESUMO_ANUAL,
+BASICA, COMBINADA, VOOS = (
     GRUPO_BASICA,
     GRUPO_COMBINADA,
     GRUPO_VOOS_FREQUENCIAS,
 )
-NOVOS = [RESUMO, BASICA, COMBINADA, VOOS]
+NOVOS = [BASICA, COMBINADA, VOOS]
 
 
 def _zip(destino: Path, fixture: str, interno: str) -> None:
@@ -61,8 +57,6 @@ def _copiar(destino: Path, fixture: str) -> None:
 def _bruto(raiz: Path) -> Path:
     """Os brutos como o fetcher os grava, a partir dos recortes reais."""
     b = raiz / "bruto"
-    _copiar(b / RESUMO / f"{RESUMO}_2019@20261112.csv", "resumo_anual_2019.csv")
-    _copiar(b / RESUMO / f"{RESUMO}_2000@20261014.csv", "resumo_anual_2000.csv")
     _zip(
         b / BASICA / f"{BASICA}_2000-01@20261014.zip",
         "microdados_basica_2000-01.txt",
@@ -106,7 +100,7 @@ def _linhas(fixture: str, cabecalhos: int = 1) -> int:
     return len((FIXTURES / fixture).read_bytes().split(b"\r\n")) - 1 - cabecalhos
 
 
-def test_os_quatro_datasets_sao_declarados_com_contrato_e_revisao() -> None:
+def test_os_tres_datasets_sao_declarados_com_contrato_e_revisao() -> None:
     assert set(NOVOS) <= set(converter.datasets())
     for grupo in NOVOS:
         assert lake.contrato(grupo).dataset_id == grupo
@@ -121,39 +115,12 @@ def test_converte_os_recortes_com_particao_e_proveniencia(tmp_path: Path) -> Non
     lake_dir = tmp_path / "lake"
     resultado = converter.convert(entrada, lake_dir, datasets=NOVOS)
     assert resultado.errors == []
-    # 2 anos do resumo, 2 + 2 meses de microdados, 4 dias de voos (3 + 1)
-    assert resultado.converted == 2 + 2 + 2 + 4
+    # 2 + 2 meses de microdados, 4 dias de voos (3 + 1)
+    assert resultado.converted == 2 + 2 + 4
     assert {p.parent.name for p in (lake_dir / "anac" / VOOS).rglob("*.parquet")} == {
         "mes=06"
     }
-    assert (lake_dir / "anac" / RESUMO / "ano=2019").is_dir()  # só o ano
     assert (lake_dir / "anac" / BASICA / "ano=2000" / "mes=01").is_dir()
-
-    resumo = _ler(lake_dir, RESUMO, "ano=2019")
-    assert resumo.height == _linhas("resumo_anual_2019.csv")
-    assert "ano" not in resumo.columns  # a partição está no caminho
-    assert resumo.schema["mes"] == pl.Int32
-    assert resumo.schema["quantidade_passageiros_pagos"] == pl.Int32
-    assert resumo.schema["horas_voadas"] == pl.Float64
-    assert resumo.schema["codigo_icao_empresa"] == pl.String
-    assert resumo["_origem"].unique().to_list() == [f"{RESUMO}_2019"]
-
-
-def test_resumo_anual_preserva_aspas_acentos_e_a_virgula_decimal(
-    tmp_path: Path,
-) -> None:
-    entrada = _bruto(tmp_path)
-    lake_dir = tmp_path / "lake"
-    converter.convert(entrada, lake_dir, datasets=[RESUMO])
-    resumo = _ler(lake_dir, RESUMO, "ano=2019")
-    nomes = resumo["nome_empresa"].unique().to_list()
-    assert 'LÍNEAS AÉREAS SURAMERICANAS "LAS"' in nomes  # aspas no meio do campo
-    primeiro = resumo.row(0, named=True)
-    assert primeiro["nome_aeroporto_origem"] == "ORLY (NEAR PARIS)"
-    assert primeiro["sigla_uf_origem"] is None  # campo vazio é nulo
-    assert primeiro["horas_voadas"] == 144.86  # vírgula decimal
-    antigo = _ler(lake_dir, RESUMO, "ano=2000")
-    assert dict(antigo.schema) == dict(resumo.schema)  # a era de 2000 tem o mesmo tipo
 
 
 def test_microdados_tipos_e_texto_como_a_fonte_publica(tmp_path: Path) -> None:
@@ -244,7 +211,7 @@ def test_segunda_rodada_pula_e_a_revisao_reconverte_so_o_dataset(
     lake_dir = tmp_path / "lake"
     converter.convert(entrada, lake_dir, datasets=NOVOS)
     de_novo = converter.convert(entrada, lake_dir, datasets=NOVOS)
-    assert (de_novo.converted, de_novo.skipped) == (0, 10)
+    assert (de_novo.converted, de_novo.skipped) == (0, 8)
     original = lake.contrato
 
     def mais_nova(dataset_id: str):
@@ -256,7 +223,7 @@ def test_segunda_rodada_pula_e_a_revisao_reconverte_so_o_dataset(
     monkeypatch.setattr(lake, "contrato", mais_nova)
     revisao = converter.convert(entrada, lake_dir, datasets=NOVOS)
     assert revisao.errors == []
-    assert (revisao.converted, revisao.skipped) == (2, 8)
+    assert (revisao.converted, revisao.skipped) == (2, 6)
 
 
 def test_dia_novo_so_le_o_dia_que_mudou(
@@ -307,13 +274,6 @@ def test_dia_ruim_e_erro_do_mes_com_o_arquivo_na_mensagem(tmp_path: Path) -> Non
     assert not (tmp_path / "lake" / "anac" / VOOS / "ano=2024").exists()
 
 
-def test_um_ano_ruim_do_resumo_e_erro_dele_e_os_demais_seguem(tmp_path: Path) -> None:
-    entrada = _bruto(tmp_path)
-    (entrada / RESUMO / f"{RESUMO}_2019@20261112.csv").write_bytes(b"A;B\r\n1;2\r\n")
-    resultado = converter.convert(entrada, tmp_path / "lake", datasets=[RESUMO])
-    assert len(resultado.errors) == 1 and resultado.converted == 1
-
-
 def test_inventario_cobre_os_brutos_novos(tmp_path: Path) -> None:
     entrada = _bruto(tmp_path)
     itens = converter.inventory(entrada)
@@ -321,7 +281,7 @@ def test_inventario_cobre_os_brutos_novos(tmp_path: Path) -> None:
     for item in itens:
         assert item.skip_reason is None, item
         por_dataset[str(item.dataset)] = por_dataset.get(str(item.dataset), 0) + 1
-    assert por_dataset == {RESUMO: 2, BASICA: 2, COMBINADA: 2, VOOS: 4}
+    assert por_dataset == {BASICA: 2, COMBINADA: 2, VOOS: 4}
 
 
 # --- validação estrita dos leitores -------------------------------------------
@@ -331,10 +291,6 @@ def _arquivo(tmp_path: Path, conteudo: bytes, nome: str = "x.csv") -> Path:
     caminho = tmp_path / nome
     caminho.write_bytes(conteudo)
     return caminho
-
-
-def _resumo(tmp_path: Path, conteudo: bytes, ano: int = 2019) -> pl.DataFrame:
-    return ler_resumo_anual(_arquivo(tmp_path, conteudo), ano, spec_for(RESUMO))
 
 
 def _voos(tmp_path: Path, conteudo: bytes) -> pl.DataFrame:
@@ -354,48 +310,6 @@ def _micro(
         spec_for(grupo),
         nome="x.zip",
     )
-
-
-def _trocar(conteudo: bytes, de: bytes, para: bytes) -> bytes:
-    assert de in conteudo
-    return conteudo.replace(de, para, 1)
-
-
-def test_resumo_sintetico_le_e_confere_o_periodo(tmp_path: Path) -> None:
-    frame = _resumo(tmp_path, csv_resumo_anual(2019, 4))
-    assert frame.height == 4 and frame["MÊS"].to_list() == ["1"] * 4
-    assert "ANO" not in frame.columns  # a partição está no caminho
-    with pytest.raises(ContractError, match="ANO diferente de 2020"):
-        _resumo(tmp_path, csv_resumo_anual(2019), ano=2020)
-
-
-@pytest.mark.parametrize(
-    ("de", "para", "coluna"),
-    [
-        (b"1000", b"12,5", "quantidade_passageiros_pagos"),
-        (b"1000", b"abc", "quantidade_passageiros_pagos"),
-        (b"1000", b"99999999999999999999", "quantidade_passageiros_pagos"),
-        (b";1,5;", b";1,5.5;", "horas_voadas"),
-    ],
-)
-def test_resumo_valor_fora_do_formato_recusa_o_arquivo(
-    tmp_path: Path, de: bytes, para: bytes, coluna: str
-) -> None:
-    frame = _resumo(tmp_path, _trocar(csv_resumo_anual(2019), de, para))
-    with pytest.raises(TiposError, match=coluna):
-        lake.conformar(RESUMO, frame, ["ano"])
-
-
-def test_resumo_mes_fora_do_intervalo(tmp_path: Path) -> None:
-    base = csv_resumo_anual(2019, 2)
-    with pytest.raises(ContractError, match="MÊS fora do intervalo"):
-        _resumo(tmp_path, base.replace(b";1;", b";13;"))
-
-
-def test_resumo_cabecalho_novo_e_recusado_com_o_que_mudou(tmp_path: Path) -> None:
-    ruim = _trocar(csv_resumo_anual(2019), b"ASK;", b"ASK2;")
-    with pytest.raises(ContractError, match="faltam .*ASK.*sobram .*ASK2"):
-        _resumo(tmp_path, ruim)
 
 
 def test_microdados_sintetico_confere_periodo_e_tipos(tmp_path: Path) -> None:

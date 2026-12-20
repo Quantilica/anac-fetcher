@@ -48,7 +48,6 @@ _GROUP_DIRS: dict[str, str] = {
     "recomendacoes-seguranca": "recomendacoes-seguranca",
     "tarifas-aereas-domesticas": "tarifas-aereas-domesticas",
     "tarifas-aereas-internacionais": "tarifas-aereas-internacionais",
-    "dados-estatisticos-resumo-anual": "dados-estatisticos-resumo-anual",
     "dados-estatisticos-microdados-basica": "dados-estatisticos-microdados-basica",
     "dados-estatisticos-microdados-combinada": (
         "dados-estatisticos-microdados-combinada"

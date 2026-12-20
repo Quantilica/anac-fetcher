@@ -1,4 +1,4 @@
-"""Esquemas dos CSV do DataSAS (resumo anual, microdados e voos em frequências).
+"""Esquemas dos CSV do DataSAS (microdados e voos em frequências).
 
 Só Python puro (sem ``polars``): os catálogos e a conferência do cabeçalho no
 download usam estes nomes sem o extra ``analysis``, e o conversor e os contratos
@@ -27,7 +27,6 @@ from typing import NamedTuple
 __all__ = [
     "COLUNAS_BASICA",
     "COLUNAS_COMBINADA",
-    "COLUNAS_RESUMO_ANUAL",
     "COLUNAS_VOOS_FREQUENCIAS",
     "Coluna",
     "cabecalho",
@@ -60,52 +59,6 @@ def cabecalho(colunas: tuple[Coluna, ...]) -> tuple[str, ...]:
     """Os nomes das colunas na fonte, na ordem do arquivo."""
     return tuple(c.origem for c in colunas)
 
-
-# --- resumo anual (tema 2) ----------------------------------------------------
-# Mesmas 38 colunas do ``Dados_Estatisticos.csv`` dos dados abertos (``dados-
-# estatisticos``), com os nomes do cabeçalho do DataSAS. ``ANO`` é a partição.
-
-_RESUMO = [
-    ("EMPRESA (SIGLA)", "empresa_sigla", "texto"),
-    ("EMPRESA (NOME)", "empresa_nome", "texto"),
-    ("EMPRESA (NACIONALIDADE)", "empresa_nacionalidade", "texto"),
-    ("ANO", "ano", "int32"),
-    ("MÊS", "mes", "int32"),
-    ("AEROPORTO DE ORIGEM (SIGLA)", "aeroporto_origem_sigla", "texto"),
-    ("AEROPORTO DE ORIGEM (NOME)", "aeroporto_origem_nome", "texto"),
-    ("AEROPORTO DE ORIGEM (UF)", "aeroporto_origem_uf", "texto"),
-    ("AEROPORTO DE ORIGEM (REGIÃO)", "aeroporto_origem_regiao", "texto"),
-    ("AEROPORTO DE ORIGEM (PAÍS)", "aeroporto_origem_pais", "texto"),
-    ("AEROPORTO DE ORIGEM (CONTINENTE)", "aeroporto_origem_continente", "texto"),
-    ("AEROPORTO DE DESTINO (SIGLA)", "aeroporto_destino_sigla", "texto"),
-    ("AEROPORTO DE DESTINO (NOME)", "aeroporto_destino_nome", "texto"),
-    ("AEROPORTO DE DESTINO (UF)", "aeroporto_destino_uf", "texto"),
-    ("AEROPORTO DE DESTINO (REGIÃO)", "aeroporto_destino_regiao", "texto"),
-    ("AEROPORTO DE DESTINO (PAÍS)", "aeroporto_destino_pais", "texto"),
-    ("AEROPORTO DE DESTINO (CONTINENTE)", "aeroporto_destino_continente", "texto"),
-    ("NATUREZA", "natureza", "texto"),
-    ("GRUPO DE VOO", "grupo_de_voo", "texto"),
-    ("PASSAGEIROS PAGOS", "passageiros_pagos", "int64"),
-    ("PASSAGEIROS GRÁTIS", "passageiros_gratis", "int64"),
-    ("CARGA PAGA (KG)", "carga_paga_kg", "int64"),
-    ("CARGA GRÁTIS (KG)", "carga_gratis_kg", "int64"),
-    ("CORREIO (KG)", "correio_kg", "int64"),
-    ("ASK", "ask", "int64"),
-    ("RPK", "rpk", "int64"),
-    ("ATK", "atk", "int64"),
-    ("RTK", "rtk", "int64"),
-    ("COMBUSTÍVEL (LITROS)", "combustivel_litros", "int64"),
-    ("DISTÂNCIA VOADA (KM)", "distancia_voada_km", "int64"),
-    ("DECOLAGENS", "decolagens", "int64"),
-    ("CARGA PAGA KM", "carga_paga_km", "int64"),
-    ("CARGA GRATIS KM", "carga_gratis_km", "int64"),
-    ("CORREIO KM", "correio_km", "int64"),
-    ("ASSENTOS", "assentos", "int64"),
-    ("PAYLOAD", "payload", "int64"),
-    ("HORAS VOADAS", "horas_voadas", "float64"),
-    ("BAGAGEM (KG)", "bagagem_kg", "int64"),
-]
-COLUNAS_RESUMO_ANUAL: tuple[Coluna, ...] = tuple(Coluna(*c) for c in _RESUMO)
 
 # --- microdados (tema 1) ------------------------------------------------------
 # Os nomes do cabeçalho são os do lake. As duas tabelas (BASICA e COMBINADA) têm

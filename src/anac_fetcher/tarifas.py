@@ -1,6 +1,6 @@
 """Coleta dos temas do DataSAS dentro do fluxo do ``FetcherApp``.
 
-Serve às tarifas de passagem e aos demais temas (resumo anual, microdados e voos em
+Serve às tarifas de passagem e aos demais temas (microdados e voos em
 frequências): o que cada grupo tem de próprio fica em :mod:`anac_fetcher.temas_datasas`.
 
 O host baixa por GET e confere o frescor por HEAD (``Last-Modified``). O DataSAS não
