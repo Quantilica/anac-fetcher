@@ -122,8 +122,8 @@ descricao = "Situação do registro: `Em Operação` ou `A Operar`."
 nome = "data_hora_registro"
 nome_na_fonte = ["Data Registro"]
 tipo = "timestamp"
-formato = "dmy_hms"
-descricao = "Instante em que a frequência foi registrada, como `DD/MM/AAAA HH:MM:SS`; a fonte não informa o fuso."
+formato = ["dmy_hms", "iso"]
+descricao = "Instante em que a frequência foi registrada, como `DD/MM/AAAA HH:MM:SS` (ou `AAAA-MM-DD HH:MM:SS`, observado em 2025-10); a fonte não informa o fuso."
 
 [[coluna]]
 nome = "data_inicio_operacao"

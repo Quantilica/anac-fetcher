@@ -420,7 +420,7 @@ def test_voos_aviso_de_fuso_diferente_e_recusado(tmp_path: Path) -> None:
     ("campos", "coluna"),
     [
         ({"seg": "x"}, "opera_segunda_feira"),
-        ({"dt_registro": "2026-02-12 14:30:10"}, "data_hora_registro"),
+        ({"dt_registro": "2026-13-40 14:30:10"}, "data_hora_registro"),
         ({"dt_inicio_operacao": "31/12/2024"}, "data_inicio_operacao"),
         ({"hr_partida": "24:61"}, "hora_partida"),
         ({"nr_assentos": "1,5"}, "quantidade_assentos"),
@@ -432,6 +432,29 @@ def test_voos_valor_fora_do_formato_recusa_o_dia(
     frame = _voos(tmp_path, csv_voos_frequencias(dt.date(2024, 6, 15), 3, **campos))
     with pytest.raises(TiposError, match=coluna):
         lake.conformar(VOOS, frame, ["ano", "mes"])
+
+
+def test_voos_aceita_data_hora_registro_em_iso(tmp_path: Path) -> None:
+    frame = _voos(
+        tmp_path,
+        csv_voos_frequencias(
+            dt.date(2025, 10, 6),
+            2,
+            seg="1",
+            ter="2",
+            qua="3",
+            qui="4",
+            sex="5",
+            sab="6",
+            dom="7",
+            dt_registro="2025-10-06 19:27:11",
+        ),
+    )
+    conformado = lake.conformar(VOOS, frame, ["ano", "mes"])
+    assert (
+        conformado.data["data_hora_registro"].to_list()
+        == [dt.datetime(2025, 10, 6, 19, 27, 11)] * 2
+    )
 
 
 def test_todos_os_datasets_gravam_a_mesma_versao_do_conversor() -> None:
