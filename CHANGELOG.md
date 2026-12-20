@@ -7,6 +7,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-20
+
 ### Removido
 
 - **Grupo e dataset `dados-estatisticos-resumo-anual` (tema 2 do portal DataSAS, apelido `resumo-anual`):** removido do catálogo, dos contratos, da conversão para o lake e da documentação por duplicar integralmente o conteúdo de `dados-estatisticos`. Arquivos brutos já coletados em uma pasta `dados-estatisticos-resumo-anual/` são preservados sem alteração e marcados pelo inventário do conversor (`LakeConverter.inventory`) como `gemeo`, evitando alertas de ausência de Parquet. O suporte genérico do cliente `anac_fetcher.datasas` a temas sem filtro de ano permanece inalterado.
