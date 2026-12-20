@@ -73,12 +73,10 @@ except ImportError as exc:
 from anac_fetcher import __version__
 from anac_fetcher.catalog import ALL_GROUP_KEYS, resolve_group
 from anac_fetcher.catalog_movimentacao import archive_only_slugs
-from anac_fetcher.catalog_resumo_anual import GRUPO_RESUMO_ANUAL
 from anac_fetcher.catalog_voos_frequencias import GRUPO_VOOS_FREQUENCIAS
 from anac_fetcher.leitura_datasas import (
     GRUPOS_DATASAS,
     ler_microdados,
-    ler_resumo_anual,
     ler_voos_frequencias,
     txt_do_zip,
 )
@@ -107,12 +105,18 @@ CONTRACT_SUFFIX = ".columns.toml"
 
 # Grupos com vários arquivos brutos por mês, um por tabela (anexo): cada tabela
 # vira um Parquet por mês, por ``write_group``. Os conjuntos de tarifas de passagem,
-# o resumo anual, os microdados e os voos em frequências também gravam por
-# ``write_group``, um Parquet por mês (ou por ano) com um membro por arquivo bruto.
+# os microdados e os voos em frequências também gravam por ``write_group``, um
+# Parquet por mês com um membro por arquivo bruto.
 # A ``contract_version`` do membro é a do contrato do dataset; suba
 # CONVERTER_VERSION se mudar a leitura (o mês é reconvertido).
 _GRUPOS_POR_TABELA = frozenset({"atrasos-cancelamentos"})
 CONVERTER_VERSION = "2"
+
+#: Pastas históricas preservadas no bruto que são redundantes com outro dataset
+#: do lake (ex.: ``dados-estatisticos-resumo-anual``, redundante com
+#: ``dados-estatisticos``): não entram na conversão, mas o inventário marca seus
+#: arquivos brutos como ``"gemeo"`` para preservar o histórico sem acusar lacuna.
+_PASTAS_REDUNDANTES_SO_ACERVO: tuple[str, ...] = ("dados-estatisticos-resumo-anual",)
 
 
 #: Variantes de granularidade (``_VARIANTES_POR_GRUPO``) e o dataset de cujo contrato
@@ -671,13 +675,11 @@ def _read_datasas(
 ) -> pl.DataFrame:
     """O arquivo bruto de um tema do DataSAS como texto, com os cabeçalhos da fonte.
 
-    Resumo anual: um CSV por ano. Microdados: um ZIP por mês (o ``.txt`` é extraído
-    para uma pasta que some ao fim da leitura). Voos em frequências: um CSV por dia,
-    com o dia do nome em ``dt_arquivo``.
+    Microdados: um ZIP por mês (o ``.txt`` é extraído para uma pasta que some ao
+    fim da leitura). Voos em frequências: um CSV por dia, com o dia do nome em
+    ``dt_arquivo``.
     """
-    if group == GRUPO_RESUMO_ANUAL:
-        data = ler_resumo_anual(raw_file, int(partitions["ano"]), spec)
-    elif group == GRUPO_VOOS_FREQUENCIAS:
+    if group == GRUPO_VOOS_FREQUENCIAS:
         meta = parse_filename(raw_file)
         if meta["day"] is None:
             raise LakeError(f"{raw_file.name}: o nome do arquivo não traz o dia")
@@ -1167,9 +1169,11 @@ class LakeConverter:
         leitor não abre (PDF, imagens, documentos, mapas) vêm como
         ``"nao_tabular"``; os gêmeos de outro formato como ``"gemeo"``; as
         versões anteriores do mesmo formato como ``"superado"``; os arquivos que o
-        catálogo coleta só para o acervo (``lake=False`` em ``EXTRA_FILES``) vêm
-        como ``"gemeo"``, o motivo mais próximo do conjunto fechado do core. Sidecars
-        ``*.manifest.json`` e restos ``*.tmp`` não entram no inventário.
+        catálogo coleta só para o acervo (``lake=False`` em ``EXTRA_FILES``) e as
+        pastas históricas redundantes preservadas no bruto (como
+        ``dados-estatisticos-resumo-anual``, redundante com ``dados-estatisticos``)
+        vêm como ``"gemeo"``, o motivo mais próximo do conjunto fechado do core.
+        Sidecars ``*.manifest.json`` e restos ``*.tmp`` não entram no inventário.
 
         Args:
             input_dir: Raiz dos arquivos brutos da ANAC (a mesma de ``convert``).
@@ -1205,6 +1209,16 @@ class LakeConverter:
             for path, reason in ignored:
                 covered.add(path)
                 planned.append(Planned(path, skip_reason=reason))
+
+        # Pastas históricas preservadas no bruto que duplicam outro dataset do lake:
+        # nenhum arquivo é apagado, mas o inventário os marca como "gemeo".
+        for folder in _PASTAS_REDUNDANTES_SO_ACERVO:
+            archive_dir = input_dir / folder
+            if not archive_dir.is_dir():
+                continue
+            for path in raw_files(archive_dir):
+                covered.add(path)
+                planned.append(Planned(path, skip_reason="gemeo"))
 
         # Fora dos diretórios de grupo o conversor não procura nada. O não
         # tabular é documentação; o tabular fica sem destino para a auditoria

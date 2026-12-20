@@ -20,7 +20,6 @@ except ImportError as exc:
 from anac_fetcher.esquemas_datasas import (  # noqa: E402
     COLUNAS_BASICA,
     COLUNAS_COMBINADA,
-    COLUNAS_RESUMO_ANUAL,
     COLUNAS_VOOS_FREQUENCIAS,
     Coluna,
 )
@@ -199,10 +198,6 @@ CONTRACTS: dict[str, DataContract] = {
     ),
     "tarifas-aereas-internacionais": DataContract(
         "tarifas-aereas-internacionais", _tarifas_internacionais_fields()
-    ),
-    "dados-estatisticos-resumo-anual": DataContract(
-        "dados-estatisticos-resumo-anual",
-        _fields_datasas(COLUNAS_RESUMO_ANUAL, sem=("ano",)),
     ),
     "dados-estatisticos-microdados-basica": DataContract(
         "dados-estatisticos-microdados-basica",

@@ -26,7 +26,6 @@ _ANTIGA = re.compile(
 )
 
 NOVOS = {
-    "dados-estatisticos-resumo-anual",
     "dados-estatisticos-microdados-basica",
     "dados-estatisticos-microdados-combinada",
     "registro-servicos-aereos-frequencias",

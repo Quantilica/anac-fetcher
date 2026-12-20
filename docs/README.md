@@ -1,6 +1,6 @@
 # ANAC — dados abertos (`anac`)
 
-O `anac-fetcher` coleta os dados abertos da Agência Nacional de Aviação Civil (ANAC) publicados no servidor `sistemas.anac.gov.br/dadosabertos` e os converte para o lake em Parquet. A fonte reúne, num só servidor, conjuntos de áreas diferentes: voos e operações aéreas, aeronaves, segurança operacional, operador aéreo, operador aeroportuário e o cadastro de aeródromos. As tarifas aéreas de passageiros, o resumo anual e os microdados das estatísticas do transporte aéreo e os voos em frequências do registro de serviços aéreos vêm de outro portal, o DataSAS (`sas.anac.gov.br`). O conversor declara 29 datasets, um por grupo do catálogo.
+O `anac-fetcher` coleta os dados abertos da Agência Nacional de Aviação Civil (ANAC) publicados no servidor `sistemas.anac.gov.br/dadosabertos` e os converte para o lake em Parquet. A fonte reúne, num só servidor, conjuntos de áreas diferentes: voos e operações aéreas, aeronaves, segurança operacional, operador aéreo, operador aeroportuário e o cadastro de aeródromos. As tarifas aéreas de passageiros, os microdados das estatísticas do transporte aéreo e os voos em frequências do registro de serviços aéreos vêm de outro portal, o DataSAS (`sas.anac.gov.br`). O conversor declara 28 datasets, um por grupo do catálogo.
 
 | Dataset | O que é | Atualização na fonte | Página |
 |---|---|---|---|
@@ -10,7 +10,6 @@ O `anac-fetcher` coleta os dados abertos da Agência Nacional de Aviação Civil
 | `movimentacao-aeroportuaria` | Dados de movimentação aeroportuária | mensal | [movimentacao-aeroportuaria](datasets/movimentacao-aeroportuaria.md) |
 | `tarifas-aereas-domesticas` | Tarifas aéreas de passageiros: domésticas | mensal; meses recentes reescritos | [tarifas-aereas-domesticas](datasets/tarifas-aereas-domesticas.md) |
 | `tarifas-aereas-internacionais` | Tarifas aéreas de passageiros: internacionais | histórico encerrado em 2025-12 | [tarifas-aereas-internacionais](datasets/tarifas-aereas-internacionais.md) |
-| `dados-estatisticos-resumo-anual` | Dados Estatísticos do Transporte Aéreo, por ano (mesmo conteúdo de `dados-estatisticos`) | mensal; o arquivo do ano corrente é reescrito | [dados-estatisticos-resumo-anual](datasets/dados-estatisticos-resumo-anual.md) |
 | `dados-estatisticos-microdados-basica` | Microdados do transporte aéreo: etapas de voo (tabela básica) | mensal, com cerca de um mês e meio de atraso | [dados-estatisticos-microdados-basica](datasets/dados-estatisticos-microdados-basica.md) |
 | `dados-estatisticos-microdados-combinada` | Microdados do transporte aéreo: etapas combinadas (tabela combinada) | mensal, com cerca de um mês e meio de atraso | [dados-estatisticos-microdados-combinada](datasets/dados-estatisticos-microdados-combinada.md) |
 | `registro-servicos-aereos-frequencias` | Registro de serviços aéreos: voos em frequências (um retrato por dia, de 2024 em diante) | diária | [registro-servicos-aereos-frequencias](datasets/registro-servicos-aereos-frequencias.md) |
@@ -40,13 +39,12 @@ O `anac-fetcher` coleta os dados abertos da Agência Nacional de Aviação Civil
 - A maior parte dos arquivos sai em mais de um formato (CSV, JSON, XLS) com o mesmo conteúdo. O conversor escolhe um por conteúdo: CSV, depois JSON, depois XLS. Três grupos preferem o JSON porque o CSV está quebrado: `empresas-aereas` (separador `\"` literal e cabeçalho repetido), `aero-pistas-pouso` e `aero-posicoes-estacionamento` (CSV sem linha de cabeçalho).
 - Cada conjunto tem uma página de metadados no portal da ANAC, com área de contato, periodicidade e, em quase todos, um dicionário de campos. As páginas não informam licença (conferido em 2026-11-15). Para alguns arquivos de aeródromos (helipontos públicos, excluídos, segurança aeroportuária, PZR, plano diretor) não há página de metadados.
 - Várias páginas descrevem uma versão anterior do arquivo: o cadastro de aeródromos públicos traz 50 colunas e a página lista 38; as pistas de pouso e decolagem trazem 16 campos técnicos e a página lista cerca de 60. As colunas sem correspondência ficam como "Sem descrição oficial" nas páginas dos datasets.
-- Os conjuntos do DataSAS (tarifas, resumo anual, microdados e voos em frequências) vêm de um portal de formulário, sem endereço por arquivo: o fetcher lista a grade de arquivos de cada tema e ano e baixa um ZIP por arquivo. A data e hora da grade fazem o papel do `Last-Modified`. A grade nem sempre diz a verdade: lista arquivos que o portal entrega vazios (as internacionais até 2015-05, os voos em frequências de 2018 a 2023) e repete nomes.
+- Os conjuntos do DataSAS (tarifas, microdados e voos em frequências) vêm de um portal de formulário, sem endereço por arquivo: o fetcher lista a grade de arquivos de cada tema e ano e baixa um ZIP por arquivo. A data e hora da grade fazem o papel do `Last-Modified`. A grade nem sempre diz a verdade: lista arquivos que o portal entrega vazios (as internacionais até 2015-05, os voos em frequências de 2018 a 2023) e repete nomes.
 - Os arquivos de texto vêm em UTF-8 ou Windows-1252 e, em vários, com uma primeira linha de preâmbulo ("Atualizado em: AAAA-MM-DD" ou "Criado em: AAAA-MM-DD") antes do cabeçalho.
 
 ## Partições e granularidade
 
 - `ano` e `mes`: `vra`, `atrasos-cancelamentos`, `movimentacao-aeroportuaria`, `tarifas-aereas-domesticas`, `tarifas-aereas-internacionais`, `dados-estatisticos-microdados-basica`, `dados-estatisticos-microdados-combinada`, `registro-servicos-aereos-frequencias` (um Parquet por mês, com um membro por dia), `rab` e `drones` (histórico mensal).
-- `ano`: `dados-estatisticos-resumo-anual`.
 - Sem partição: os demais, que são fotografias do cadastro vigente.
 - `rab` e `drones` também têm o cadastro vigente, sem período, que o conversor grava em `rab-atual` e `drones-atual`. Esses dois datasets não constam em `datasets()` e por isso não têm página própria: cada um usa o contrato de colunas do dataset base (`rab` ou `drones`) sob o próprio id, com as mesmas colunas e tipos, e a página de `rab` ou de `drones` os descreve.
 

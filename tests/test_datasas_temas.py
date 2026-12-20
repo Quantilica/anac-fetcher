@@ -1,4 +1,4 @@
-"""Resumo anual, microdados e voos em frequências do DataSAS: catálogo e coleta."""
+"""Microdados e voos em frequências do DataSAS: catálogo e coleta."""
 
 from __future__ import annotations
 
@@ -15,7 +15,6 @@ from quantilica.core.manifests import manifest_sidecar_path, read_manifest_sidec
 
 from anac_fetcher import catalog, plugin, tarifas
 from anac_fetcher import catalog_microdados as cm
-from anac_fetcher import catalog_resumo_anual as cr
 from anac_fetcher import catalog_voos_frequencias as cv
 from anac_fetcher.catalog import GROUP_ALIASES, GROUPS
 from anac_fetcher.datasas import DataSAS, Ritmo, ler_endereco, montar_endereco
@@ -23,7 +22,6 @@ from anac_fetcher.storage import _GROUP_DIRS
 from anac_fetcher.tarifas import ARQUIVO_VAZIO, FonteDataSAS
 
 from .dados_datasas import (
-    csv_resumo_anual,
     csv_voos_frequencias,
     zip_de_microdados,
 )
@@ -32,7 +30,6 @@ from .datasas_falso import ArquivoFalso, PortalFalso, TemaFalso
 pytest.importorskip("quantilica.cli.sdk")
 
 IDENT = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-RESUMO = cr.GRUPO_RESUMO_ANUAL
 BASICA = cm.GRUPO_BASICA
 COMBINADA = cm.GRUPO_COMBINADA
 VOOS = cv.GRUPO_VOOS_FREQUENCIAS
@@ -43,16 +40,18 @@ DIA = dt.date(2024, 6, 15)
 
 
 def test_grupos_novos_no_catalogo_unificado_e_na_norma_de_nomes() -> None:
-    for grupo in (RESUMO, BASICA, COMBINADA, VOOS):
+    for grupo in (BASICA, COMBINADA, VOOS):
         assert grupo in GROUPS
         assert IDENT.match(grupo) and len(grupo) <= 40, grupo
         assert _GROUP_DIRS[grupo] == grupo  # pasta no bruto == grupo == dataset
+    assert "dados-estatisticos-resumo-anual" not in GROUPS
+    assert "dados-estatisticos-resumo-anual" not in _GROUP_DIRS
     # nenhum nome colide com os grupos que já existiam
     assert len(set(GROUPS)) == len(GROUPS)
 
 
 def test_apelidos_e_macros() -> None:
-    assert catalog.resolve_group("resumo-anual") == RESUMO
+    assert catalog.resolve_group("resumo-anual") is None
     assert catalog.resolve_group("microdados-basica") == BASICA
     assert catalog.resolve_group("microdados-combinada") == COMBINADA
     assert catalog.resolve_group("voos-frequencias") == VOOS
@@ -60,27 +59,10 @@ def test_apelidos_e_macros() -> None:
     assert catalog.expand_group("datasas") == [
         "tarifas-aereas-domesticas",
         "tarifas-aereas-internacionais",
-        RESUMO,
         BASICA,
         COMBINADA,
         VOOS,
     ]
-
-
-def test_resumo_anual_um_arquivo_por_ano_sem_filtro_de_ano_no_endereco() -> None:
-    entradas = cr.resumo_anual(dt.date(2026, 12, 17))
-    assert [e["year"] for e in entradas] == list(range(2000, 2027))
-    primeira = entradas[0]
-    assert primeira["id"] == f"{RESUMO}_2000" and primeira["ext"] == "csv"
-    assert primeira["month"] is None
-    endereco = ler_endereco(primeira["url"])
-    assert endereco is not None
-    assert (endereco.tema, endereco.ano, endereco.arquivo) == (
-        2,
-        None,
-        "RESUMO_ANUAL_2000.CSV",
-    )
-    assert [e["year"] for e in entradas if e.get("pending_publication")] == [2026]
 
 
 def test_microdados_dois_arquivos_por_mes_com_a_borda_pendente() -> None:
@@ -130,10 +112,6 @@ def test_o_caminho_no_bruto_segue_a_norma_para_arquivos_diarios(tmp_path: Path) 
     entrada_mes = cm.microdados(BASICA, dt.date(2020, 1, 20))[0]
     assert plugin.path_builder(tmp_path, dict(entrada_mes), DIA).name == (
         f"{BASICA}_2000-01@20240615.zip"
-    )
-    anual = cr.resumo_anual(dt.date(2020, 1, 20))[19]
-    assert plugin.path_builder(tmp_path, dict(anual), DIA).name == (
-        f"{RESUMO}_2019@20240615.csv"
     )
 
 
@@ -190,7 +168,6 @@ def test_sync_resolve_grupo_com_periodo_e_lista_sem_rede(tmp_path: Path) -> None
 
 # --- coleta contra o portal falso ---------------------------------------------
 
-CSV_RESUMO = csv_resumo_anual(2019)
 ZIP_BASICA = zip_de_microdados(BASICA, 2019, 1)
 ZIP_COMBINADA = zip_de_microdados(COMBINADA, 2019, 1)
 
@@ -201,33 +178,6 @@ def _arq(nome: str, dia: dt.datetime, conteudo: bytes, **kw: Any) -> ArquivoFals
 
 @pytest.fixture
 def portal() -> Iterator[PortalFalso]:
-    resumo = TemaFalso(
-        2,
-        "Consolidados",
-        {
-            None: [
-                _arq(
-                    "BASE_10_ANOS.ZIP",
-                    dt.datetime(2026, 11, 12, 22, 4, 44),
-                    b"nao entra no catalogo",
-                    tamanho="15,36Mb",
-                ),
-                _arq(
-                    "RESUMO_ANUAL_2019.CSV",
-                    dt.datetime(2026, 11, 12, 19, 10, 59),
-                    CSV_RESUMO,
-                    tamanho="9,26Mb",
-                ),
-                _arq(
-                    "RESUMO_ANUAL_2020.CSV",
-                    dt.datetime(2026, 11, 12, 19, 11, 59),
-                    csv_resumo_anual(2020),
-                    tamanho="9,26Mb",
-                ),
-            ]
-        },
-        colunas=("nome", "data", "tamanho"),
-    )
     micro = TemaFalso(
         1,
         "Microdados",
@@ -277,7 +227,7 @@ def portal() -> Iterator[PortalFalso]:
             ]
         },
     )
-    with PortalFalso([resumo, micro, voos]) as servidor:
+    with PortalFalso([micro, voos]) as servidor:
         yield servidor
 
 
@@ -325,22 +275,6 @@ def _voos(portal: PortalFalso, dia: int) -> dict[str, Any]:
     return _entrada(portal, VOOS, year=2024, month=6, day=dia)
 
 
-def test_resumo_anual_grava_o_csv_latin1_sem_filtro_de_ano(
-    app, portal: PortalFalso, tmp_path: Path
-) -> None:
-    entrada = _entrada(portal, RESUMO, year=2019)
-    baixados, total, erros = app.download_datasets([entrada], tmp_path, workers=1)
-    assert (baixados, total, erros) == (1, 1, [])
-    destino = tmp_path / RESUMO / f"{RESUMO}_2019@20261112.csv"
-    assert destino.read_bytes() == CSV_RESUMO
-    manifest = read_manifest_sidecar(destino)
-    assert manifest is not None and manifest.source_meta is not None
-    assert manifest.source_meta.content_type == "text/csv"
-    assert manifest.metadata["datasas_arquivo"] == "RESUMO_ANUAL_2019.CSV"
-    # o tema não tem filtro de ano: uma listagem e nenhum POST de ano
-    assert portal.contar("lista") == 1
-
-
 def test_microdados_guardam_o_zip_interno_como_a_fonte_o_chama(
     app, portal: PortalFalso, tmp_path: Path
 ) -> None:
@@ -378,16 +312,14 @@ def test_voos_dia_grava_o_csv_com_o_dia_no_nome(
 def test_cabecalho_que_a_fonte_nunca_publicou_recusa_sem_gravar(
     app, portal: PortalFalso, tmp_path: Path
 ) -> None:
-    portal.temas[2].arquivos[None][1].conteudo = b"A;B;C\r\n1;2;3\r\n"
     portal.temas[1].arquivos[2019][0].conteudo = b"PK\x03\x04 nao e um zip"
     portal.temas[35].arquivos[2024][0].conteudo = b"\xef\xbb\xbfA;B\r\n1;2\r\n"
     entradas = [
-        _entrada(portal, RESUMO, year=2019),
         _entrada(portal, BASICA, year=2019, month=1),
         _voos(portal, 15),
     ]
     baixados, _, erros = app.download_datasets(entradas, tmp_path, workers=1)
-    assert baixados == 0 and len(erros) == 3, (baixados, erros)
+    assert baixados == 0 and len(erros) == 2, (baixados, erros)
     assert not list(tmp_path.rglob("*.csv")) and not list(tmp_path.rglob("*.zip"))
     assert not list(tmp_path.rglob("*.manifest.json"))
 
@@ -477,10 +409,18 @@ def test_escolher_copia_e_estavel() -> None:
 def test_nome_repetido_em_tema_que_nao_o_tolera_e_erro(
     app, portal: PortalFalso, tmp_path: Path
 ) -> None:
-    grade = portal.temas[2].arquivos[None]
-    grade.append(_arq("RESUMO_ANUAL_2019.CSV", dt.datetime(2026, 11, 13), CSV_RESUMO))
+    grade = portal.temas[1].arquivos[2019]
+    grade.append(
+        _arq(
+            "BASICA2019-01.ZIP",
+            dt.datetime(2025, 4, 18, 18, 18, 14),
+            ZIP_BASICA,
+            ano=2019,
+            mes=1,
+        )
+    )
     _, _, erros = app.download_datasets(
-        [_entrada(portal, RESUMO, year=2019)], tmp_path, workers=1
+        [_entrada(portal, BASICA, year=2019, month=1)], tmp_path, workers=1
     )
     assert len(erros) == 1 and "2 arquivos" in erros[0][1]
 
@@ -577,10 +517,10 @@ def test_force_confere_de_novo_o_arquivo_vazio(
 def test_vazio_em_grupo_que_nao_o_tolera_e_erro_e_nada_e_marcado(
     app, portal: PortalFalso, tmp_path: Path
 ) -> None:
-    portal.temas[2].arquivos[None][1].modo = "vazio"
+    portal.temas[1].arquivos[2019][0].modo = "vazio"
     portal.temas[1].arquivos[2019][1].modo = "vazio"
     entradas = [
-        _entrada(portal, RESUMO, year=2019),
+        _entrada(portal, BASICA, year=2019, month=1),
         _entrada(portal, COMBINADA, year=2019, month=1),
     ]
     baixados, _, erros = app.download_datasets(entradas, tmp_path, workers=1)
@@ -627,7 +567,7 @@ def test_execucao_padrao_nao_inclui_os_grupos_do_datasas(
     assert padrao == [g for g in GROUPS if g not in PORTAL]
     assert plugin.resolve_groups_com_periodo([]) == padrao
     assert "tarifas-aereas-domesticas" not in padrao and "vra" in padrao
-    assert len(PORTAL) == 6
+    assert len(PORTAL) == 5
 
 
 @pytest.mark.parametrize("valor", ["1", "true", "SIM"])

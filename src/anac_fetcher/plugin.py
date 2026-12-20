@@ -91,8 +91,8 @@ def resolve_groups_com_periodo(keys: Iterable[str] | None) -> list[str]:
     de grupo também vale (``microdados@2019``). O resultado leva o período
     (``grupo@2019``), que ``list_datasets`` filtra.
 
-    **Execução padrão** (sem grupos): os grupos do portal DataSAS (tarifas, resumo
-    anual, microdados e voos em frequências) ficam de fora, porque a carga inicial
+    **Execução padrão** (sem grupos): os grupos do portal DataSAS (tarifas,
+    microdados e voos em frequências) ficam de fora, porque a carga inicial
     deles é de milhares de arquivos e se faz por grupo e por período. Entram com
     ``ANAC_DATASAS_PADRAO=1`` no ambiente. Grupo, apelido (``datasas``,
     ``tarifas``) e período explícitos valem sempre, sem depender da variável.

@@ -168,3 +168,39 @@ def test_inventory_covers_files_outside_group_dirs(tmp_path: Path) -> None:
 
 def test_inventory_of_missing_directory_is_empty(tmp_path: Path) -> None:
     assert converter.inventory(tmp_path / "nao-existe") == []
+
+
+def test_inventory_marks_archived_resumo_anual_as_gemeo(tmp_path: Path) -> None:
+    raw = tmp_path / "raw"
+    resumo_dir = raw / "dados-estatisticos-resumo-anual"
+    _write(
+        resumo_dir / "dados-estatisticos-resumo-anual_2019@20261218.csv",
+        "ANO;MÊS\n2019;1\n",
+    )
+    _write(
+        resumo_dir / "dados-estatisticos-resumo-anual_2020@20261218.csv",
+        "ANO;MÊS\n2020;1\n",
+    )
+    (
+        resumo_dir / "dados-estatisticos-resumo-anual_2019@20261218.csv.manifest.json"
+    ).write_text("{}", encoding="utf-8")
+    (resumo_dir / ".dados-estatisticos-resumo-anual_2020@20261218.csv.tmp").write_text(
+        "resto", encoding="utf-8"
+    )
+
+    assert "dados-estatisticos-resumo-anual" not in converter.datasets()
+
+    items = _by_name(converter.inventory(raw))
+    assert set(items) == {
+        "dados-estatisticos-resumo-anual_2019@20261218.csv",
+        "dados-estatisticos-resumo-anual_2020@20261218.csv",
+    }
+    for item in items.values():
+        assert item.dataset is None
+        assert item.skip_reason == "gemeo"
+
+    lake = tmp_path / "lake"
+    result = converter.convert(raw, lake)
+    assert result.errors == []
+    assert result.converted == 0
+    assert not (lake / "anac" / "dados-estatisticos-resumo-anual").exists()

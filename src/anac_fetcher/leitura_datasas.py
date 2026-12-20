@@ -1,4 +1,4 @@
-"""Leitura dos CSV do DataSAS (resumo anual, microdados, voos em frequências).
+"""Leitura dos CSV do DataSAS (microdados e voos em frequências).
 
 Como nas tarifas (:mod:`anac_fetcher.tarifas_leitura`), cada arquivo é lido como
 texto pelo leitor do fetcher (codificação decidida antes, aspas, BOM) e o cabeçalho é
@@ -25,12 +25,10 @@ from quantilica.core.exceptions import StorageError
 from quantilica.core.files import extracted_archive
 
 from .catalog_microdados import GRUPO_BASICA, GRUPO_COMBINADA
-from .catalog_resumo_anual import GRUPO_RESUMO_ANUAL
 from .catalog_voos_frequencias import GRUPO_VOOS_FREQUENCIAS, PREAMBULO_VOOS_FREQUENCIAS
 from .esquemas_datasas import (
     COLUNAS_BASICA,
     COLUNAS_COMBINADA,
-    COLUNAS_RESUMO_ANUAL,
     COLUNAS_VOOS_FREQUENCIAS,
     Coluna,
     cabecalho,
@@ -42,17 +40,13 @@ from .wrangling import ContractError
 __all__ = [
     "GRUPOS_DATASAS",
     "ler_microdados",
-    "ler_resumo_anual",
     "ler_voos_frequencias",
     "txt_do_zip",
 ]
 
-GRUPOS_DATASAS = frozenset(
-    {GRUPO_RESUMO_ANUAL, GRUPO_BASICA, GRUPO_COMBINADA, GRUPO_VOOS_FREQUENCIAS}
-)
+GRUPOS_DATASAS = frozenset({GRUPO_BASICA, GRUPO_COMBINADA, GRUPO_VOOS_FREQUENCIAS})
 
 _ESQUEMAS = {
-    GRUPO_RESUMO_ANUAL: COLUNAS_RESUMO_ANUAL,
     GRUPO_BASICA: COLUNAS_BASICA,
     GRUPO_COMBINADA: COLUNAS_COMBINADA,
     GRUPO_VOOS_FREQUENCIAS: COLUNAS_VOOS_FREQUENCIAS,
@@ -119,30 +113,6 @@ def _conferir_chave(frame: pl.DataFrame, chave: tuple[str, ...], nome: str) -> N
             nome,
             f"a chave {chave} se repete em {quantas} linha(s), por exemplo {exemplo}",
         )
-
-
-def ler_resumo_anual(path: Path, ano: int, spec: dict[str, Any]) -> pl.DataFrame:
-    """Lê ``RESUMO_ANUAL_AAAA.CSV`` e devolve as colunas como texto, sem ``ANO``.
-
-    Args:
-        path: O CSV bruto (latin-1, sem aspas).
-        ano: Ano da partição (do nome do arquivo).
-        spec: Especificação de leitura do grupo (``wrangling.spec_for``).
-
-    Raises:
-        ContractError: Cabeçalho novo, ano diferente do arquivo ou mês fora de 1 a 12.
-    """
-    nome = path.name
-    # A fonte tem aspas soltas no meio de um nome (``SURAMERICANAS "LAS"``): o leitor
-    # do fetcher repara a leitura (ver ``reader._read_csv``) sem alterar o campo.
-    frame = read_csv(path, spec)
-    _conferir_cabecalho(frame, COLUNAS_RESUMO_ANUAL, GRUPO_RESUMO_ANUAL, nome)
-    frame = _vazio_para_nulo(frame)
-    _conferir_periodo(frame, nome, ANO=ano)
-    meses = frame["MÊS"].str.strip_chars().cast(pl.Int64, strict=False)
-    if meses.null_count() or (meses < 1).any() or (meses > 12).any():
-        raise _erro(nome, "MÊS fora do intervalo de 1 a 12")
-    return frame.drop("ANO")
 
 
 @contextmanager

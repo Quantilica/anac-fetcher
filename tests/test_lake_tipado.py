@@ -157,7 +157,6 @@ def _csv(dataset_id: str) -> str:
 # (JSON, ZIP, aviso de fuso, colunas de período) têm provas próprias.
 _PROPRIOS = {
     "empresas-aereas",
-    "dados-estatisticos-resumo-anual",
     "dados-estatisticos-microdados-basica",
     "dados-estatisticos-microdados-combinada",
     "registro-servicos-aereos-frequencias",

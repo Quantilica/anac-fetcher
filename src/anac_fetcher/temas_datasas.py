@@ -24,11 +24,6 @@ from .catalog_microdados import (
     GRUPO_COMBINADA,
     TEMA_MICRODADOS,
 )
-from .catalog_resumo_anual import (
-    CABECALHO_RESUMO_ANUAL,
-    GRUPO_RESUMO_ANUAL,
-    TEMA_RESUMO_ANUAL,
-)
 from .catalog_tarifas import (
     GRUPO_DOMESTICAS,
     GRUPO_INTERNACIONAIS,
@@ -130,19 +125,6 @@ def _validar_tarifas(grupo: str) -> Validador:
     return validar
 
 
-def _validar_resumo_anual(dados: bytes, nome: str) -> None:
-    cabecalho, _, resto = dados.partition(b"\n")
-    colunas = _colunas(cabecalho)
-    if tuple(colunas) != CABECALHO_RESUMO_ANUAL:
-        raise RespostaInesperadaError(
-            f"o CSV {nome!r} tem um cabeçalho que a fonte nunca publicou para "
-            f"{GRUPO_RESUMO_ANUAL}: {colunas[:8]} ({len(colunas)} colunas; "
-            f"esperadas {len(CABECALHO_RESUMO_ANUAL)})"
-        )
-    if not resto.strip():
-        raise RespostaInesperadaError(f"o CSV {nome!r} tem só o cabeçalho, sem linhas")
-
-
 def _validar_microdados(grupo: str, esperado: tuple[str, ...]) -> Validador:
     """O arquivo guardado é o ZIP interno, com um ``.txt`` de cabeçalho conhecido."""
 
@@ -241,13 +223,6 @@ _TEMAS: tuple[TemaDataSAS, ...] = (
         "csv",
         _CSV,
         _validar_tarifas(GRUPO_INTERNACIONAIS),
-    ),
-    TemaDataSAS(
-        GRUPO_RESUMO_ANUAL,
-        TEMA_RESUMO_ANUAL,
-        "csv",
-        _CSV,
-        _validar_resumo_anual,
     ),
     TemaDataSAS(
         GRUPO_BASICA,
