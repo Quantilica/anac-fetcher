@@ -1,7 +1,7 @@
 {
   "fonte": "anac",
   "dataset": "dados-estatisticos-microdados-combinada",
-  "gerado_em": "2026-12-17T19:54:20+00:00",
+  "gerado_em": "2026-12-21T00:40:34+00:00",
   "particoes": [
     "ano",
     "mes"
@@ -11,548 +11,730 @@
       "nome": "codigo_combinada",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "codigo_empresa",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "codigo_icao_empresa",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "codigo_iata_empresa",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_empresa",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_pais_empresa",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "descricao_tipo_empresa",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "numero_voo",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "numero_singular",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "codigo_interno_di",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "codigo_di",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "descricao_di",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "descricao_grupo_di",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "data_voo",
       "tipos": [
         "date32[day]"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "ano_voo",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "semestre_voo",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_semestre_voo",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "trimestre_voo",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_trimestre_voo",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "mes_voo",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_mes_voo",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "semana_voo",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_dia_semana_voo",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "dia_voo",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "ano_mes_voo",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "codigo_interno_tipo_linha",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "codigo_tipo_linha",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "descricao_tipo_linha",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "descricao_natureza_tipo_linha",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "descricao_servico_tipo_linha",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "descricao_natureza_etapa",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "hora_partida_real",
       "tipos": [
         "time64[us]"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "data_partida_real",
       "tipos": [
         "date32[day]"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "ano_partida_real",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "semestre_partida_real",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_semestre_partida_real",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "trimestre_partida_real",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_trimestre_partida_real",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "mes_partida_real",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_mes_partida_real",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "semana_partida_real",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_dia_semana_partida_real",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "dia_partida_real",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "ano_mes_partida_real",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "codigo_interno_aerodromo_origem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "codigo_icao_origem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "codigo_iata_origem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_aerodromo_origem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_municipio_origem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "sigla_uf_origem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_regiao_origem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_pais_origem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_continente_origem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "numero_etapa",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "hora_chegada_real",
       "tipos": [
         "time64[us]"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "data_chegada_real",
       "tipos": [
         "date32[day]"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "ano_chegada_real",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "semestre_chegada_real",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_semestre_chegada_real",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "trimestre_chegada_real",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_trimestre_chegada_real",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "mes_chegada_real",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_mes_chegada_real",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "semana_chegada_real",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_dia_semana_chegada_real",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "dia_chegada_real",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "ano_mes_chegada_real",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "codigo_interno_aerodromo_destino",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "codigo_icao_destino",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "codigo_iata_destino",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_aerodromo_destino",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_municipio_destino",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "sigla_uf_destino",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_regiao_destino",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_pais_destino",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_continente_destino",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "quantidade_escalas_destino",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "codigo_cotran",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "descricao_cotran",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "quantidade_passageiros_pagos",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "quantidade_passageiros_gratis",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "bagagem_livre_kg",
       "tipos": [
         "int64"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "bagagem_excesso_kg",
       "tipos": [
         "int64"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "carga_paga_kg",
       "tipos": [
         "int64"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "carga_gratis_kg",
       "tipos": [
         "int64"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "correio_kg",
       "tipos": [
         "int64"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "codigo_interno_arquivo",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "nome_arquivo",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "numero_linha",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "data_hora_sistema",
       "tipos": [
         "timestamp[us]"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     },
     {
       "nome": "_origem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2000-01",
+      "periodo_fim": "2026-10"
     }
   ],
-  "arquivos": 2
+  "arquivos": 322
 }

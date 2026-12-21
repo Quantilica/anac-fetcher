@@ -1,7 +1,7 @@
 {
   "fonte": "anac",
   "dataset": "registro-servicos-aereos-frequencias",
-  "gerado_em": "2026-12-17T19:54:20+00:00",
+  "gerado_em": "2026-12-21T00:40:34+00:00",
   "particoes": [
     "ano",
     "mes"
@@ -11,182 +11,242 @@
       "nome": "data_arquivo",
       "tipos": [
         "date32[day]"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "codigo_icao_empresa",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "nome_empresa",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "numero_voo",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "codigo_icao_equipamento",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "opera_segunda_feira",
       "tipos": [
         "bool"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "opera_terca_feira",
       "tipos": [
         "bool"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "opera_quarta_feira",
       "tipos": [
         "bool"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "opera_quinta_feira",
       "tipos": [
         "bool"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "opera_sexta_feira",
       "tipos": [
         "bool"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "opera_sabado",
       "tipos": [
         "bool"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "opera_domingo",
       "tipos": [
         "bool"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "quantidade_assentos",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "codigo_siros",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "descricao_situacao_siros",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "data_hora_registro",
       "tipos": [
         "timestamp[us]"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "data_inicio_operacao",
       "tipos": [
         "date32[day]"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "data_fim_operacao",
       "tipos": [
         "date32[day]"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "descricao_natureza_operacao",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "numero_etapa",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "codigo_icao_origem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "nome_aeroporto_origem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "codigo_icao_destino",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "nome_aeroporto_destino",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "hora_partida",
       "tipos": [
         "time64[us]"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "hora_chegada",
       "tipos": [
         "time64[us]"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "descricao_tipo_servico",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "descricao_objeto_transporte",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "descricao_codeshare",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "_origem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2024-01",
+      "periodo_fim": "2026-12"
     }
   ],
-  "arquivos": 2
+  "arquivos": 33
 }

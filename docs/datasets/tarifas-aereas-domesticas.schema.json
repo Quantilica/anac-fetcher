@@ -1,7 +1,7 @@
 {
   "fonte": "anac",
   "dataset": "tarifas-aereas-domesticas",
-  "gerado_em": "2026-12-17T19:54:20+00:00",
+  "gerado_em": "2026-12-21T00:40:33+00:00",
   "particoes": [
     "ano",
     "mes"
@@ -11,38 +11,50 @@
       "nome": "codigo_icao_empresa",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2002-01",
+      "periodo_fim": "2026-11"
     },
     {
       "nome": "codigo_icao_origem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2002-01",
+      "periodo_fim": "2026-11"
     },
     {
       "nome": "codigo_icao_destino",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2002-01",
+      "periodo_fim": "2026-11"
     },
     {
       "nome": "valor_tarifa",
       "tipos": [
         "decimal128(12, 2)"
-      ]
+      ],
+      "periodo_inicio": "2002-01",
+      "periodo_fim": "2026-11"
     },
     {
       "nome": "quantidade_assentos",
       "tipos": [
         "int32"
-      ]
+      ],
+      "periodo_inicio": "2002-01",
+      "periodo_fim": "2026-11"
     },
     {
       "nome": "_origem",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2002-01",
+      "periodo_fim": "2026-11"
     }
   ],
-  "arquivos": 7
+  "arquivos": 299
 }
