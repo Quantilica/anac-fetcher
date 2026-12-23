@@ -66,5 +66,20 @@ def test_conteudo_do_lake_igual_ao_do_conversor_anterior(tmp_path: Path) -> None
     assert sorted(k for k in atual if not _SEM_SUFIXO.match(k)) == esperadas
     for chave in esperadas:
         assert atual[chave]["linhas"] == golden[chave]["linhas"], chave
-        assert atual[chave]["colunas"] == golden[chave]["colunas"], chave
-        assert atual[chave]["conteudo"] == golden[chave]["conteudo"], chave
+        # O golden guarda o contrato inteiro, com as colunas que a fonte não traz
+        # nulas; o conversor atual não as grava (ficam em ``missing_columns``). O
+        # que ele grava tem de ser igual ao golden, e o que omite, nulo no golden.
+        nomes = [c[0] for c in golden[chave]["colunas"]]
+        gravadas = [c[0] for c in atual[chave]["colunas"]]
+        assert set(gravadas) <= set(nomes), chave
+        indices = [nomes.index(c) for c in gravadas]
+        assert [golden[chave]["colunas"][i] for i in indices] == atual[chave][
+            "colunas"
+        ], chave
+        omitidas = [i for i in range(len(nomes)) if i not in indices]
+        for linha in golden[chave]["conteudo"]:
+            assert all(linha[i] == "" for i in omitidas), (chave, nomes[omitidas[0]])
+        projetado = sorted(
+            [linha[i] for i in indices] for linha in golden[chave]["conteudo"]
+        )
+        assert atual[chave]["conteudo"] == projetado, chave

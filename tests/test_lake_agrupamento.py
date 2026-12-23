@@ -123,10 +123,21 @@ def test_anexos_de_esquemas_diferentes_nao_sao_juntados(
         for p in pasta.glob("*.parquet")
     }  # -1: _origem
     assert colunas == {
-        # o contrato é um só: a coluna que o anexo não traz fica nula, com o tipo
+        # o contrato é um só (10 colunas): a que o anexo não traz não é gravada
         "anexo-i.parquet": 10,
-        "anexo-ii.parquet": 10,
-        "anexo-iii.parquet": 10,
+        "anexo-ii.parquet": 9,
+        "anexo-iii.parquet": 8,
+    }
+    # e fica registrada no membro, para o leitor distinguir "ausente" de "toda nula"
+    ausentes = {}
+    for p in pasta.glob("*.parquet"):
+        meta = pq.ParquetFile(p).metadata.metadata
+        [membro] = json.loads(meta[META_MEMBERS.encode()]).values()
+        ausentes[p.name.split("_")[-1]] = membro.get("missing_columns", [])
+    assert ausentes == {
+        "anexo-i.parquet": [],
+        "anexo-ii.parquet": ["numero_voo"],
+        "anexo-iii.parquet": ["descricao_empresa", "numero_voo"],
     }
 
 
