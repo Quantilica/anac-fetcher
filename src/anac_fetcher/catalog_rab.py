@@ -11,10 +11,11 @@ pontuais (ex.: alguns meses de 2022 sem ``json``) não foram mapeadas
 individualmente — falhas de download por arquivo não interrompem a
 sincronização (ver FetcherApp/plugin).
 
-O arquivo do mês corrente só aparece alguns dias depois da virada do mês (em
-2026 a primeira versão guardada de outubro, novembro e dezembro é dos dias 4, 3 e 2),
-por isso o mês corrente leva ``pending_publication`` (404 é "ainda não publicado");
-os anteriores são firmes.
+O arquivo do mês corrente é regenerado pela ANAC toda madrugada, e o do mês novo pode
+não existir ainda no dia 1 (atraso de geração): o 404 desse dia é "ainda não publicado".
+Por isso o mês corrente leva ``pending_publication``; os anteriores são firmes. (Os dias
+4, 3 e 2 de out, nov e dez/2026 são só as primeiras versões que ficaram guardadas com
+arquivo de dados, não a data em que o arquivo passou a existir.)
 """
 
 import datetime as dt

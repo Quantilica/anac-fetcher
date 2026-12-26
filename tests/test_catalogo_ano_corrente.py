@@ -208,3 +208,126 @@ def test_drones_e_rab_nao_mudam_nada_alem_da_marca_de_pendente() -> None:
     rab = catalog_rab._rab_hist_entries_list(D(2026, 12, 25))
     assert rab[0]["id"] == "rab-hist-2017-01-json"
     assert not [e for e in rab if (e["year"], e["month"]) == (2019, 5)]
+
+
+# --- catálogo exportado e sync de ponta a ponta ----------------------------------
+
+
+@pytest.fixture
+def catalogo_em(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[dt.date], None]]:
+    """Recarrega drones, RAB e o catálogo agregado com o relógio congelado."""
+    from anac_fetcher import catalog as catalogo
+
+    modulos = (catalog_drones, catalog_rab, catalogo)
+
+    def _recarrega(hoje: dt.date) -> None:
+        class _Hoje(dt.date):
+            @classmethod
+            def today(cls) -> _Hoje:
+                return cls(hoje.year, hoje.month, hoje.day)
+
+        monkeypatch.setattr(datetime, "date", _Hoje)
+        try:
+            for modulo in modulos:
+                importlib.reload(modulo)
+        finally:
+            monkeypatch.undo()
+
+    yield _recarrega
+    monkeypatch.undo()
+    for modulo in modulos:
+        importlib.reload(modulo)
+
+
+def test_catalogo_exportado_em_janeiro_de_2027_traz_o_mes_novo_pendente(
+    catalogo_em,
+) -> None:
+    from anac_fetcher import catalog as catalogo
+
+    catalogo_em(D(2027, 1, 1))
+    drones = {e["id"]: e for e in catalogo.list_datasets("drones")}
+    for ext in ("csv", "json"):
+        assert drones[f"drones-hist-2027-01-{ext}"].get("pending_publication") is True
+        assert "pending_publication" not in drones[f"drones-hist-2026-12-{ext}"]
+    rab = {e["id"]: e for e in catalogo.list_datasets("rab")}
+    for ext in ("csv", "json", "xls"):
+        assert rab[f"rab-hist-2027-01-{ext}"].get("pending_publication") is True
+        assert "pending_publication" not in rab[f"rab-hist-2026-12-{ext}"]
+
+
+def test_sync_pula_o_mes_novo_pendente_e_falha_o_firme_com_codigo_3(
+    tmp_path, monkeypatch: pytest.MonkeyPatch, catalogo_em
+) -> None:
+    """404 em 2027-01 (pendente) é pulado; 404 em 2026-12 (firme) é falha parcial."""
+    import json
+
+    import httpx2
+    from quantilica.core.http import HttpClient
+    from typer.testing import CliRunner
+
+    from anac_fetcher import catalog as catalogo
+    from anac_fetcher.plugin import app, fetcher
+
+    catalogo_em(D(2027, 1, 1))
+    entradas = {e["id"]: e for e in catalogo.list_datasets("drones")}
+    ids = [
+        "drones-hist-2027-01-csv",
+        "drones-hist-2026-12-csv",
+        "drones-hist-2026-11-csv",
+    ]
+
+    def resposta(request: httpx2.Request) -> httpx2.Response:
+        if request.url.path.endswith(("SISANT_012027.csv", "SISANT_122026.csv")):
+            return httpx2.Response(404)
+        return httpx2.Response(200, content=b"a;b\n1;2\n")
+
+    monkeypatch.setattr(
+        fetcher,
+        "client",
+        HttpClient(
+            transport=httpx2.MockTransport(resposta), attempts=1, retry_base_delay=0
+        ),
+    )
+    plano = tmp_path / "plano.json"
+    plano.write_text(
+        json.dumps(
+            {
+                "fetcher": "anac-fetcher",
+                "output_dir": str(tmp_path),
+                "generated_at": "2027-01-01T00:00:00+00:00",
+                "items": [
+                    {
+                        "dataset": "drones",
+                        "id": i,
+                        "url": entradas[i]["url"],
+                        "action": "download",
+                        "reason": "new",
+                        "entry": dict(entradas[i]),
+                    }
+                    for i in ids
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    resumo = tmp_path / "resumo.json"
+    r = CliRunner().invoke(
+        app,
+        [
+            "sync",
+            "--from-plan",
+            str(plano),
+            "-o",
+            str(tmp_path / "bruto"),
+            "--summary-json",
+            str(resumo),
+        ],
+    )
+    assert r.exit_code == 3, r.output
+    dados = json.loads(resumo.read_text())
+    assert dados["exit_code"] == 3
+    assert dados["skipped_items"] == [
+        {"id": "drones-hist-2027-01-csv", "reason": "pending-publication"}
+    ]
+    assert [e["id"] for e in dados["errors"]] == ["drones-hist-2026-12-csv"]
+    assert (dados["downloaded"], dados["failed"], dados["skipped"]) == (1, 1, 1)
