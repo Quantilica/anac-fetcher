@@ -10,6 +10,11 @@ estão disponíveis. O mês 2019-05 não existe em nenhum formato. Outras lacuna
 pontuais (ex.: alguns meses de 2022 sem ``json``) não foram mapeadas
 individualmente — falhas de download por arquivo não interrompem a
 sincronização (ver FetcherApp/plugin).
+
+O arquivo do mês corrente só aparece alguns dias depois da virada do mês (em
+2026 a primeira versão guardada de outubro, novembro e dezembro é dos dias 4, 3 e 2),
+por isso o mês corrente leva ``pending_publication`` (404 é "ainda não publicado");
+os anteriores são firmes.
 """
 
 import datetime as dt
@@ -41,9 +46,6 @@ _MISSING_RAB_JSON = {
 _MISSING_RAB_XLS = {(2019, 12), (2023, 11)}
 _CSV_SINCE = (2024, 9)
 
-_LAST_YEAR = dt.date.today().year
-_LAST_MONTH = dt.date.today().month
-
 _rab_current_entries: list[DatasetEntry] = [
     _static(
         "rab",
@@ -72,8 +74,10 @@ _rab_current_entries: list[DatasetEntry] = [
 ]
 
 
-def _rab_hist_entry(year: int, month: int, ext: str) -> DatasetEntry:
-    return DatasetEntry(
+def _rab_hist_entry(
+    year: int, month: int, ext: str, *, pending: bool = False
+) -> DatasetEntry:
+    entry = DatasetEntry(
         id=f"rab-hist-{year}-{month:02d}-{ext}",
         base_id=f"rab-hist-{ext}",
         name=f"Registro Aeronáutico Brasileiro — {year}-{month:02d} ({ext.upper()})",
@@ -85,23 +89,29 @@ def _rab_hist_entry(year: int, month: int, ext: str) -> DatasetEntry:
         semester=None,
         month=month,
     )
+    if pending:
+        entry["pending_publication"] = True
+    return entry
 
 
-def _rab_hist_entries_list() -> list[DatasetEntry]:
+def _rab_hist_entries_list(today: dt.date | None = None) -> list[DatasetEntry]:
+    """Meses de 2017-01 até o de ``today``; o mês de ``today`` é pendente."""
+    today = today or dt.date.today()
     entries: list[DatasetEntry] = []
-    for year in range(2017, _LAST_YEAR + 1):
-        max_month = _LAST_MONTH if year == _LAST_YEAR else 12
+    for year in range(2017, today.year + 1):
+        max_month = today.month if year == today.year else 12
         for month in range(1, max_month + 1):
             if (year, month) in _MISSING_MONTHS:
                 continue
+            pending = (year, month) == (today.year, today.month)
             for ext in ("json", "xls"):
                 if ext == "json" and (year, month) in _MISSING_RAB_JSON:
                     continue
                 if ext == "xls" and (year, month) in _MISSING_RAB_XLS:
                     continue
-                entries.append(_rab_hist_entry(year, month, ext))
+                entries.append(_rab_hist_entry(year, month, ext, pending=pending))
             if (year, month) >= _CSV_SINCE:
-                entries.append(_rab_hist_entry(year, month, "csv"))
+                entries.append(_rab_hist_entry(year, month, "csv", pending=pending))
     return entries
 
 

@@ -153,3 +153,58 @@ def test_recarregar_restaura_o_catalogo_do_dia_real() -> None:
         e for e in catalog_drones.GROUPS_DRONES["drones"]["entries"] if e["year"]
     ]
     assert (historico[-1]["year"], historico[-1]["month"]) == (hoje.year, hoje.month)
+
+
+# --- drones e RAB: o mês corrente é pendente (o arquivo sai dias depois da virada) ---
+
+
+def _pendentes_de(entradas) -> list[tuple[int, int, str]]:
+    return sorted(
+        (e["year"], e["month"], e["ext"])
+        for e in entradas
+        if e.get("pending_publication")
+    )
+
+
+@pytest.mark.parametrize("hoje", VIRADAS, ids=str)
+def test_drones_so_o_mes_corrente_e_pendente(hoje: dt.date) -> None:
+    entradas = catalog_drones._drones_hist_entries_list(hoje)
+    assert (entradas[-1]["year"], entradas[-1]["month"]) == (hoje.year, hoje.month)
+    assert _sem_buracos(entradas)
+    assert _pendentes_de(entradas) == [
+        (hoje.year, hoje.month, "csv"),
+        (hoje.year, hoje.month, "json"),
+    ]
+
+
+@pytest.mark.parametrize("hoje", VIRADAS, ids=str)
+def test_rab_so_o_mes_corrente_e_pendente(hoje: dt.date) -> None:
+    entradas = catalog_rab._rab_hist_entries_list(hoje)
+    assert _pendentes_de(entradas) == [
+        (hoje.year, hoje.month, "csv"),
+        (hoje.year, hoje.month, "json"),
+        (hoje.year, hoje.month, "xls"),
+    ]
+
+
+def test_janeiro_de_2027_gera_o_mes_novo_pendente_e_fecha_dezembro() -> None:
+    drones = {
+        e["id"]: e for e in catalog_drones._drones_hist_entries_list(D(2027, 1, 1))
+    }
+    assert drones["drones-hist-2027-01-csv"]["pending_publication"] is True
+    assert drones["drones-hist-2027-01-csv"]["url"].endswith("/SISANT_012027.csv")
+    assert "pending_publication" not in drones["drones-hist-2026-12-csv"]
+    rab = {e["id"]: e for e in catalog_rab._rab_hist_entries_list(D(2027, 1, 1))}
+    assert rab["rab-hist-2027-01-xls"]["pending_publication"] is True
+    assert rab["rab-hist-2027-01-xls"]["url"].endswith("/Historico_RAB/2027-01.xls")
+    assert "pending_publication" not in rab["rab-hist-2026-12-csv"]
+
+
+def test_drones_e_rab_nao_mudam_nada_alem_da_marca_de_pendente() -> None:
+    """Ids, URLs e extensões dos meses fechados são os de antes (só a marca é nova)."""
+    drones = catalog_drones._drones_hist_entries_list(D(2026, 12, 25))
+    assert len(drones) == 2 * (5 + 12 * 4)  # 2022-08..2026-12, csv e json
+    assert drones[0]["id"] == "drones-hist-2022-08-csv"
+    rab = catalog_rab._rab_hist_entries_list(D(2026, 12, 25))
+    assert rab[0]["id"] == "rab-hist-2017-01-json"
+    assert not [e for e in rab if (e["year"], e["month"]) == (2019, 5)]
