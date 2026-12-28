@@ -5,7 +5,7 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
-## [Unreleased]
+## [0.15.0] - 2026-12-28
 
 ### Alterado
 
@@ -19,6 +19,10 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - A descrição de `dimensoes` (`aero-heliponto-privado` e `aero-helipontos-publicos`) passa a dizer o motivo de a coluna continuar em texto: alguns registros trazem duas medidas na mesma célula (`26 m x 19,5 m`).
 - Quem lê o lake com esses nomes precisa reconstruir os seis datasets de aeródromos, o `recomendacoes-seguranca`, o `rab` e o `rab-atual`.
 - **A coluna do contrato que a fonte não traz deixa de ser gravada como coluna nula** (`quantilica-analytics` 0.24.0): ela fica só em `quantilica.missing_columns`, no rodapé do Parquet ou no membro do arquivo agrupado. Muda o esquema de cada arquivo, não o conteúdo do que a fonte traz: `atrasos-cancelamentos` (o anexo II não tem `numero_voo`, o III não tem `descricao_empresa` nem `numero_voo`, na maioria dos meses), `rab` e `rab-atual` (11 a 17 colunas, conforme o mês), `aero-pzr`, `aero-plano-diretor` e `tarifas-aereas-internacionais`. Quem lê vários arquivos junta pelo nome (`union_by_name` no DuckDB, `scan_dataset` no Polars). O extra `analysis` passa a exigir `quantilica-analytics>=0.24.0` e o fetcher, `quantilica-core>=0.38.0`.
+- O índice próprio do pacote passa a vir antes do PyPI na resolução do `uv`: o que o índice hospeda vem só dele (um homônimo registrado no PyPI não é escolhido) e o que ele não hospeda cai no PyPI.
+- Publicação: a tag precisa ser a versão do `pyproject.toml` e a suíte (matriz completa, `pyright` bloqueante) tem de passar antes de compilar e publicar.
+- CI: o push e o PR rodam Python 3.12 e 3.14 (a matriz completa, com o 3.13, fica na tag e no agendamento); o teste das menores versões das dependências diretas deixa de ser informativo e passa a reprovar; o `ruff` ganha teto de complexidade (o código que já passava do limite fica listado e a lista só diminui); os hooks de `pre-commit` e `pre-push` usam o `ruff` já instalado, sem `uv run`.
+- Esquemas de referência (`docs/datasets/*.schema.json`) de `dados-estatisticos-microdados-basica`, `dados-estatisticos-microdados-combinada`, `registro-servicos-aereos-frequencias`, `tarifas-aereas-domesticas` e `tarifas-aereas-internacionais` regerados a partir do lake inteiro.
 
 ### Corrigido
 
@@ -26,6 +30,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - **`rab`: o ponto de milhar do peso máximo de decolagem não vira mais decimal.** A coluna `NR_PMD` traz `2.850`, `6.050` e `19.449` (peso em quilogramas com ponto de milhar) em parte das linhas; com `separador_decimal = "ambos"` eles viravam 2,85, 6,05 e 19,449 kg, sem registro em `cast_nulls` (cerca de 65 dos 35 mil registros do cadastro vigente). O conversor tira os pontos de um valor em grupos de exatamente três dígitos depois do ponto (`^\d{1,3}(\.\d{3})+$`: `2.850` vira 2850, `1.234.567` vira 1234567) antes de aplicar o contrato; `1,5`, `816,40`, `1967.5` e `5670` seguem como vinham. O mesmo vale para `rab-atual`; em `drones` não muda (lá `0.249` é 0,249 kg). `contract_version` do `rab` sobe para 3.
 - **`empresas-aereas`: `cnpj` aceita letras e `cnpj`/`cep` não inventam código.** O `cnpj` usa `limpeza = "alfanumerico"` (o CNPJ alfanumérico da Receita Federal mantém as letras, em maiúsculas; antes as letras seriam descartadas), com `minimo = 11` (de 11 a 13 dígitos é zero à esquerda perdido; com menos vira nulo), e o `cep` usa `minimo = 7` (`28020` não vira `00028020`). Nos arquivos de 2026-09 a 2026-12 não há valor com menos que o mínimo: as únicas falhas continuam sendo 98 CNPJ de 15 dígitos. `contract_version` sobe para 4. Exige o `quantilica-analytics` com `limpeza = "alfanumerico"` e `minimo` (ainda não lançado; o piso de dependência sobe no release).
 - **`drones` e `rab`: o mês corrente do histórico é `pending_publication`, e as funções que geram o histórico recebem `today`.** A ANAC regenera o arquivo do mês corrente toda madrugada (as versões de 01/11 e 02/12/2026 têm `Last-Modified` do próprio dia), e o do mês novo pode ainda não existir no dia 1, inclusive em 01/01/2027: esse 404 contava como erro. Agora o mês corrente leva a marca (404 é "ainda não publicado") e os anteriores seguem firmes: se a fonte parar de publicar, o 404 do mês anterior acusa. Isso cobre só o atraso de geração no começo do mês; os dias 4, 6 e 10 (`drones`) e 4, 3 e 2 (`rab`) de out, nov e dez/2026 são apenas as primeiras versões guardadas com arquivo de dados no bruto. `GROUPS_DRONES` e `GROUPS_RAB` continuam sendo montados na importação do módulo (com o relógio do momento da importação); o que muda é que a montagem aceita `today` e marca o mês corrente. Ids, URLs e extensões não mudam.
+- **`registro-servicos-aereos-frequencias`: `data_hora_registro` aceita também o formato ISO.** Os arquivos de 2025-10 trazem `AAAA-MM-DD HH:MM:SS` em vez de `DD/MM/AAAA HH:MM:SS`; o contrato declara `formato = ["dmy_hms", "iso"]` e as duas grafias dão o mesmo instante (sem fuso, como a fonte).
 
 ## [0.14.1] - 2026-12-20
 
