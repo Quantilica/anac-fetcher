@@ -29,6 +29,7 @@ from anac_fetcher.lake import (  # noqa: E402
     contrato,
     converter,
 )
+from anac_fetcher.preparo import TEXTO_ORIGINAL  # noqa: E402
 from anac_fetcher.storage import _GROUP_DIRS  # noqa: E402
 
 DATASETS = converter.datasets()
@@ -36,8 +37,8 @@ NOME = re.compile(r"^[a-z][a-z0-9_]*$")
 # Contratos que subiram de versão; os demais seguem em 2.
 VERSAO_DO_CONTRATO = {
     "empresas-aereas": 4,
-    "rab": 4,
-    "rab-atual": 4,
+    "rab": 5,
+    "rab-atual": 5,
     "aero-caracteristicas": 4,
     "aero-excluidos": 3,
     "aero-heliponto-privado": 3,
@@ -122,6 +123,8 @@ def _valor(f) -> str:
     if f.tipo == "date":
         if formato == "ymd_zero":
             return "2026-12-31 00:00:00."
+        if formato == "ddmmaaaa":
+            return "31122026"
         return "31/12/2026" if formato.startswith("dmy") else "2026-12-31"
     if f.tipo in ("timestamp", "timestamp_utc"):
         return (
@@ -138,6 +141,15 @@ def _valor(f) -> str:
     raise AssertionError(f.tipo)
 
 
+def _do_arquivo(c: DataContract) -> list:
+    """As colunas que o arquivo da fonte traz: sem as cópias de texto original.
+
+    A coluna irmã de texto original (``texto_data_venda``...) não existe no arquivo: o
+    conversor a copia da coluna de data (``preparo.preservar_texto_original``).
+    """
+    return [f for f in c.fields if f.nome_na_fonte[0] not in TEXTO_ORIGINAL]
+
+
 def _csv(dataset_id: str) -> str:
     c = contrato(dataset_id)
     cabecalho = [
@@ -147,9 +159,9 @@ def _csv(dataset_id: str) -> str:
                 f.nome_na_fonte[0], f.nome_na_fonte[0]
             ),
         )
-        for f in c.fields
+        for f in _do_arquivo(c)
     ]
-    linha = [_valor(f) for f in c.fields]
+    linha = [_valor(f) for f in _do_arquivo(c)]
     return ";".join(cabecalho) + "\n" + ";".join(linha) + "\n"
 
 
@@ -350,11 +362,11 @@ def _csv_com(dataset_id: str, linhas: list[dict[str, str]]) -> str:
         else "Longitude"
         if f.nome_na_fonte[0] == "Longitude (graus, minutos e segundos)"
         else f.nome_na_fonte[0]
-        for f in c.fields
+        for f in _do_arquivo(c)
     ]
     saida = [";".join(cabecalho)]
     for troca in linhas:
-        saida.append(";".join(troca.get(f.name, _valor(f)) for f in c.fields))
+        saida.append(";".join(troca.get(f.name, _valor(f)) for f in _do_arquivo(c)))
     return "\n".join(saida) + "\n"
 
 
@@ -704,3 +716,192 @@ def test_cnpj_alfanumerico_e_valores_curtos_de_empresas(tmp_path: Path) -> None:
     assert linhas["2"]["cnpj"] == "12ABC34501DE35"
     assert linhas["3"]["cnpj"] == "03000167000101"
     assert linhas["3"]["cep"] == "07845010"
+
+
+# --- datas do rab lidas com os formatos novos do motor ------------------------
+
+
+def _rab(tmp_path: Path, linhas: list[dict[str, str]], nome: str | None = None):
+    quadro, erros, arquivo = _converte(
+        tmp_path,
+        "rab",
+        nome or "rab_2026-05@20261201.csv",
+        _csv_com("rab", linhas),
+    )
+    return quadro, erros, arquivo
+
+
+def test_irma_de_texto_original_tem_o_rotulo_da_copia_e_a_data_a_mesma_coluna() -> None:
+    """Cada rótulo de ``TEXTO_ORIGINAL`` é o único ``nome_na_fonte`` de uma coluna
+    ``string`` com prefixo ``texto_``, e os cabeçalhos copiados são os da coluna de
+    data de mesmo nome (sem o ``texto_``)."""
+    c = contrato("rab")
+    por_rotulo = {f.nome_na_fonte[0]: f for f in c.fields if f.tipo == "string"}
+    por_nome = {f.name: f for f in c.fields}
+    for rotulo, cabecalhos in TEXTO_ORIGINAL.items():
+        irma = por_rotulo[rotulo]
+        assert irma.name.startswith("texto_data_")
+        assert tuple(irma.nome_na_fonte) == (rotulo,)
+        data = por_nome[irma.name.removeprefix("texto_")]
+        assert data.tipo == "date"
+        assert tuple(cabecalhos) == tuple(data.nome_na_fonte)
+    # toda irmã `texto_data_*` com rótulo de cópia está no registro
+    rotulos = {
+        f.nome_na_fonte[0] for f in c.fields if "(texto original)" in f.nome_na_fonte[0]
+    }
+    assert rotulos == set(TEXTO_ORIGINAL)
+
+
+def test_datas_do_rab_leem_os_seis_formatos_e_guardam_o_texto_original(
+    tmp_path: Path,
+) -> None:
+    textos = [
+        "15032026",  # ddmmaaaa
+        "5032026",  # dmmaaaa (zero do dia perdido)
+        "150326",  # ddmmaa, 20aa
+        "150399",  # ddmmaa, 19aa
+        "50326",  # dmmaa (zero do dia perdido)
+        "50399",  # dmmaa, 19aa
+        "2026-03-15 00:00:00",  # ymd_zero
+        "15/03/2026",  # dmy
+    ]
+    quadro, erros, _ = _rab(
+        tmp_path,
+        [{"data_validade_ca": t, "data_validade_cva": t} for t in textos],
+    )
+    assert erros == []
+    esperadas = [
+        dt.date(2026, 3, 15),
+        dt.date(2026, 3, 5),
+        dt.date(2026, 3, 15),
+        dt.date(1999, 3, 15),
+        dt.date(2026, 3, 5),
+        dt.date(1999, 3, 5),
+        dt.date(2026, 3, 15),
+        dt.date(2026, 3, 15),
+    ]
+    for sufixo in ("ca", "cva"):
+        assert quadro.schema[f"data_validade_{sufixo}"] == pl.Date
+        assert quadro[f"data_validade_{sufixo}"].to_list() == esperadas
+        # o texto original sai como a fonte o publica, nada reinterpretado
+        assert quadro[f"texto_data_validade_{sufixo}"].to_list() == textos
+
+
+def test_pivo_do_ano_de_dois_digitos_da_validade_fica_entre_39_e_40(
+    tmp_path: Path,
+) -> None:
+    textos = ["010139", "010140", "10139", "10140"]
+    quadro, erros, _ = _rab(
+        tmp_path,
+        [{"data_validade_ca": t, "data_validade_cva": "15032026"} for t in textos],
+    )
+    assert erros == []
+    assert quadro["data_validade_ca"].to_list() == [
+        dt.date(2039, 1, 1),
+        dt.date(1940, 1, 1),
+        dt.date(2039, 1, 1),
+        dt.date(1940, 1, 1),
+    ]
+
+
+def test_siglas_viram_nulo_sem_contar_e_o_texto_fica(tmp_path: Path) -> None:
+    linhas = [
+        {"data_validade_ca": "RESRAB", "data_validade_cva": "ISENTA"},
+        {"data_validade_ca": "ABORDO", "data_validade_cva": "ISENTO"},
+        {"data_validade_ca": "15032026", "data_validade_cva": "Abordo"},
+    ]
+    quadro, erros, arquivo = _rab(tmp_path, linhas)
+    assert erros == []
+    assert quadro["data_validade_ca"].to_list() == [None, None, dt.date(2026, 3, 15)]
+    assert quadro["data_validade_cva"].to_list() == [None, None, None]
+    assert quadro["texto_data_validade_ca"].to_list() == [
+        "RESRAB",
+        "ABORDO",
+        "15032026",
+    ]
+    assert quadro["texto_data_validade_cva"].to_list() == ["ISENTA", "ISENTO", "Abordo"]
+    meta = pq.read_schema(arquivo).metadata
+    assert b"quantilica.cast_nulls" not in meta  # nada falhou: siglas não contam
+
+
+def test_valor_que_nao_e_data_vira_nulo_e_e_contado_sem_perder_o_texto(
+    tmp_path: Path,
+) -> None:
+    # 4 dígitos (um ano solto, não mmaa), 31/02, sigla fora da lista e mês 13 em dmmaa
+    linhas = [
+        {"data_validade_cva": "2008", "data_validade_ca": "15032026"},
+        {"data_validade_cva": "31022026", "data_validade_ca": "TPP"},
+        {"data_validade_cva": "50326", "data_validade_ca": "SAE-XX"},
+        {"data_validade_cva": "51326", "data_validade_ca": "15032026"},
+    ]
+    quadro, erros, arquivo = _rab(tmp_path, linhas)
+    assert erros == []
+    assert quadro["data_validade_cva"].to_list() == [
+        None,
+        None,
+        dt.date(2026, 3, 5),
+        None,
+    ]
+    assert quadro["texto_data_validade_cva"].to_list() == [
+        "2008",
+        "31022026",
+        "50326",
+        "51326",
+    ]
+    assert quadro["texto_data_validade_ca"].to_list()[1:3] == ["TPP", "SAE-XX"]
+    meta = pq.read_schema(arquivo).metadata
+    assert json.loads(meta[b"quantilica.cast_nulls"]) == {
+        "data_validade_cva": 3,
+        "data_validade_ca": 2,
+    }
+
+
+def test_data_de_venda_ddmmaaaa_e_ddmmaa_com_pivo_30(tmp_path: Path) -> None:
+    textos = ["15032024", "150324", "150399", "150329", "150330", "null"]
+    quadro, erros, _ = _rab(tmp_path, [{"data_venda": t} for t in textos])
+    assert erros == []
+    assert quadro.schema["data_venda"] == pl.Date
+    assert quadro["data_venda"].to_list() == [
+        dt.date(2024, 3, 15),
+        dt.date(2024, 3, 15),
+        dt.date(1999, 3, 15),
+        dt.date(2029, 3, 15),
+        dt.date(1930, 3, 15),
+        None,
+    ]
+    assert quadro["texto_data_venda"].to_list() == [*textos[:-1], None]
+
+
+def test_arquivo_com_o_cabecalho_antigo_do_cva_copia_o_texto(tmp_path: Path) -> None:
+    texto = _csv_com("rab", [{"data_validade_cva": "150326"}]).replace(
+        "DT_VALIDADE_CVA", "DT_VALIDADE_IAM"
+    )
+    quadro, erros, _ = _converte(tmp_path, "rab", "rab_2026-05@20261201.csv", texto)
+    assert erros == []
+    assert quadro["data_validade_cva"].to_list() == [dt.date(2026, 3, 15)]
+    assert quadro["texto_data_validade_cva"].to_list() == ["150326"]
+
+
+def test_arquivo_sem_as_colunas_de_data_fica_sem_as_duas(tmp_path: Path) -> None:
+    quadro, erros, arquivo = _converte(
+        tmp_path, "rab", "rab_2026-05@20261201.csv", "MARCA;DS_MODELO\nPTABC;PA-28\n"
+    )
+    assert erros == []
+    assert "data_venda" not in quadro.columns
+    assert "texto_data_venda" not in quadro.columns
+    faltando = json.loads(
+        pq.read_schema(arquivo).metadata[b"quantilica.missing_columns"]
+    )
+    assert {"data_venda", "texto_data_venda", "data_validade_ca"} <= set(faltando)
+
+
+def test_preservar_texto_original_so_no_rab_e_aparado() -> None:
+    from anac_fetcher.preparo import preservar_texto_original
+
+    quadro = pl.DataFrame({"DT_VENDA": ["150324", None], "OUTRA": ["a", "b"]})
+    saida = preservar_texto_original("rab-atual", quadro)
+    assert saida["DT_VENDA (texto original)"].to_list() == ["150324", None]
+    assert saida.columns == ["DT_VENDA", "OUTRA", "DT_VENDA (texto original)"]
+    assert preservar_texto_original("drones", quadro).equals(quadro)
+    # já tem a cópia: não duplica
+    assert preservar_texto_original("rab", saida).equals(saida)

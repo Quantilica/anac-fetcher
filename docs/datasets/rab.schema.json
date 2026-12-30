@@ -1,7 +1,7 @@
 {
   "fonte": "anac",
   "dataset": "rab",
-  "gerado_em": "2026-12-17T19:54:20+00:00",
+  "gerado_em": "2026-12-30T13:55:24+00:00",
   "particoes": [
     "ano",
     "mes"
@@ -13,7 +13,7 @@
         "string"
       ],
       "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "nome_proprietario",
@@ -28,256 +28,256 @@
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "proprietarios",
-      "tipos": [
-        "string"
-      ],
-      "periodo_inicio": "2026-02",
-      "periodo_fim": "2026-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-01"
     },
     {
       "nome": "sigla_uf_proprietario",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-02"
     },
     {
       "nome": "cpf_cnpj_proprietario",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-02"
     },
     {
       "nome": "nome_operador",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-02"
     },
     {
       "nome": "outros_operadores",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
-    },
-    {
-      "nome": "operadores",
-      "tipos": [
-        "string"
-      ],
-      "periodo_inicio": "2026-03",
-      "periodo_fim": "2026-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-02"
     },
     {
       "nome": "sigla_uf_operador",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-02"
     },
     {
       "nome": "cpf_cnpj_operador",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-01"
     },
     {
       "nome": "numero_certificado_matricula",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "numero_serie",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "codigo_categoria",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-01"
     },
     {
       "nome": "codigo_tipo",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "modelo_aeronave",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "nome_fabricante",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "codigo_cls",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "peso_maximo_decolagem_kg",
       "tipos": [
         "double"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "codigo_tipo_icao",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "tripulacao_minima",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "passageiros_maximo",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "assentos",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "ano_fabricacao",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
     },
     {
-      "nome": "validade_cva",
+      "nome": "data_validade_cva",
+      "tipos": [
+        "date32[day]"
+      ],
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "texto_data_validade_cva",
       "tipos": [
         "string"
       ],
       "periodo_inicio": "2017-01",
-      "periodo_fim": "2023-11"
+      "periodo_fim": "2026-12"
     },
     {
-      "nome": "validade_ca",
+      "nome": "data_validade_ca",
+      "tipos": [
+        "date32[day]"
+      ],
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "texto_data_validade_ca",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "texto_data_cancelamento",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "descricao_motivo_cancelamento",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "codigo_interdicao",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "codigo_marca_nacional_1",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-01"
     },
     {
       "nome": "codigo_marca_nacional_2",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-01"
     },
     {
       "nome": "codigo_marca_nacional_3",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-01"
     },
     {
       "nome": "codigo_marca_estrangeira",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-01"
     },
     {
       "nome": "descricao_gravame",
       "tipos": [
         "string"
       ],
-      "periodo_inicio": "2023-11",
-      "periodo_fim": "2023-11"
+      "periodo_inicio": "2017-01",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "texto_data_matricula",
@@ -285,7 +285,7 @@
         "string"
       ],
       "periodo_inicio": "2017-01",
-      "periodo_fim": "2026-11"
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "tipo_pouso",
@@ -293,7 +293,7 @@
         "string"
       ],
       "periodo_inicio": "2024-09",
-      "periodo_fim": "2026-11"
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "numero_motores",
@@ -301,7 +301,7 @@
         "int32"
       ],
       "periodo_inicio": "2024-09",
-      "periodo_fim": "2026-11"
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "tipo_motor",
@@ -309,7 +309,15 @@
         "string"
       ],
       "periodo_inicio": "2024-09",
-      "periodo_fim": "2026-11"
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "proprietarios",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-02",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "tipo_certificado_aeronavegabilidade",
@@ -317,7 +325,7 @@
         "string"
       ],
       "periodo_inicio": "2026-02",
-      "periodo_fim": "2026-11"
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "codigo_proposito_cave",
@@ -325,15 +333,7 @@
         "string"
       ],
       "periodo_inicio": "2026-02",
-      "periodo_fim": "2026-11"
-    },
-    {
-      "nome": "nome_proposito_cave",
-      "tipos": [
-        "string"
-      ],
-      "periodo_inicio": "2026-10",
-      "periodo_fim": "2026-11"
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "classificacao_operacional",
@@ -341,7 +341,7 @@
         "string"
       ],
       "periodo_inicio": "2026-02",
-      "periodo_fim": "2026-11"
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "descricao_categoria_homologacao",
@@ -349,7 +349,7 @@
         "string"
       ],
       "periodo_inicio": "2026-02",
-      "periodo_fim": "2026-11"
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "tipo_operacao",
@@ -357,7 +357,23 @@
         "string"
       ],
       "periodo_inicio": "2026-02",
-      "periodo_fim": "2026-11"
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "operadores",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-03",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "data_venda",
+      "tipos": [
+        "date32[day]"
+      ],
+      "periodo_inicio": "2026-09",
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "texto_data_venda",
@@ -365,7 +381,7 @@
         "string"
       ],
       "periodo_inicio": "2026-09",
-      "periodo_fim": "2026-11"
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "descricao_moeda",
@@ -373,7 +389,7 @@
         "string"
       ],
       "periodo_inicio": "2026-09",
-      "periodo_fim": "2026-11"
+      "periodo_fim": "2026-12"
     },
     {
       "nome": "preco_venda",
@@ -381,8 +397,16 @@
         "string"
       ],
       "periodo_inicio": "2026-09",
-      "periodo_fim": "2026-11"
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_proposito_cave",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-10",
+      "periodo_fim": "2026-12"
     }
   ],
-  "arquivos": 123
+  "arquivos": 118
 }

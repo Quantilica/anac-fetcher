@@ -222,7 +222,7 @@ O Parquet do lake é **tipado** e tem nomes descritivos em português (`ICAO Emp
 - Uma coluna da fonte que o contrato não declara **faz a conversão do arquivo falhar**, com o nome da coluna na mensagem: declare-a no contrato (e suba `contract_version`) antes de reconverter.
 - Um valor que não converte para o tipo derruba o arquivo quando passa de 0,1% das linhas; abaixo disso vira nulo e é contado no rodapé.
 - Mudar o contrato (versão ou conteúdo) faz o próximo `convert` reconverter os arquivos, sem `--force`.
-- O que o motor ainda não lê fica como texto, com a nota na descrição da coluna: coordenadas em graus, minutos e segundos, números com sufixo de unidade (`18 m`), datas `ddmmaaaa` do RAB e datas com ponto final (`2019-02-01 00:00:00.`).
+- O que o motor ainda não lê fica como texto, com a nota na descrição da coluna: coordenadas em graus, minutos e segundos, números com sufixo de unidade (`18 m`), datas do RAB de cancelamento e de matrícula (`texto_data_cancelamento`, `texto_data_matricula`). As validades e a venda do RAB são `date`, com o texto original em `texto_data_validade_ca`, `texto_data_validade_cva` e `texto_data_venda`.
 
 ## Desenvolvimento
 

@@ -4,7 +4,7 @@
 
 [dataset]
 id = "rab"
-contract_version = 4
+contract_version = 5
 colunas_extras = "erro"
 
 [[coluna]]
@@ -180,18 +180,38 @@ sentinelas = ["null"]
 descricao = "Ano de fabricação da aeronave. Em alguns arquivos históricos (2017 a 2022) as colunas vêm deslocadas e a coluna traz o valor de outra (`C750`, `CESSNA AIRCRAFT`); por isso fica como texto. O texto `null` da fonte vira valor ausente."
 
 [[coluna]]
-nome = "validade_cva"
+nome = "data_validade_cva"
 nome_na_fonte = ["DT_VALIDADE_CVA", "DT_VALIDADE_IAM"]
-tipo = "string"
-sentinelas = ["null"]
-descricao = "Validade do Certificado de Verificação de Aeronavegabilidade (CVA; `DT_VALIDADE_IAM` nos arquivos antigos). A fonte mistura datas em vários formatos (`ddmmaaaa`, `ddmmaa`, `aaaa-mm-dd hh:mm:ss`, `dd/mm/aaaa`) com os textos `ABORDO`, `ISENTA` e `ISENTO`; o campo fica como texto. O texto `null` da fonte vira valor ausente."
+tipo = "date"
+formato = ["ddmmaaaa", "dmmaaaa", "ddmmaa", "dmmaa", "ymd_zero", "dmy"]
+pivo_ano = 40
+sentinelas = ["null", "ABORDO", "Abordo", "ISENTA", "ISENTO"]
+max_invalid_frac = 1.0
+descricao = "Validade do Certificado de Verificação de Aeronavegabilidade (CVA; `DT_VALIDADE_IAM` nos arquivos antigos). A fonte mistura seis formatos: `ddmmaaaa` (`15032026`), `dmmaaaa` (`5032026`) e `dmmaa` (`50326`), em que a planilha perdeu o zero do dia, `ddmmaa` (`150326`), `aaaa-mm-dd 00:00:00` e `dd/mm/aaaa`. Ano de dois dígitos: até 39 é 20aa, a partir de 40 é 19aa (`pivo_ano`; na fonte só aparecem 00 a 19 e 46 a 99). `ABORDO` (a bordo), `ISENTA` e `ISENTO` são siglas da fonte e ficam nulas aqui. Qualquer outro texto que não é data também fica nulo e conta em `quantilica.cast_nulls`: `DSENTA`, `******` e, nos meses em que a fonte desloca as colunas (2017-11 inteiro e parte de 2020-04), o valor de outra coluna, em geral um ano de quatro dígitos. Por causa desses dois meses o limite de falhas desta coluna é 1 (sem teto); nos outros 116 arquivos as falhas são no máximo 0,03% dos valores. O texto original está em `texto_data_validade_cva`. O texto `null` da fonte vira valor ausente."
 
 [[coluna]]
-nome = "validade_ca"
-nome_na_fonte = ["DT_VALIDADE_CA"]
+nome = "texto_data_validade_cva"
+nome_na_fonte = ["DT_VALIDADE_CVA (texto original)"]
 tipo = "string"
 sentinelas = ["null"]
-descricao = "Validade do Certificado de Aeronavegabilidade (CA). A fonte mistura datas em vários formatos com os textos `RESRAB` e `ABORDO`; o campo fica como texto. O texto `null` da fonte vira valor ausente."
+descricao = "Validade do CVA como a ANAC publica, sem leitura: a data em qualquer dos seis formatos de `data_validade_cva`, as siglas (`ABORDO`, `ISENTA`, `ISENTO`) e os textos que não são data. Antes da 0.16.0 esta coluna se chamava `validade_cva`. O conversor a copia da coluna `DT_VALIDADE_CVA` (ou `DT_VALIDADE_IAM`) do arquivo. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "data_validade_ca"
+nome_na_fonte = ["DT_VALIDADE_CA"]
+tipo = "date"
+formato = ["ddmmaaaa", "dmmaaaa", "ddmmaa", "dmmaa", "ymd_zero", "dmy"]
+pivo_ano = 40
+sentinelas = ["null", "ABORDO", "RESRAB"]
+max_invalid_frac = 1.0
+descricao = "Validade do Certificado de Aeronavegabilidade (CA). Os mesmos seis formatos de `data_validade_cva` (`ddmmaaaa`, `dmmaaaa`, `ddmmaa`, `dmmaa`, `aaaa-mm-dd 00:00:00` e `dd/mm/aaaa`); ano de dois dígitos: até 39 é 20aa, a partir de 40 é 19aa (`pivo_ano`; na fonte só aparecem 00 a 24 e 46 a 99). `RESRAB` e `ABORDO` são siglas da fonte e ficam nulas aqui. Qualquer outro texto que não é data (`TPP`, `SAE-XX`, `RESRA`, `DSENTA`...) também fica nulo e conta em `quantilica.cast_nulls`; nos meses de colunas deslocadas na fonte (2017-11 e 2020-04) a coluna traz o valor de outra, e por isso o limite de falhas é 1 (sem teto): nos outros 116 arquivos as falhas são no máximo 0,03% dos valores. O texto original está em `texto_data_validade_ca`. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "texto_data_validade_ca"
+nome_na_fonte = ["DT_VALIDADE_CA (texto original)"]
+tipo = "string"
+sentinelas = ["null"]
+descricao = "Validade do CA como a ANAC publica, sem leitura: a data em qualquer dos seis formatos de `data_validade_ca`, as siglas (`RESRAB`, `ABORDO`) e os textos que não são data. Antes da 0.16.0 esta coluna se chamava `validade_ca`. O conversor a copia da coluna `DT_VALIDADE_CA` do arquivo. O texto `null` da fonte vira valor ausente."
 
 [[coluna]]
 nome = "texto_data_cancelamento"
@@ -320,11 +340,20 @@ sentinelas = ["null"]
 descricao = "Tipo de operação da aeronave (`PRIVADO`, `PRIVADA`, `PUBLICO ESTADUAL`...); a fonte grafa o mesmo tipo de duas formas. O texto `null` da fonte vira valor ausente."
 
 [[coluna]]
-nome = "texto_data_venda"
+nome = "data_venda"
 nome_na_fonte = ["DT_VENDA"]
+tipo = "date"
+formato = ["ddmmaaaa", "ddmmaa"]
+pivo_ano = 30
+sentinelas = ["null"]
+descricao = "Data da venda da aeronave: `ddmmaaaa` (`15032024`, 97% dos valores) ou `ddmmaa` (`150324`, 3%; ano de dois dígitos: até 29 é 20aa, a partir de 30 é 19aa; na fonte só aparecem 00 a 09 e 67 a 99). Valor que não é data (`29022026`, `20252026`, ano `0205`) fica nulo e conta em `quantilica.cast_nulls`. O texto original está em `texto_data_venda`. O texto `null` da fonte vira valor ausente."
+
+[[coluna]]
+nome = "texto_data_venda"
+nome_na_fonte = ["DT_VENDA (texto original)"]
 tipo = "string"
 sentinelas = ["null"]
-descricao = "Data da venda da aeronave, como `ddmmaaaa` (e, em cerca de 0,8% dos valores, `ddmmaa`); o campo fica como texto porque o motor não lê `ddmmaa`. O texto `null` da fonte vira valor ausente."
+descricao = "Data da venda como a ANAC publica (`ddmmaaaa` ou `ddmmaa`), sem leitura. O conversor a copia da coluna `DT_VENDA` do arquivo. O texto `null` da fonte vira valor ausente."
 
 [[coluna]]
 nome = "descricao_moeda"

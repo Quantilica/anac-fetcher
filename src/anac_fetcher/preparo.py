@@ -1,6 +1,6 @@
 """Ajustes de um arquivo bruto antes de aplicar o contrato de colunas.
 
-Dois ajustes. O primeiro só renomeia cabeçalhos; nenhum valor muda. Os contratos
+Três ajustes. O primeiro só renomeia cabeçalhos; nenhum valor muda. Os contratos
 de ``aero-lista-publicos``, ``aero-lista-privados`` e ``aero-heliponto-privado``
 chamam ``latitude`` e
 ``longitude`` as colunas ``LATGEOPOINT`` e ``LONGEOPOINT`` (graus decimais), e o
@@ -10,6 +10,12 @@ abaixo, que são os ``nome_na_fonte`` dos contratos.
 
 O segundo, ``corrigir_milhar_pmd``, tira o ponto de milhar do peso máximo de
 decolagem do ``rab`` (``2.850`` é 2850 kg, não 2,85 kg).
+
+O terceiro, ``preservar_texto_original``, copia as colunas de data do ``rab`` que o
+contrato lê como ``date`` para uma coluna irmã, de texto, antes da conversão. O
+contrato não aceita duas colunas com o mesmo ``nome_na_fonte``; a cópia leva o rótulo
+``<cabeçalho> (texto original)``, que é o ``nome_na_fonte`` da coluna irmã. Assim a
+sigla (``ABORDO``, ``RESRAB``) e o valor que não vira data nunca se perdem.
 """
 
 from __future__ import annotations
@@ -20,7 +26,9 @@ from quantilica.analytics.schema import fold_name
 __all__ = [
     "ROTULO_LATITUDE_DMS",
     "ROTULO_LONGITUDE_DMS",
+    "TEXTO_ORIGINAL",
     "corrigir_milhar_pmd",
+    "preservar_texto_original",
     "renomear_cabecalhos",
 ]
 
@@ -100,3 +108,42 @@ def corrigir_milhar_pmd(dataset_id: str, frame: pl.DataFrame) -> pl.DataFrame:
             .alias(coluna)
         )
     return frame.with_columns(novos) if novos else frame
+
+
+#: Colunas de data do registro aeronáutico que têm uma coluna irmã com o texto
+#: original: rótulo da cópia (o ``nome_na_fonte`` da irmã no contrato) e os
+#: cabeçalhos da fonte de que ela é copiada (o contrato da data tem os mesmos).
+TEXTO_ORIGINAL: dict[str, tuple[str, ...]] = {
+    "DT_VALIDADE_CVA (texto original)": ("DT_VALIDADE_CVA", "DT_VALIDADE_IAM"),
+    "DT_VALIDADE_CA (texto original)": ("DT_VALIDADE_CA",),
+    "DT_VENDA (texto original)": ("DT_VENDA",),
+}
+
+
+def preservar_texto_original(dataset_id: str, frame: pl.DataFrame) -> pl.DataFrame:
+    """Copia cada coluna de data do ``rab`` para a irmã de texto original.
+
+    Roda depois de :func:`~anac_fetcher.reader.normalize_dtypes` (que apara o texto),
+    então a cópia é exatamente o texto que o lake guardava antes de a coluna passar
+    a ser lida como data. A cópia fica no fim do quadro, com o rótulo de
+    :data:`TEXTO_ORIGINAL`. Arquivo sem a coluna (outra era do cabeçalho) não ganha a
+    cópia, e a coluna irmã fica em ``quantilica.missing_columns``.
+
+    Args:
+        dataset_id: O dataset do arquivo.
+        frame: O arquivo lido (cabeçalhos da fonte, texto).
+
+    Returns:
+        O mesmo ``frame``, ou uma cópia com as colunas de texto original, em ``rab``
+        e ``rab-atual``.
+    """
+    if dataset_id not in _RAB:
+        return frame
+    novas = []
+    for rotulo, cabecalhos in TEXTO_ORIGINAL.items():
+        procurados = {fold_name(c) for c in cabecalhos}
+        origem = next((c for c in frame.columns if fold_name(c) in procurados), None)
+        if origem is None or rotulo in frame.columns:
+            continue
+        novas.append(pl.col(origem).cast(pl.String).alias(rotulo))
+    return frame.with_columns(novas) if novas else frame

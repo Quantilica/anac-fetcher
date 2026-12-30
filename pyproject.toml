@@ -37,8 +37,9 @@ analysis = [
     # O conversor usa o contrato de colunas tipado (DataContract.from_toml, conform_polars
     # e write_polars/write_group com contract=) e os formatos dms_lat/dms_lon, ymd_zero
     # com ponto final e remover_sufixo, todos no quantilica-analytics 0.24.0 (que também
-    # omite do Parquet a coluna do contrato que a fonte não traz).
-    "quantilica-analytics>=0.24.0",
+    # omite do Parquet a coluna do contrato que a fonte não traz). 0.28.0: os formatos
+    # de data dmmaa e ddmmaa com pivo_ano em lista, das validades e da venda do rab.
+    "quantilica-analytics>=0.28.0",
     "fastexcel>=0.12.0",
 ]
 

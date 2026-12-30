@@ -5,6 +5,38 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [Unreleased]
+
+### Alterado
+
+- **BREAKING: `rab` e `rab-atual`: as datas de validade e de venda passam a `date`, cada uma com o texto original ao lado (contrato em versão 5; exige `quantilica-analytics>=0.28.0`).** O conversor copia a coluna da fonte antes de lê-la, então a sigla e o valor que não é data nunca se perdem (o conversor só lê; o texto fica exatamente como a ANAC publica). Mudam os nomes:
+
+  | Coluna do lake anterior | Agora |
+  |---|---|
+  | `validade_cva` (texto) | `data_validade_cva` (`date`) **e** `texto_data_validade_cva` (texto, o valor que `validade_cva` tinha) |
+  | `validade_ca` (texto) | `data_validade_ca` (`date`) **e** `texto_data_validade_ca` (texto, o valor que `validade_ca` tinha) |
+  | `texto_data_venda` (texto) | `data_venda` (`date`, nova) e `texto_data_venda` (igual) |
+
+  Quem lia `validade_cva` ou `validade_ca` precisa trocar o nome (`texto_data_validade_*` para o texto, `data_validade_*` para a data); o lake só muda na reconstrução de `rab` e `rab-atual`. O mapa de renomeação para o catálogo do portal é `validade_cva` para `texto_data_validade_cva` e `validade_ca` para `texto_data_validade_ca`.
+  - **Formatos (medidos em todos os 118 meses do histórico, 3.590.969 linhas; o cadastro vigente, 35.296 linhas, tem só `ddmmaaaa` e `ddmmaa`):** valores lidos por formato no histórico.
+
+    | Formato | `data_validade_ca` | `data_validade_cva` | `data_venda` |
+    |---|---|---|---|
+    | `ddmmaaaa` | 1.347.962 | 1.338.638 | 37.348 |
+    | `ddmmaa` | 543.782 | 461.275 | 1.096 |
+    | `dmmaaaa` | 184.551 | 180.930 | 0 |
+    | `dmmaa` | 48.118 | 70.332 | 0 |
+    | `aaaa-mm-dd 00:00:00` | 331.476 | 286.439 | 0 |
+    | `dd/mm/aaaa` | 0 | 39.279 | 0 |
+  - **`dmmaa` (cinco dígitos) foi declarado, e não deixado nulo.** Os dois levantamentos divergiam; a contagem é: 48.118 valores em `validade_ca` e 70.332 em `validade_cva`. Em todos o mês, lido como `dmmaa` (dia de um dígito), fica entre 01 e 12; lidos como `ddmaa` (mês de um dígito), só 44% (CA) e 52% (CVA) seriam datas possíveis, e o resto não existe. Para os que as duas leituras permitem (960 aeronaves-valor no CA, 783 no CVA), a mesma aeronave aparece em outro mês do lake com a data completa: bate com `dmmaa` em 778 (CA) e 772 (CVA) e com `ddmaa` em nenhum (os demais não têm outro mês com a data completa). A planilha perdeu o zero à esquerda do dia, como já se via nos de sete dígitos (`dmmaaaa`, 25% deles também valeriam como `ddmaaaa`; a mesma conferência dá 1.859 contra 2).
+  - **`pivo_ano`: 40 nas validades, 30 na venda.** Em `ddmmaa` e `dmmaa` as validades só têm ano 00 a 24 (CA) ou 00 a 19 (CVA) e 46 a 99, e a faixa 25 a 45 está vazia; as validades completas vão de 1946 a 2035, com raras exceções (1899, 1900, 2044, 2099). Com 40, até 39 é 20aa (cobre o futuro visto até 2035) e a partir de 40 é 19aa (1946 em diante); qualquer pivô entre 25 e 46 dá o mesmo resultado em todo o lake. Na venda só há ano 00 a 09 e 67 a 99, e 30 fica no meio do vazio.
+  - **Sentinelas:** `ABORDO` e `RESRAB` (CA); `ABORDO`, `Abordo`, `ISENTA` e `ISENTO` (CVA): ficam nulas, não contam como falha, e o texto fica na coluna `texto_data_*`.
+  - **Falhas contadas** (`quantilica.cast_nulls`, nada é adivinhado): `data_validade_ca` 3.121 (0,13% dos 2.459.010 valores tentados; `TPP`, `TPR`, `TPX`, `SAE-XX`, `RESRA`, `DSENTA`...), `data_validade_cva` 21.145 (0,88% de 2.398.038; 20.586 são anos soltos de quatro dígitos de 2017-11, mês em que a fonte desloca as colunas: não são `mmaa`), `data_venda` 8 em 38.452 (`29022026`, `20252026`, o ano `0205`: o motor recusa o ano de três dígitos). Em 2017-11 as duas colunas de validade falham por inteiro e em 2020-04 em 1,7% (CVA) e 1% (CA), de novo colunas deslocadas na fonte; nos outros 116 arquivos as falhas são no máximo 0,03%. Por isso `max_invalid_frac = 1` nas duas validades (sem teto); em `data_venda` vale o padrão 0,001.
+  - Prova com o dado real: os 118 meses do bruto convertidos de novo (161 s, 0,7 GB de memória máxima) dão as mesmas linhas, as colunas não tocadas idênticas e o texto original idêntico ao do lake anterior; cada data bate com uma leitura independente dos seis formatos; as falhas contadas no rodapé batem com a contagem.
+- Coluna de data com texto original: `anac_fetcher.preparo.preservar_texto_original` e `TEXTO_ORIGINAL` (o contrato não aceita duas colunas com o mesmo `nome_na_fonte`; a cópia leva o rótulo `<cabeçalho> (texto original)`).
+- O piso do `quantilica-analytics` do extra `analysis` sobe para 0.28.0 (formatos `dmmaa` e `ddmmaa` com `pivo_ano` em lista).
+- Esquema de referência e página de `rab` regerados do lake inteiro (118 arquivos); os períodos das colunas passam a ser os reais.
+
 ## [0.15.0] - 2026-12-28
 
 ### Alterado

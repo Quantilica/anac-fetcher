@@ -867,11 +867,19 @@
      "String"
     ],
     [
-     "validade_cva",
+     "data_validade_cva",
+     "Date"
+    ],
+    [
+     "texto_data_validade_cva",
      "String"
     ],
     [
-     "validade_ca",
+     "data_validade_ca",
+     "Date"
+    ],
+    [
+     "texto_data_validade_ca",
      "String"
     ],
     [
@@ -947,6 +955,10 @@
      "String"
     ],
     [
+     "data_venda",
+     "Date"
+    ],
+    [
      "texto_data_venda",
      "String"
     ],
@@ -977,6 +989,9 @@
      "",
      "",
      "PA-28",
+     "",
+     "",
+     "",
      "",
      "",
      "",
