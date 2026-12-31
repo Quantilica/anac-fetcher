@@ -1,10 +1,10 @@
 """Extração e leitura tipada de arquivos brutos da ANAC.
 
 Camada de conversão de dados coletados para Polars/Parquet, no padrão do
-``anp-fetcher``/``pdet-fetcher`` (reader + wrangling). Lê CSV (latin-1/utf-8,
-separador ``;``, decimal vírgula), JSON tabular, XLS/XLSX (via
-``pl.read_excel`` + fastexcel) e arquivos ZIP/7z, normaliza dtypes e escreve
-Parquet com metadados de proveniência extraídos do sidecar ``DownloadManifest``.
+``anp-fetcher``/``pdet-fetcher``. Lê CSV (latin-1/utf-8, separador ``;``, decimal
+vírgula), JSON tabular, XLS/XLSX (via ``pl.read_excel`` + fastexcel) e arquivos
+ZIP/7z e normaliza dtypes. O Parquet é gravado pelo conversor do lake
+(``anac_fetcher.lake``).
 """
 
 from __future__ import annotations
@@ -31,7 +31,6 @@ try:
         normalize_brazilian_numbers,
         read_brazilian_csv,
     )
-    from quantilica.analytics.writer import to_parquet
 except ImportError as exc:
     raise ImportError(
         "anac_fetcher.reader requer o extra 'analysis': "
@@ -40,7 +39,6 @@ except ImportError as exc:
     ) from exc
 from quantilica.core.exceptions import StorageError
 from quantilica.core.files import decompress_archive, extracted_archive
-from quantilica.core.manifests import DownloadManifest, read_manifest_sidecar
 
 logger = logging.getLogger(__name__)
 
@@ -1648,71 +1646,3 @@ def normalize_dtypes(df: pl.DataFrame, spec: dict[str, Any]) -> pl.DataFrame:
         ]
     )
     return df
-
-
-def provenance_metadata(path: Path) -> dict[str, str]:
-    """Lê o sidecar ``{path}.manifest.json`` e devolve metadados de proveniência.
-
-    Args:
-        path (Path): Caminho do arquivo de dados bruto.
-
-    Returns:
-        dict[str, str]: Metadados ``quantilica.*`` vazios se não houver manifest.
-    """
-    manifest_path = path.with_suffix(path.suffix + ".manifest.json")
-    if not manifest_path.exists():
-        return {}
-    try:
-        data = json.loads(manifest_path.read_text())
-    except (json.JSONDecodeError, OSError) as exc:
-        logger.warning("Manifest inválido %s: %s", manifest_path, exc)
-        return {}
-    return {
-        "quantilica.source_id": str(data.get("source_id", "")),
-        "quantilica.dataset_id": str(data.get("dataset_id", "")),
-        "quantilica.origin_url": str(data.get("url", "")),
-        "quantilica.origin_sha256": str(data.get("sha256", "")),
-        "quantilica.fetched_at": str(data.get("fetched_at", "")),
-        "quantilica.producer": str(data.get("producer", "")),
-    }
-
-
-def write_parquet(
-    df: pl.DataFrame,
-    target: Path,
-    *,
-    source_path: Path | None = None,
-) -> Path:
-    """Escreve um DataFrame como Parquet (zstd) com proveniência opcional.
-
-    A escrita é delegada ao ``to_parquet`` canônico de
-    ``quantilica.analytics.writer`` (atômica, write-temp-rename); quando o
-    arquivo bruto de origem tem sidecar ``.manifest.json``, os metadados
-    ``quantilica.*`` são injetados no Parquet e um sidecar de proveniência é
-    escrito ao lado do destino.
-
-    Args:
-        df (pl.DataFrame): O DataFrame a escrever.
-        target (Path): Caminho de destino do Parquet.
-        source_path (Path | None, optional): Arquivo bruto de origem, para
-            injetar os metadados do manifest sidecar.
-
-    Returns:
-        Path: O caminho do Parquet escrito.
-    """
-    return to_parquet(df, target, source_path=source_path)
-
-
-def _sidecar_manifest(path: Path) -> DownloadManifest | None:
-    """Reconstroi o ``DownloadManifest`` do sidecar ``{path}.manifest.json``.
-
-    Alias fino para ``quantilica.core.manifests.read_manifest_sidecar``.
-
-    Args:
-        path (Path): Caminho do arquivo bruto de origem.
-
-    Returns:
-        DownloadManifest | None: O manifest reconstruído, ou None quando o
-            sidecar não existe ou é inválido.
-    """
-    return read_manifest_sidecar(path)

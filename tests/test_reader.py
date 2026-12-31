@@ -1,6 +1,5 @@
 """Tests for anac_fetcher.reader."""
 
-import json
 import zipfile
 from pathlib import Path
 
@@ -15,11 +14,9 @@ from anac_fetcher.reader import (
     extracted_data,
     normalize_dtypes,
     parse_filename,
-    provenance_metadata,
     read_csv,
     read_excel,
     read_json,
-    write_parquet,
 )
 
 
@@ -342,41 +339,6 @@ def test_decompress_zip(tmp_path):
         zf.write(inner, "dados.xlsx")
     with extracted_data(raw) as extracted:
         assert extracted.suffix == ".xlsx"
-
-
-def test_provenance_metadata(tmp_path):
-    raw = tmp_path / "dados.csv"
-    raw.write_text("a;b\n")
-    manifest = tmp_path / "dados.csv.manifest.json"
-    manifest.write_text(
-        json.dumps(
-            {
-                "source_id": "anac",
-                "dataset_id": "ocorrencias",
-                "url": "https://example.org/x.csv",
-                "sha256": "abc123",
-                "fetched_at": "2026-01-01T00:00:00Z",
-                "producer": "anac-fetcher",
-            }
-        )
-    )
-    meta = provenance_metadata(raw)
-    assert meta["quantilica.dataset_id"] == "ocorrencias"
-    assert meta["quantilica.origin_sha256"] == "abc123"
-
-
-def test_provenance_metadata_missing(tmp_path):
-    raw = tmp_path / "dados.csv"
-    raw.write_text("a;b\n")
-    assert provenance_metadata(raw) == {}
-
-
-def test_write_parquet(tmp_path):
-    df = pl.DataFrame({"a": [1, 2], "b": ["x", "y"]})
-    target = tmp_path / "out" / "dados@20260101.parquet"
-    result = write_parquet(df, target)
-    assert result.exists()
-    assert pl.read_parquet(target).shape == (2, 2)
 
 
 def test_read_json_paginas_concatenadas(tmp_path: Path) -> None:

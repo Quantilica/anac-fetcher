@@ -1,8 +1,8 @@
 """Esquemas dos CSV do DataSAS (microdados e voos em frequências).
 
 Só Python puro (sem ``polars``): os catálogos e a conferência do cabeçalho no
-download usam estes nomes sem o extra ``analysis``, e o conversor e os contratos
-(``contracts``) os usam para tipar as colunas.
+download usam estes nomes sem o extra ``analysis``, e o conversor os usa para tipar
+as colunas.
 
 Cada coluna é ``Coluna(origem, nome, tipo)``: o nome do cabeçalho na fonte, o nome
 no lake (``snake_case``, sem acento) e um código de tipo:

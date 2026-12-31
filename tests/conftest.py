@@ -49,7 +49,7 @@ def guarda_extracao_sem_residuo(
 def sem_contratos(monkeypatch: pytest.MonkeyPatch) -> None:
     """Roda o teste com um contrato permissivo no lugar dos contratos reais.
 
-    Os testes de mecânica (convert, lake, extração) usam CSVs sintéticos de poucas
+    Os testes de mecânica (lake, extração) usam CSVs sintéticos de poucas
     colunas, fora dos contratos. Em vez de montar as dezenas de colunas reais, eles
     pedem esta fixture (``@pytest.mark.usefixtures``): o contrato de cada dataset
     passa a ter uma coluna de texto opcional e ``colunas_extras =
@@ -61,7 +61,7 @@ def sem_contratos(monkeypatch: pytest.MonkeyPatch) -> None:
 
     from quantilica.analytics.schema import DataContract
 
-    from anac_fetcher import lake, wrangling
+    from anac_fetcher import lake
 
     @cache
     def permissivo(dataset_id: str) -> DataContract:
@@ -81,4 +81,3 @@ descricao = "Coluna só para o contrato permissivo dos testes."
         )
 
     monkeypatch.setattr(lake, "contrato", permissivo)
-    monkeypatch.setattr(wrangling, "CONTRACTS", {})

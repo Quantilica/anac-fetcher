@@ -5,6 +5,12 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Removido
+
+- **Conversão antiga para Parquet, sem uso desde que o lake passou a ler o contrato de colunas.** Saem `wrangling.convert_one`, `wrangling.convert_group` e `wrangling.extract_schema`; o módulo `anac_fetcher.contracts` (`CONTRACTS`, os `DataContract` em Python); e, em `anac_fetcher.reader`, `write_parquet` e `provenance_metadata`. **Quebra a API pública** para quem importava esses nomes de fora do pacote: use `anac_fetcher.lake.converter` (`anac-fetcher convert`). O Parquet do lake não muda: `wrangling.spec_for`, `DEFAULT_SPEC`, `PROCESSING_SPECS` e `ContractError` seguem em `anac_fetcher.wrangling`, que deixa de exigir o extra `analysis`.
+
 ## [0.16.0] - 2026-12-30
 
 ### Alterado

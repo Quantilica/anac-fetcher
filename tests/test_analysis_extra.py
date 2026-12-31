@@ -7,8 +7,6 @@ import pytest
 
 MODULES = [
     "anac_fetcher.reader",
-    "anac_fetcher.contracts",
-    "anac_fetcher.wrangling",
 ]
 
 

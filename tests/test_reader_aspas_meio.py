@@ -332,8 +332,8 @@ def test_logs_de_recuo_nao_trazem_o_conteudo_dos_campos(tmp_path, caplog):
     assert "SEGREDO" not in " | ".join(r.getMessage() for r in caplog.records)
 
 
-def test_wrangling_nao_loga_conteudo_de_erro_do_polars():
-    from anac_fetcher.wrangling import _descrever_erro
+def test_descrever_erro_nao_loga_conteudo_de_erro_do_polars():
+    from anac_fetcher.reader import _descrever_erro
 
     erro = pl.exceptions.ComputeError("could not parse `SEGREDO` as dtype")
     assert "SEGREDO" not in _descrever_erro(erro)
