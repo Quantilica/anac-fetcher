@@ -21,6 +21,7 @@ from quantilica.cli.sdk import (
 )
 from quantilica.cli.ui import get_console
 from quantilica.core.http import HostPolicy, HttpClient
+from quantilica.core.lazy_convert import lazy_lake_convert
 from quantilica.core.manifests import manifest_sidecar_path
 from quantilica.core.registry import FetcherInfo
 from quantilica.core.sync import FreshnessPolicy
@@ -389,23 +390,11 @@ fetcher = _build_fetcher()
 fetcher.resolve_groups = resolve_groups_com_periodo
 
 
-def convert(
-    input_dir: Path,
-    lake_dir: Path,
-    *,
-    dataset: list[str] | None = None,
-    force: bool = False,
-) -> Any:
-    """Converte arquivos brutos da ANAC para o lake Hive (Parquet)."""
-    try:
-        from anac_fetcher import lake
-    except ImportError as exc:
-        raise ImportError(
-            "Conversão para o lake requer o extra 'analysis'. "
-            "Instale com: quantilica install anac --extra analysis"
-        ) from exc
-
-    return lake.converter.convert(input_dir, lake_dir, datasets=dataset, force=force)
+convert = lazy_lake_convert(
+    "anac_fetcher",
+    install_name="anac",
+    doc="Converte arquivos brutos da ANAC para o lake Hive (Parquet).",
+)
 
 
 def discover_cmd(

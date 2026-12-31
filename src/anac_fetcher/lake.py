@@ -34,7 +34,7 @@ import re
 from collections import defaultdict
 from collections.abc import Callable
 from contextlib import ExitStack
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from functools import cache
 from importlib import resources
 from pathlib import Path
@@ -47,6 +47,7 @@ try:
     from quantilica.analytics.lake import (
         META_FILE_KEY,
         META_ORIGIN_SHA,
+        ConvertResult,
         GroupMember,
         LakeError,
         LakeWriter,
@@ -223,20 +224,6 @@ _TABULAR_SUFFIXES = frozenset({".csv", ".json", ".xls", ".xlsx", ".zip", ".7z"})
 # Sidecar de manifest e resto de escrita interrompida: nunca dados brutos.
 _MANIFEST_SUFFIX = ".manifest.json"
 _TEMP_SUFFIX = ".tmp"
-
-
-@dataclass
-class ConvertResult:
-    """Counts of a conversion run; ``errors`` holds one message per failure.
-
-    ``warnings`` lists what the run did beyond converting (the Parquets of a
-    format twin removed, see :func:`_remove_format_twin_outputs`).
-    """
-
-    converted: int = 0
-    skipped: int = 0
-    errors: list[str] = field(default_factory=list)
-    warnings: list[str] = field(default_factory=list)
 
 
 def is_tabular(path: Path) -> bool:

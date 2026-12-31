@@ -7,6 +7,10 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Alterado
+
+- **O que era cópia local passa a vir do `quantilica-core` e do `quantilica-analytics` (kit do fetcher).** `cli.py` usa `load_host_app`/`standalone_main`; o `convert` do plugin vem de `lazy_lake_convert`; o `ConvertResult` local dá lugar ao de `quantilica.analytics.lake`. Os testes de molde (identidade, CLI autônoma, `convert` sem o extra e documentação) viram uma classe de `quantilica.core.testing`; o que é próprio da fonte continua nos testes daqui. Nada muda na saída dos comandos; a CLI autônoma deixa de alterar `sys.argv` (no Windows, ela também deixa de expandir `~`, variáveis de ambiente e curingas nos argumentos). O piso sobe para `quantilica-core>=0.40.0`.
+
 ### Removido
 
 - **Conversão antiga para Parquet, sem uso desde que o lake passou a ler o contrato de colunas.** Saem `wrangling.convert_one`, `wrangling.convert_group` e `wrangling.extract_schema`; o módulo `anac_fetcher.contracts` (`CONTRACTS`, os `DataContract` em Python); e, em `anac_fetcher.reader`, `write_parquet` e `provenance_metadata`. **Quebra a API pública** para quem importava esses nomes de fora do pacote: use `anac_fetcher.lake.converter` (`anac-fetcher convert`). O Parquet do lake não muda: `wrangling.spec_for`, `DEFAULT_SPEC`, `PROCESSING_SPECS` e `ContractError` seguem em `anac_fetcher.wrangling`, que deixa de exigir o extra `analysis`.
