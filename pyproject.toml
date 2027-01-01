@@ -1,6 +1,6 @@
 [project]
 name = "anac-fetcher"
-version = "1.0.0"
+version = "1.0.1"
 description = "A commandline utility to download ANAC (Agência Nacional de Aviação Civil) open data"
 readme = "README.md"
 authors = [
