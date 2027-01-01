@@ -64,8 +64,6 @@ _FILENAME_RE = re.compile(
     r"\.(?P<ext>[a-z0-9]+)$"
 )
 
-_DECOMPRESSIBLE = {".zip", ".7z"}
-
 
 def parse_filename(path: Path) -> dict[str, Any]:
     """Extrai metadados de um arquivo no padrão de nome do storage ANAC.

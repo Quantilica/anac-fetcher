@@ -138,26 +138,6 @@ def path_builder(
     )
 
 
-def _resolve_groups(groups: list[str] | None) -> list[str]:
-    """Resolve nomes de grupo/aliases para ids canônicos; None → todos.
-
-    Delega ao ``make_resolve_groups`` canônico do ``quantilica.cli.sdk``.
-
-    Args:
-        groups (list[str] | None): Nomes ou aliases de grupo informados na CLI.
-
-    Returns:
-        list[str]: Ids canônicos dos grupos.
-
-    Raises:
-        typer.BadParameter: Se um grupo não for reconhecido.
-    """
-    try:
-        return resolve_groups(groups)
-    except ValueError as exc:
-        raise typer.BadParameter(str(exc)) from None
-
-
 class AnacFetcherApp(FetcherApp):
     """``FetcherApp`` com dois acréscimos ao fluxo padrão.
 
