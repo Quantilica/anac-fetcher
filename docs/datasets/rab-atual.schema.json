@@ -1,0 +1,231 @@
+{
+  "fonte": "anac",
+  "dataset": "rab-atual",
+  "gerado_em": "2027-01-01T09:17:00+00:00",
+  "particoes": [],
+  "colunas": [
+    {
+      "nome": "marca_aeronave",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "proprietarios",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "operadores",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "numero_certificado_matricula",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "numero_serie",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_tipo",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "modelo_aeronave",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_fabricante",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_cls",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "peso_maximo_decolagem_kg",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "codigo_tipo_icao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "tripulacao_minima",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "passageiros_maximo",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "assentos",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "ano_fabricacao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "data_validade_cva",
+      "tipos": [
+        "date32[day]"
+      ]
+    },
+    {
+      "nome": "texto_data_validade_cva",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "data_validade_ca",
+      "tipos": [
+        "date32[day]"
+      ]
+    },
+    {
+      "nome": "texto_data_validade_ca",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "texto_data_cancelamento",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "descricao_motivo_cancelamento",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_interdicao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "descricao_gravame",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "texto_data_matricula",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "tipo_pouso",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "numero_motores",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "tipo_motor",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "tipo_certificado_aeronavegabilidade",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_proposito_cave",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_proposito_cave",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "classificacao_operacional",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "descricao_categoria_homologacao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "tipo_operacao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "data_venda",
+      "tipos": [
+        "date32[day]"
+      ]
+    },
+    {
+      "nome": "texto_data_venda",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "descricao_moeda",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "preco_venda",
+      "tipos": [
+        "string"
+      ]
+    }
+  ],
+  "arquivos": 1
+}

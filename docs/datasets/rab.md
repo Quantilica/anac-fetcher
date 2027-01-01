@@ -138,7 +138,7 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (61 d
 | `preco_venda` | `NR_PRECO_VENDA` | texto | Preço de venda da aeronave, como a ANAC publica (texto; os valores usam vírgula e ponto de forma inconsistente). O texto `null` da fonte vira valor ausente. | — | 2026-09 a 2026-12 |
 ## No lake
 
-- Datasets `anac/rab` (histórico mensal), particionado por `ano`, `mes`, e `anac/rab-atual` (cadastro vigente), sem partições; um Parquet por arquivo de origem. Os dois usam o contrato de colunas do `rab`, cada um sob o próprio id, e por isso têm as mesmas 50 colunas e os mesmos tipos.
+- Datasets `anac/rab` (histórico mensal), particionado por `ano`, `mes`, e `anac/rab-atual` (cadastro vigente), sem partições; um Parquet por arquivo de origem. Os dois usam o contrato de colunas do `rab`, cada um sob o próprio id, com os mesmos nomes e tipos; o cadastro vigente grava só as 37 colunas que o arquivo da fonte traz.
 - O Parquet é tipado desde o contrato de colunas (`schema_version` 2): o conversor renomeia as colunas da fonte, converte `peso_maximo_decolagem_kg` para `float64` e `numero_motores` para `int32` e lê as datas de validade e de venda como `date` (com o texto original ao lado) e mantém as demais como texto, pelos motivos da seção Conteúdo. Os nomes mudaram em relação ao lake anterior, que guardava os cabeçalhos da fonte e tudo como texto: `MARCA` e `MARCAS` viram `marca_aeronave`, `NR_PMD` e `NRPMD` viram `peso_maximo_decolagem_kg`, `DT_VALIDADE_IAM` e `DT_VALIDADE_CVA` viram `data_validade_cva` (data) e `texto_data_validade_cva` (texto), `CPF_CNPJ` vira `cpf_cnpj_proprietario` e `CPF_CGC` vira `cpf_cnpj_operador`. O mapa completo de renomeação está no CHANGELOG do fetcher. Quem lê o lake antigo precisa reconstruir a fonte: não basta reconverter por cima.
 - O conversor escolhe um arquivo por conteúdo (CSV antes de JSON antes de XLS, salvo grupos que preferem JSON) e confere o cabeçalho contra o contrato: uma coluna que o contrato não declara recusa o arquivo (`colunas_extras = "erro"`), em vez de entrar no lake com um nome inventado.
 - Colunas que repetem a partição (`ano`, `mes`) saem do Parquet; o valor fica no caminho.
@@ -155,7 +155,7 @@ As descrições vêm da página de metadados do conjunto no portal da ANAC (61 d
 - **Texto `null`.** Vira valor ausente em todas as colunas de texto.
 - **Dados pessoais.** O RAB traz nome e CPF/CNPJ de proprietários e operadores (inclusive dentro de `proprietarios` e `operadores`), como a fonte publica.
 - **Meses sem dado.** Não há 2019-05, e há lacunas de JSON e XLS em 2019-12 e entre 2022-09 e 2023-12 que o conversor cobre com o outro formato quando existe.
-- **Dois datasets por causa da granularidade.** O cadastro vigente, sem período, grava em `rab-atual`, com o mesmo contrato e as mesmas colunas de `rab`; esta página descreve os dois.
+- **Dois datasets por causa da granularidade.** O cadastro vigente, sem período, grava em `rab-atual`, com o mesmo contrato de `rab`; veja a página de [`rab-atual`](rab-atual.md).
 
 ## Exemplos
 

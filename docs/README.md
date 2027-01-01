@@ -14,7 +14,9 @@ O `anac-fetcher` coleta os dados abertos da Agência Nacional de Aviação Civil
 | `dados-estatisticos-microdados-combinada` | Microdados do transporte aéreo: etapas combinadas (tabela combinada) | mensal, com cerca de um mês e meio de atraso | [dados-estatisticos-microdados-combinada](datasets/dados-estatisticos-microdados-combinada.md) |
 | `registro-servicos-aereos-frequencias` | Registro de serviços aéreos: voos em frequências (um retrato por dia, de 2024 em diante) | diária | [registro-servicos-aereos-frequencias](datasets/registro-servicos-aereos-frequencias.md) |
 | `rab` | Registro Aeronáutico Brasileiro (RAB), histórico mensal | mensal | [rab](datasets/rab.md) |
+| `rab-atual` | Registro Aeronáutico Brasileiro (RAB), cadastro vigente | mensal | [rab-atual](datasets/rab-atual.md) |
 | `drones` | Drones cadastrados (SISANT), histórico mensal | diária (arquivo vigente); histórico mensal | [drones](datasets/drones.md) |
+| `drones-atual` | Drones cadastrados (SISANT), cadastro vigente | diária | [drones-atual](datasets/drones-atual.md) |
 | `ocorrencias` | Ocorrências aeronáuticas (CENIPA) | diária | [ocorrencias](datasets/ocorrencias.md) |
 | `recomendacoes-seguranca` | Recomendações de segurança aeronáutica | semanal | [recomendacoes-seguranca](datasets/recomendacoes-seguranca.md) |
 | `empresas-aereas` | Empresas aéreas nacionais | diária | [empresas-aereas](datasets/empresas-aereas.md) |
@@ -46,7 +48,7 @@ O `anac-fetcher` coleta os dados abertos da Agência Nacional de Aviação Civil
 
 - `ano` e `mes`: `vra`, `atrasos-cancelamentos`, `movimentacao-aeroportuaria`, `tarifas-aereas-domesticas`, `tarifas-aereas-internacionais`, `dados-estatisticos-microdados-basica`, `dados-estatisticos-microdados-combinada`, `registro-servicos-aereos-frequencias` (um Parquet por mês, com um membro por dia), `rab` e `drones` (histórico mensal).
 - Sem partição: os demais, que são fotografias do cadastro vigente.
-- `rab` e `drones` também têm o cadastro vigente, sem período, que o conversor grava em `rab-atual` e `drones-atual`. Esses dois datasets não constam em `datasets()` e por isso não têm página própria: cada um usa o contrato de colunas do dataset base (`rab` ou `drones`) sob o próprio id, com as mesmas colunas e tipos, e a página de `rab` ou de `drones` os descreve.
+- `rab` e `drones` também têm o cadastro vigente, sem período, que o conversor grava em `rab-atual` e `drones-atual`. Esses dois datasets não constam em `datasets()`, mas têm página própria: cada um usa o contrato de colunas do dataset base (`rab` ou `drones`) sob o próprio id, com os mesmos nomes e tipos.
 
 ## Dados pessoais
 

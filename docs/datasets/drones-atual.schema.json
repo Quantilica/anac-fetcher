@@ -1,0 +1,69 @@
+{
+  "fonte": "anac",
+  "dataset": "drones-atual",
+  "gerado_em": "2027-01-01T09:16:59+00:00",
+  "particoes": [],
+  "colunas": [
+    {
+      "nome": "codigo_aeronave",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "data_validade",
+      "tipos": [
+        "date32[day]"
+      ]
+    },
+    {
+      "nome": "nome_operador",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "cpf_cnpj_operador",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "descricao_tipo_uso",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_fabricante",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "modelo_aeronave",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "numero_serie",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "peso_maximo_decolagem_kg",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "descricao_ramo_atividade",
+      "tipos": [
+        "string"
+      ]
+    }
+  ],
+  "arquivos": 1
+}

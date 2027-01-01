@@ -68,7 +68,7 @@ Fotografias mensais do cadastro de aeronaves não tripuladas do SISANT, com cód
 - `descricao_tipo_uso` vale `Básico` ou `Avançado`; `cpf_cnpj_operador` vem com prefixo `CPF:` ou `CNPJ:` e, em parte dos registros, com o CPF mascarado (`CPF: ****809.518***`); o prefixo e a máscara ficam como a ANAC publica.
 - O texto `null` que a fonte publica no lugar do campo vazio vira valor ausente (nulo) em `codigo_aeronave`, `descricao_tipo_uso`, `descricao_ramo_atividade` e `numero_serie` (nesta última, também `NULL`).
 - A fonte mistura unidades e separadores no peso: o mesmo peso aparece como `250` (em gramas) e como `0.25` (em quilos), com ponto ou vírgula como separador decimal. O conversor aceita os dois separadores, mas não converte a unidade: o valor fica como veio, e um mesmo modelo pode ter pesos em escalas diferentes.
-- `drones-atual` é o cadastro vigente, uma fotografia sem período, com as mesmas colunas e tipos.
+- [`drones-atual`](drones-atual.md) é o cadastro vigente, uma fotografia sem período, com as mesmas colunas e tipos.
 
 ## Variáveis
 
