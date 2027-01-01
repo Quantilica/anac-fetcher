@@ -27,9 +27,6 @@ from typing import Any, NamedTuple
 try:
     import polars as pl
     from quantilica.analytics.lake_comum import (
-        MAX_COLUMN_NAME as MAX_COLUMN_NAME,
-    )
-    from quantilica.analytics.lake_comum import (
         sanear_nomes_de_colunas,
     )
     from quantilica.analytics.reader import (
