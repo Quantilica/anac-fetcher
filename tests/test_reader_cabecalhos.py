@@ -7,8 +7,10 @@ import pytest
 pl = pytest.importorskip("polars")
 pytest.importorskip("fastexcel")
 
+from quantilica.analytics.lake_comum import MAX_COLUMN_NAME  # noqa: E402
+
 from anac_fetcher.lake import LakeConverter, pick_one_format  # noqa: E402
-from anac_fetcher.reader import MAX_COLUMN_NAME, read_csv, read_file  # noqa: E402
+from anac_fetcher.reader import read_csv, read_file  # noqa: E402
 from anac_fetcher.storage import _GROUP_DIRS  # noqa: E402
 from anac_fetcher.wrangling import spec_for  # noqa: E402
 

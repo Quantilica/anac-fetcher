@@ -26,6 +26,9 @@ from typing import Any, NamedTuple
 
 try:
     import polars as pl
+    from quantilica.analytics.lake_comum import (
+        sanear_nomes_de_colunas,
+    )
     from quantilica.analytics.reader import (
         DEFAULT_BR_NA,
         normalize_brazilian_numbers,
@@ -408,58 +411,6 @@ def _read_csv(path: Path, spec: dict[str, Any]) -> pl.DataFrame:
         return _read_csv_unquoted(path, kwargs, encoding)
 
 
-_CONTROL_RUN = re.compile(r"[\x00-\x1f\x7f-\x9f]+")
-_BLANK_NAME = re.compile(r"(_duplicated_\d+)?")
-MAX_COLUMN_NAME = 128
-
-
-def _valid_name(name: str) -> bool:
-    """Nome que o lake aceita: não vazio, sem controle e com até 128 caracteres."""
-    return (
-        bool(name.strip())
-        and len(name) <= MAX_COLUMN_NAME
-        and _CONTROL_RUN.search(name) is None
-    )
-
-
-def _clean_columns(df: pl.DataFrame) -> pl.DataFrame:
-    """Corrige só os nomes de coluna inválidos; os válidos passam como estão.
-
-    - Controle e quebra de linha viram um espaço.
-    - Nome vazio (delimitador sobrando no fim do cabeçalho, ``_duplicated_N`` do
-      polars): a coluna é descartada quando não tem nenhum valor; com valores,
-      ganha o nome estável ``coluna_<posição>`` (posição 1-based no arquivo).
-    - Nome com mais de 128 caracteres é cortado; repetido ganha ``_2``, ``_3``.
-
-    Espaços das pontas ou repetidos, e nomes como ``__UNNAMED__N``, não mudam.
-    """
-    keep: list[str] = []
-    final: list[str] = []
-    seen: set[str] = set()
-    for pos, col in enumerate(df.columns, start=1):
-        name = col
-        if _BLANK_NAME.fullmatch(name.strip()):
-            series = df[col]
-            if series.dtype == pl.String:
-                series = series.str.strip_chars().replace("", None)
-            if series.null_count() == series.len():
-                continue
-            name = f"coluna_{pos}"
-        elif not _valid_name(name):
-            name = _CONTROL_RUN.sub(" ", name).strip()[:MAX_COLUMN_NAME].rstrip()
-        candidate, n = name, 1
-        while candidate in seen:
-            n += 1
-            suffix = f"_{n}"
-            candidate = name[: MAX_COLUMN_NAME - len(suffix)].rstrip() + suffix
-        seen.add(candidate)
-        keep.append(col)
-        final.append(candidate)
-    out = df.select(keep)
-    out.columns = final
-    return out
-
-
 def read_csv(path: Path, spec: dict[str, Any]) -> pl.DataFrame:
     """Lê um CSV da ANAC e devolve colunas com nomes válidos.
 
@@ -468,9 +419,10 @@ def read_csv(path: Path, spec: dict[str, Any]) -> pl.DataFrame:
         spec (dict[str, Any]): Especificação de processamento do grupo.
 
     Returns:
-        pl.DataFrame: O DataFrame lido, passado por :func:`_clean_columns`.
+        pl.DataFrame: O DataFrame lido, com os nomes de coluna saneados
+            (``sanear_nomes_de_colunas``).
     """
-    return _clean_columns(_read_csv(path, spec))
+    return sanear_nomes_de_colunas(_read_csv(path, spec))
 
 
 # Fração máxima de valores que o recuo tolerante do NDJSON pode trocar por nulo sem
@@ -676,7 +628,7 @@ def _read_csv_counting(path: Path, **kwargs: Any) -> pl.DataFrame:
     que o cabeçalho (valor com o próprio separador, p. ex. vários proprietários
     unidos por ``;``), o arquivo é medido num segundo passo e relido com um
     esquema de texto na largura da linha mais larga: o excesso vira colunas
-    ``coluna_<posição>`` (a mesma convenção de :func:`_clean_columns` para colunas
+    ``coluna_<posição>`` (a mesma convenção de ``sanear_nomes_de_colunas`` para colunas
     sem nome), as linhas mais curtas ficam com nulo e nenhum conteúdo é
     descartado. O fato é registrado em WARNING. Só campos vazios no fim da linha
     são cortados.
@@ -1489,7 +1441,7 @@ def _read_json(path: Path) -> pl.DataFrame:
 
 def read_json(path: Path) -> pl.DataFrame:
     """Lê um JSON tabular (array de objetos ou NDJSON) com nomes de coluna válidos."""
-    return _clean_columns(_read_json(path))
+    return sanear_nomes_de_colunas(_read_json(path))
 
 
 def _excel_preamble_rows(frame: pl.DataFrame) -> int:
@@ -1568,11 +1520,11 @@ def read_excel(
                 frame = pl.read_excel(
                     path, sheet_name=name, read_options={"header_row": skip}
                 )
-            out[name] = _clean_columns(frame)
+            out[name] = sanear_nomes_de_colunas(frame)
         return out
     if sheet is None:
-        return _clean_columns(_read_sheet(path, sheet_id=None))
-    return _clean_columns(_read_sheet(path, sheet_id=sheet))
+        return sanear_nomes_de_colunas(_read_sheet(path, sheet_id=None))
+    return sanear_nomes_de_colunas(_read_sheet(path, sheet_id=sheet))
 
 
 _OLE2_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"

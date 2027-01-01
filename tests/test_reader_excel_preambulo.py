@@ -84,3 +84,18 @@ def test_todas_as_abas_pulam_o_preambulo_so_onde_ha(tmp_path):
     assert frames["2022-07"].columns == CABECALHO
     assert frames["limpa"].columns == ["a", "b"]
     assert frames["limpa"].rows() == [(1, 2)]
+
+
+@pytest.mark.parametrize("spec", [{}, {"sheet": 1}, {"sheet": "all"}])
+def test_nomes_de_coluna_saneados_em_todas_as_leituras(tmp_path, spec):
+    wb = openpyxl.Workbook()
+    wb.active.title = "dados"
+    wb.active.append(["a\nb", None, "c"])
+    wb.active.append([1, None, 2])
+    path = tmp_path / "planilha.xlsx"
+    wb.save(path)
+
+    lido = read_excel(path, spec)
+
+    frame = lido["dados"] if isinstance(lido, dict) else lido
+    assert frame.columns == ["a b", "c"]

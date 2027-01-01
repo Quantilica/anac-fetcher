@@ -41,7 +41,8 @@ analysis = [
     # com ponto final e remover_sufixo, todos no quantilica-analytics 0.24.0 (que também
     # omite do Parquet a coluna do contrato que a fonte não traz). 0.28.0: os formatos
     # de data dmmaa e ddmmaa com pivo_ano em lista, das validades e da venda do rab.
-    "quantilica-analytics>=0.28.0",
+    # 0.32.0: quantilica.analytics.lake_comum (sanear_nomes_de_colunas).
+    "quantilica-analytics>=0.32.0",
     "fastexcel>=0.12.0",
 ]
 
