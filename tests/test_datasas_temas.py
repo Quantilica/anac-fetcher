@@ -117,7 +117,8 @@ def test_o_caminho_no_bruto_segue_a_norma_para_arquivos_diarios(tmp_path: Path) 
 
 def test_carga_em_fatias_por_ano_e_mes_no_proprio_grupo() -> None:
     inteiro = catalog.list_datasets(VOOS)
-    assert {e["year"] for e in inteiro} == {2024, 2025, 2026}
+    ontem = dt.date.today() - dt.timedelta(days=1)  # a grade vai até o dia anterior
+    assert {e["year"] for e in inteiro} == set(range(2024, ontem.year + 1))
     ano = catalog.list_datasets(f"{VOOS}@2025")
     assert len(ano) == 365 and {e["year"] for e in ano} == {2025}
     mes = catalog.list_datasets("voos-frequencias@2024-02")  # apelido + período
