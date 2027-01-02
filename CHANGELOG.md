@@ -5,9 +5,9 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [1.0.2] - 2027-01-01
 
-### Documentação
+### Alterado
 
 - **Páginas próprias para `drones-atual` e `rab-atual`** (`docs/datasets/`), com título, resumo, colunas e esquema de referência dos dois cadastros vigentes, antes descritos só nas páginas de `drones` e `rab`. Nada muda no conversor: os dois seguem fora de `datasets()`, e o teste de documentação passa a cobri-los. A página de `rab` deixa de dizer que `rab-atual` tem 50 colunas; são as 37 que o arquivo da fonte traz.
 
